@@ -2,7 +2,7 @@ import { generateText, tool, isStepCount } from "ai";
 import { z } from "zod";
 import { serverSupabase } from "@/lib/supabase/server";
 
-export const maxDuration = 150;
+export const maxDuration = 200;
 
 type Card = { kind: "person" | "lot" | "invoice" | "page"; href: string; title: string; subtitle?: string };
 type Block =
@@ -16,6 +16,13 @@ export async function POST(req: Request) {
   const { messages } = (await req.json()) as { messages: { role: "user" | "assistant"; content: string }[] };
   const cards: Card[] = [];
   const blocks: Block[] = [];
+  const gaps: string[] = [];
+  const calls: { tool: string; input: unknown; ms: number; error?: string }[] = [];
+  const started = Date.now();
+  const question = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
+  const log = async (outcome: "timeout" | "error" | "gap", detail: string) => {
+    try { await sb.from("assistant_log").insert({ asked_by: auth.user!.email, question, conversation: messages, outcome, detail, tool_calls: calls, seconds: Math.round((Date.now() - started) / 1000) }); } catch { /* logging must never break the answer */ }
+  };
   const animalCard = (a: { id: string; name: string | null; reg_no?: string | null; tattoo?: string | null }) => { if (!cards.find((c) => c.href === `/animals/${a.id}`)) cards.push({ kind: "lot", href: `/animals/${a.id}`, title: a.name ?? a.reg_no ?? "Animal", subtitle: a.tattoo ? `Tattoo ${a.tattoo}` : undefined }); };
   const addPeople = (rows: { person_id?: string; id?: string; first_name: string; last_name: string; city?: string | null; state?: string | null }[]) =>
     rows.slice(0, 8).forEach((r) => {
@@ -216,6 +223,11 @@ export async function POST(req: Request) {
       inputSchema: z.object({ href: z.string(), title: z.string() }),
       execute: async ({ href, title }) => { if (href.startsWith("/")) cards.push({ kind: "page", href, title }); return { shown: true }; },
     }),
+    report_gap: tool({
+      description: "Call this when you can't fully answer because no tool gives you the data or the calculation needed (or a tool keeps failing). Describe what was asked and what's missing. It gets logged so the app can be improved. Then tell Brian plainly you can't answer that one yet.",
+      inputSchema: z.object({ missing: z.string() }),
+      execute: async ({ missing }) => { gaps.push(missing); return { logged: true }; },
+    }),
     add_note: tool({
       description: "Save a note on a person's record (a call, visit, what they're looking for). Only use when the user asks to add or save a note.",
       inputSchema: z.object({ person_id: z.string(), note: z.string() }),
@@ -225,6 +237,18 @@ export async function POST(req: Request) {
       },
     }),
   };
+
+  // Record every lookup (name, input, time, errors) so failures can be diagnosed later.
+  for (const t of Object.values(tools) as { execute?: (...a: never[]) => unknown }[]) {
+    const run = t.execute;
+    if (!run) continue;
+    const name = Object.keys(tools).find((k) => (tools as Record<string, unknown>)[k] === t) ?? "tool";
+    t.execute = (async (...a: never[]) => {
+      const t0 = Date.now();
+      try { const out = await run(...a); const err = (out as { error?: string } | null)?.error; calls.push({ tool: name, input: a[0], ms: Date.now() - t0, ...(err ? { error: err } : {}) }); return out; }
+      catch (e) { calls.push({ tool: name, input: a[0], ms: Date.now() - t0, error: e instanceof Error ? e.message : String(e) }); throw e; }
+    }) as never;
+  }
 
   try {
     const result = await generateText({
@@ -237,14 +261,16 @@ If you can't find something, say so and suggest how to ask differently.`,
       messages,
       tools,
       stopWhen: isStepCount(10),
-      abortSignal: AbortSignal.timeout(120_000),
+      abortSignal: AbortSignal.timeout(175_000),
     });
+    if (gaps.length) await log("gap", gaps.join(" | "));
     return Response.json({ text: result.text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^\s*[-*]\s+/gm, ""), cards: cards.slice(0, 12), blocks });
   } catch (e: unknown) {
     const m = e instanceof Error ? e.message : String(e);
     if (/abort|timeout/i.test(m) || (e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError")))
-      return Response.json({ text: "That one took me too long to work out. Try asking it a simpler way, or one part at a time.", cards, blocks }, { status: 200 });
+    { await log("timeout", `Stopped after ${Math.round((Date.now() - started) / 1000)}s with ${calls.length} lookups`); return Response.json({ text: "Sorry, that took me too long to figure out. Can you ask me a simpler question?", cards, blocks }, { status: 200 }); }
     if (/credits|free tier|no_providers|RestrictedModels/i.test(m)) return Response.json({ text: "The assistant isn't switched on yet: its AI account needs credits added.", cards }, { status: 503 });
+    await log("error", m.slice(0, 2000));
     return Response.json({ text: "Sorry, I couldn't reach the assistant just now.", error: e instanceof Error ? e.message : String(e), cards }, { status: 500 });
   }
 }

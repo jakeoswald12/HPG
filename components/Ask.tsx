@@ -1,7 +1,7 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Mic } from "lucide-react";
+import { supabase } from "@/lib/supabase/client";
 
 import { AskCards, AskChart, AskTable, type Block, type Card } from "@/components/AskBlocks";
 
@@ -10,12 +10,12 @@ type Msg = { role: "user" | "assistant"; content: string; cards?: Card[]; blocks
 type SR = { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
 
-export default function Ask({ name }: { name?: string | null }) {
+export default function Ask(_props: { name?: string | null }) { void _props;
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [listening, setListening] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [slow, setSlow] = useState(false);
+  const [stage, setStage] = useState(0);
   const [speak, setSpeak] = useState(true);
   const rec = useRef<SR | null>(null);
   const heard = useRef("");
@@ -25,18 +25,24 @@ export default function Ask({ name }: { name?: string | null }) {
   async function ask(q: string) {
     if (!q.trim() || busy) return;
     const next: Msg[] = [...msgs, { role: "user", content: q.trim() }];
-    setMsgs(next); setText(""); setBusy(true); setSlow(false);
-    const slowTimer = setTimeout(() => setSlow(true), 15000);
+    setMsgs(next); setText(""); setBusy(true); setStage(0);
+    const t0 = Date.now();
+    const stageTimer = setInterval(() => setStage(Math.floor((Date.now() - t0) / 30000)), 1000);
     let answer: Msg;
     try {
-      const r = await fetch("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(150000),
+      const r = await fetch("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(195000),
         body: JSON.stringify({ messages: next.map(({ role, content }) => ({ role, content })) }) });
       const j = await r.json().catch(() => null);
-      answer = j?.text ? { role: "assistant", content: j.text, cards: j.cards, blocks: j.blocks }
-        : { role: "assistant", content: r.status === 504 ? "That one took too long. Try asking it a simpler way, or one part at a time." : "Sorry, something went wrong. Try asking again." };
-    } catch {
-      answer = { role: "assistant", content: "I couldn't get an answer just now. Check your connection and try again." };
-    } finally { clearTimeout(slowTimer); setBusy(false); setSlow(false); }
+      if (j?.text) answer = { role: "assistant", content: j.text, cards: j.cards, blocks: j.blocks };
+      else {
+        answer = { role: "assistant", content: r.status === 504 ? TOO_LONG : "Sorry, something went wrong. Try asking again." };
+        logFailure(q, next, r.status === 504 ? "timeout" : "error", `HTTP ${r.status}`, (Date.now() - t0) / 1000);
+      }
+    } catch (e) {
+      const timedOut = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
+      answer = { role: "assistant", content: timedOut ? TOO_LONG : "I couldn't get an answer just now. Check your connection and try again." };
+      if (timedOut) logFailure(q, next, "timeout", "No answer from the server within 195 seconds", (Date.now() - t0) / 1000);
+    } finally { clearInterval(stageTimer); setBusy(false); setStage(0); }
     setMsgs([...next, answer]);
     if (speak && answer.content && "speechSynthesis" in window) { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(answer.content)); }
   }
@@ -57,27 +63,8 @@ export default function Ask({ name }: { name?: string | null }) {
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-144px)] max-w-3xl flex-col p-4 md:min-h-[calc(100dvh-64px)]">
-      {msgs.length === 0 && (
-        <div className="space-y-3">
-          <div className="pt-2">
-            <p className="text-sm font-medium text-stone-500">{(() => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; })()}{name ? `, ${name.split(" ")[0]}` : ""}</p>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight">What do you want to know?</h1>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Link href="/people" className="card py-7 text-center text-xl font-semibold transition hover:border-stone-300 hover:shadow-md">People</Link>
-            <Link href="/history" className="card py-7 text-center text-xl font-semibold transition hover:border-stone-300 hover:shadow-md">Sales</Link>
-            <Link href="/reports#unpaid" className="card py-7 text-center text-xl font-semibold transition hover:border-stone-300 hover:shadow-md">Who owes</Link>
-            <Link href="/sale" className="card py-7 text-center text-xl font-semibold transition hover:border-stone-300 hover:shadow-md">Sale day</Link>
-          </div>
-          <div className="space-y-2 pt-2">
-            {["Who bought the most bulls last year?", "Who hasn't been back since 2024?", "What did Matt Diehl buy?", "Who still owes money?", "How did each sire's sons sell in 2026?"].map((s) => (
-              <button key={s} className="block w-full rounded-2xl border border-stone-200/80 bg-white px-4 py-3.5 text-left text-[17px] text-stone-700 transition hover:border-stone-300 hover:bg-stone-50" onClick={() => ask(s)}>{s}</button>
-            ))}
-          </div>
-        </div>
-      )}
-      <div className={`space-y-4 py-4 ${msgs.length ? "flex-1" : ""}`}>
+    <div className="mx-auto flex min-h-[calc(100dvh-164px)] max-w-3xl flex-col p-4 md:min-h-[calc(100dvh-64px)]">
+      {msgs.length > 0 && <div className="flex-1 space-y-4 py-4">
         {msgs.map((m, i) => (
           <div key={i} className={m.role === "user" ? "text-right" : ""}>
             <div className={`inline-block max-w-full rounded-2xl px-4 py-3 text-lg ${m.role === "user" ? "bg-stone-900 text-white" : "border border-stone-200 bg-white"}`}>{m.content}</div>
@@ -85,19 +72,19 @@ export default function Ask({ name }: { name?: string | null }) {
             {m.cards && m.cards.length > 0 && <div className="mt-3 text-left"><AskCards cards={m.cards} /></div>}
           </div>
         ))}
-        {busy && <div className="flex items-center gap-3 text-lg text-stone-500"><span className="h-2.5 w-2.5 animate-pulse rounded-full bg-brand-600" />{slow ? "Still working on it. Bigger questions can take up to a minute…" : "Looking that up…"}</div>}
+        {busy && <Thinking stage={stage} />}
         <div ref={bottom} />
-      </div>
+      </div>}
       {msgs.length === 0 ? (
-        <div className="space-y-3 pb-4 pt-2">
-          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-            <input className="input py-4 text-lg" placeholder="Or type a question" value={text} onChange={(e) => setText(e.target.value)} />
-          </form>
+        <div className="my-auto space-y-4 py-6">
           <button onClick={mic} disabled={busy}
-            className={`flex h-20 w-full items-center justify-center gap-3 rounded-2xl text-xl font-semibold text-white shadow-lg transition ${listening ? "animate-pulse bg-red-600 shadow-red-600/30" : "bg-brand-600 shadow-brand-600/25 hover:bg-brand-700"}`}>
-            <Mic className="h-7 w-7" />{listening ? "Listening… tap to stop" : "Tap and ask"}
+            className={`flex h-28 w-full items-center justify-center gap-3 rounded-3xl text-2xl font-semibold text-white shadow-lg transition ${listening ? "animate-pulse bg-red-600 shadow-red-600/30" : "bg-brand-600 shadow-brand-600/25 hover:bg-brand-700"}`}>
+            <Mic className="h-8 w-8" />{listening ? "Listening… tap to stop" : "Tap and ask"}
           </button>
-          <label className="flex items-center justify-center gap-2 text-stone-600"><input type="checkbox" checked={speak} onChange={(e) => setSpeak(e.target.checked)} /> Read answers out loud</label>
+          <form onSubmit={(e) => { e.preventDefault(); ask(text); }}>
+            <input className="input min-h-14 text-lg" placeholder="Or type a question" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="send" />
+          </form>
+          <label className="flex items-center justify-center gap-2 text-stone-600"><input type="checkbox" className="h-5 w-5" checked={speak} onChange={(e) => setSpeak(e.target.checked)} /> Read answers out loud</label>
         </div>
       ) : (
         <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] -mx-4 border-t border-stone-200/70 bg-[var(--bg)]/95 px-4 pb-3 pt-3 backdrop-blur md:bottom-0">
@@ -114,6 +101,28 @@ export default function Ask({ name }: { name?: string | null }) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+const TOO_LONG = "Sorry, that took me too long to figure out. Can you ask me a simpler question?";
+
+// Logged so the nightly review can fix whatever the assistant couldn't handle (the server logs its own failures too).
+async function logFailure(question: string, convo: Msg[], outcome: "timeout" | "error", detail: string, seconds: number) {
+  try {
+    const sb = supabase();
+    const { data } = await sb.auth.getUser();
+    await sb.from("assistant_log").insert({ asked_by: data.user?.email ?? null, question, conversation: convo.map(({ role, content }) => ({ role, content })), outcome, detail: `[from the phone/browser] ${detail}`, seconds: Math.round(seconds) });
+  } catch { /* never block the answer on logging */ }
+}
+
+const STAGES = ["Pulling that up", "Doing some more digging", "Crunching the numbers", "Sorry, still thinking", "Almost there, hang tight", "Still working on it"];
+
+function Thinking({ stage }: { stage: number }) {
+  return (
+    <div className="flex items-baseline gap-0.5 text-lg text-stone-500" role="status" aria-live="polite">
+      <span>{STAGES[Math.min(stage, STAGES.length - 1)]}</span>
+      <span className="thinking-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
     </div>
   );
 }

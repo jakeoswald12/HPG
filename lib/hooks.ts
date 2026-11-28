@@ -18,14 +18,14 @@ export function useSaleEvent(year: number) {
 }
 
 export function useMe() {
-  const [me, setMe] = useState<{ email: string; staff: boolean; role?: string; name?: string | null } | null>(null);
+  const [me, setMe] = useState<{ email: string; staff: boolean; role?: string; name?: string | null; hideAdmin?: boolean } | null>(null);
   useEffect(() => {
     (async () => {
       const sb = supabase();
       const { data } = await sb.auth.getUser();
       const email = data.user?.email ?? "";
-      const { data: s } = await sb.from("staff").select("role,name").eq("email", email).maybeSingle();
-      setMe({ email, staff: !!s, role: s?.role, name: s?.name ?? null });
+      const { data: s } = await sb.from("staff").select("role,name,hide_admin").eq("email", email).maybeSingle();
+      setMe({ email, staff: !!s, role: s?.role, name: s?.name ?? null, hideAdmin: !!s?.hide_admin });
     })();
   }, []);
   return me;

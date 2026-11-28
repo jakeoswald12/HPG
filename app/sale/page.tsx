@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import type { SaleEvent } from "@/lib/hooks";
-import { CalendarDays, Gavel, Plus, Receipt, UserCheck } from "lucide-react";
+import { CalendarDays, Gavel, Handshake, Plus, Receipt, UserCheck } from "lucide-react";
 
 export default function SaleIndex() {
   const [events, setEvents] = useState<SaleEvent[]>([]);
@@ -33,7 +33,10 @@ export default function SaleIndex() {
     <div className="mx-auto max-w-5xl space-y-8 px-4 py-6 md:py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="h1">Sale day</h1>
-        {!has && <button className="btn" onClick={create} disabled={busy}><Plus className="h-4 w-4" />Set up the {nextYear} sale</button>}
+        <div className="flex flex-wrap gap-2">
+          <Link className="btn-ghost" href="/private-treaty"><Handshake className="h-4 w-4" />Private treaty sale</Link>
+          {!has && <button className="btn" onClick={create} disabled={busy}><Plus className="h-4 w-4" />Set up the {nextYear} sale</button>}
+        </div>
       </div>
       {cur && (
         <section className="card space-y-5 p-6">

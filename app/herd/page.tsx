@@ -1,16 +1,16 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { loadAll, type AnimalRow } from "@/lib/animals";
+import { cachedHerd, onHerd, refreshHerd, type HerdRow } from "@/lib/animals";
 import { KEY_TRAITS, epd, fmt } from "@/lib/traits";
 import { shortDate } from "@/lib/format";
 import { Search } from "lucide-react";
 
 export default function Herd() {
-  const [rows, setRows] = useState<AnimalRow[] | null>(null);
+  const [rows, setRows] = useState<HerdRow[] | null>(null);
   const [q, setQ] = useState(""); const [sex, setSex] = useState("all"); const [show, setShow] = useState<"herd" | "all">("herd");
   const [sort, setSort] = useState("birth_date");
-  useEffect(() => { loadAll<AnimalRow>("v_animal_latest").then(setRows); }, []);
+  useEffect(() => { const c = cachedHerd(); if (c) setRows(c); const off = onHerd(setRows); refreshHerd().then(setRows); return off; }, []);
   const shown = useMemo(() => {
     if (!rows) return [];
     const t = q.toLowerCase();
