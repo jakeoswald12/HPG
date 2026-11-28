@@ -4,7 +4,10 @@ import { serverSupabase } from "@/lib/supabase/server";
 
 export const maxDuration = 60;
 
-type Card = { kind: "person" | "lot" | "invoice"; href: string; title: string; subtitle?: string };
+type Card = { kind: "person" | "lot" | "invoice" | "page"; href: string; title: string; subtitle?: string };
+type Block =
+  | { type: "table"; title: string; columns: { key: string; label: string; align?: "left" | "right"; format?: "money" | "number" | "text" }[]; rows: Record<string, string | number | null>[] }
+  | { type: "chart"; title: string; kind: "bar" | "line"; unit?: "money" | "number"; series: { label: string; points: { x: string; y: number }[] }[] };
 
 export async function POST(req: Request) {
   const sb = await serverSupabase();
@@ -12,6 +15,8 @@ export async function POST(req: Request) {
   if (!auth.user) return Response.json({ error: "Sign in first" }, { status: 401 });
   const { messages } = (await req.json()) as { messages: { role: "user" | "assistant"; content: string }[] };
   const cards: Card[] = [];
+  const blocks: Block[] = [];
+  const animalCard = (a: { id: string; name: string | null; reg_no?: string | null; tattoo?: string | null }) => { if (!cards.find((c) => c.href === `/animals/${a.id}`)) cards.push({ kind: "lot", href: `/animals/${a.id}`, title: a.name ?? a.reg_no ?? "Animal", subtitle: a.tattoo ? `Tattoo ${a.tattoo}` : undefined }); };
   const addPeople = (rows: { person_id?: string; id?: string; first_name: string; last_name: string; city?: string | null; state?: string | null }[]) =>
     rows.slice(0, 8).forEach((r) => {
       const id = r.person_id ?? r.id;
@@ -102,7 +107,7 @@ export async function POST(req: Request) {
           .or(`name.ilike.%${q}%,reg_no.eq.${q},tattoo.ilike.${q},sire_name.ilike.%${q}%`).limit(12);
         const ids = (data ?? []).map((a: { id: string }) => a.id);
         const { data: s } = ids.length ? await sb.from("v_animal_sales").select("animal_id,year,lot_code,lot_number,price,channel,buyers,interest_label").in("animal_id", ids) : { data: [] };
-        (data ?? []).slice(0, 6).forEach((a: { id: string; name: string | null; reg_no: string | null }) => cards.push({ kind: "lot", href: `/animals/${a.id}`, title: a.name ?? a.reg_no ?? "Animal" }));
+        (data ?? []).slice(0, 6).forEach((a: { id: string; name: string | null; reg_no: string | null; tattoo: string | null }) => animalCard(a));
         return (data ?? []).map((a: { id: string; eval: { epd?: Record<string, number> } | null }) => ({ ...a, eval: a.eval?.epd, sales: (s ?? []).filter((x: { animal_id: string }) => x.animal_id === a.id) }));
       },
     }),
@@ -119,6 +124,89 @@ export async function POST(req: Request) {
         return [...m].map(([sire, ps]) => ({ sire, sold: ps.length, avg: Math.round(ps.reduce((a, b) => a + b, 0) / ps.length), top: Math.max(...ps) })).sort((a, b) => b.avg - a.avg).slice(0, 25);
       },
     }),
+    herd_search: tool({
+      description: "Search the herd by sex, birth year range, sire, genetics. Use for questions like 'best calving-ease bulls born in 2025', 'top 1% WW heifers', 'unsold bulls by Influence'. Traits are AAA EPD keys: CED, BW, WW, YW, Milk, Marb, RE, Doc, SC, CW, $M, $W, $F, $G, $B, $C, HP, CEM, MW, MH, DMI, RADG, Claw, Angle, Teat, UDDR. Returns each animal's key EPDs and breed percentiles (pct: 1 = top 1%), and its latest sale if any.",
+      inputSchema: z.object({
+        sex: z.enum(["bull", "female"]).optional(), born_from: z.number().optional(), born_to: z.number().optional(),
+        include_outside_animals: z.boolean().optional().describe("true to include outside sires/dams, not just HPG-raised animals"),
+        sire: z.string().optional(), filter_trait: z.string().optional(), top_pct: z.number().optional().describe("keep only animals in the top N% of the breed for filter_trait"),
+        sort_trait: z.string().optional().describe("sort best-first by this EPD (BW sorts lowest first)"), unsold_only: z.boolean().optional(), limit: z.number().optional(),
+      }),
+      execute: async (a) => {
+        const { data, error } = await sb.rpc("herd_search", {
+          p_sex: a.sex ?? null, p_born_from: a.born_from ?? null, p_born_to: a.born_to ?? null, p_ours: !a.include_outside_animals,
+          p_sire: a.sire ?? null, p_filter_trait: a.filter_trait ?? null, p_top_pct: a.top_pct ?? null,
+          p_sort_trait: a.sort_trait ?? null, p_unsold_only: a.unsold_only ?? false, p_limit: a.limit ?? 25,
+        });
+        if (error) return { error: error.message };
+        (data ?? []).slice(0, 6).forEach((x: { id: string; name: string | null; tattoo: string | null }) => animalCard(x));
+        return data;
+      },
+    }),
+    top_buyers: tool({
+      description: "Rank buyers by total spent (and head bought) for one sale year or a range of years, auction and private treaty. Use for 'top buyers in 2026', 'biggest customers since 2020'.",
+      inputSchema: z.object({ year_from: z.number(), year_to: z.number().optional(), limit: z.number().optional() }),
+      execute: async ({ year_from, year_to, limit }) => {
+        const { data } = await sb.from("v_purchases").select("person_id,ranch_id,amount,year").gte("year", year_from).lte("year", year_to ?? year_from).limit(5000);
+        const m = new Map<string, { spent: number; head: number }>();
+        (data ?? []).forEach((r: { person_id: string | null; ranch_id: string | null; amount: number }) => {
+          const k = r.person_id ? "p:" + r.person_id : r.ranch_id ? "r:" + r.ranch_id : null; if (!k) return;
+          const v = m.get(k) ?? { spent: 0, head: 0 }; v.spent += Number(r.amount); v.head += 1; m.set(k, v);
+        });
+        const top = [...m].sort((a, b) => b[1].spent - a[1].spent).slice(0, Math.min(limit ?? 10, 50));
+        const pids = top.filter(([k]) => k.startsWith("p:")).map(([k]) => k.slice(2));
+        const rids = top.filter(([k]) => k.startsWith("r:")).map(([k]) => k.slice(2));
+        const { data: ppl } = pids.length ? await sb.from("v_customer_summary").select("person_id,first_name,last_name,city,state").in("person_id", pids) : { data: [] };
+        const { data: rs } = rids.length ? await sb.from("ranches").select("id,name").in("id", rids) : { data: [] };
+        const pm = new Map((ppl ?? []).map((p: { person_id: string }) => [p.person_id, p]));
+        const rm = new Map((rs ?? []).map((r: { id: string; name: string }) => [r.id, r.name]));
+        const rows = top.map(([k, v]) => {
+          const p = k.startsWith("p:") ? pm.get(k.slice(2)) as { person_id: string; first_name: string; last_name: string; city: string | null; state: string | null } | undefined : undefined;
+          return { buyer: p ? `${p.first_name} ${p.last_name}` : rm.get(k.slice(2)) ?? "Unknown", person_id: p?.person_id ?? null, town: p ? [p.city, p.state].filter(Boolean).join(", ") : null, head: v.head, spent: Math.round(v.spent) };
+        });
+        addPeople(top.map(([k]) => pm.get(k.slice(2))).filter(Boolean) as never);
+        return rows;
+      },
+    }),
+    sale_summary: tool({
+      description: "Totals by sale year: lots sold, gross, average, top price, by breed. Leave year out to get every year (for trends).",
+      inputSchema: z.object({ year: z.number().optional() }),
+      execute: async ({ year }) => {
+        let q = sb.from("v_animal_sales").select("year,price,channel,breed").eq("channel", "auction");
+        if (year) q = q.eq("year", year);
+        const { data } = await q.limit(5000);
+        const by = new Map<number, number[]>(); const byBreed = new Map<string, number[]>();
+        (data ?? []).forEach((r: { year: number; price: number; breed: string | null }) => {
+          by.set(r.year, [...(by.get(r.year) ?? []), Number(r.price)]);
+          const k = `${r.year} ${r.breed ?? "Unknown"}`; byBreed.set(k, [...(byBreed.get(k) ?? []), Number(r.price)]);
+        });
+        const stat = (ps: number[]) => ({ sold: ps.length, gross: ps.reduce((a, b) => a + b, 0), average: Math.round(ps.reduce((a, b) => a + b, 0) / ps.length), top: Math.max(...ps) });
+        return { years: [...by].sort((a, b) => a[0] - b[0]).map(([y, ps]) => ({ year: y, ...stat(ps) })), by_breed: [...byBreed].map(([k, ps]) => ({ group: k, ...stat(ps) })),
+          note: "Only bulls linked to their lot are counted here (2022 onward is complete; earlier years are partial until those sale books are loaded)." };
+      },
+    }),
+    show_table: tool({
+      description: "Show a table on Brian's screen. Use when the answer is a list of more than 3 people, animals or numbers. Add person_id or animal_id on a row to make it clickable.",
+      inputSchema: z.object({
+        title: z.string(),
+        columns: z.array(z.object({ key: z.string(), label: z.string(), align: z.enum(["left", "right"]).optional(), format: z.enum(["money", "number", "text"]).optional() })).max(8),
+        rows: z.array(z.record(z.string(), z.union([z.string(), z.number(), z.null()]))).max(100),
+      }),
+      execute: async (t) => { blocks.push({ type: "table", ...t }); return { shown: true }; },
+    }),
+    show_chart: tool({
+      description: "Show a chart on Brian's screen. 'bar' to compare categories (e.g. average price by sire), 'line' for a trend over years. One or more series of {x, y} points.",
+      inputSchema: z.object({
+        title: z.string(), kind: z.enum(["bar", "line"]), unit: z.enum(["money", "number"]).optional(),
+        series: z.array(z.object({ label: z.string(), points: z.array(z.object({ x: z.string(), y: z.number() })).max(60) })).min(1).max(4),
+      }),
+      execute: async (c) => { blocks.push({ type: "chart", ...c }); return { shown: true }; },
+    }),
+    open_page: tool({
+      description: "Offer a button to a page in the app when that's the best place to see the answer: /history?year=YYYY (sales by year), /reports (balances due, buyer lists), /herd, /genetics, /analytics, /descriptions, /catalogs?year=YYYY (sale books), /sale (sale day), /credits.",
+      inputSchema: z.object({ href: z.string(), title: z.string() }),
+      execute: async ({ href, title }) => { if (href.startsWith("/")) cards.push({ kind: "page", href, title }); return { shown: true }; },
+    }),
     add_note: tool({
       description: "Save a note on a person's record (a call, visit, what they're looking for). Only use when the user asks to add or save a note.",
       inputSchema: z.object({ person_id: z.string(), note: z.string() }),
@@ -133,14 +221,15 @@ export async function POST(req: Request) {
     const result = await generateText({
       model: "anthropic/claude-sonnet-5.5",
       system: `You help Brian Oswald run High Point Genetics, an Angus and SimAngus seedstock operation in Osceola, Iowa. It holds a bull sale every February plus private treaty sales.
-Answer from the tools only, never from memory. Be brief and plain-spoken: one to three short sentences that sound natural read aloud, then stop. Use dollar amounts without cents.
+Answer from the tools only, never from memory. Look things up with as many tools as you need, calling independent tools in the same step.
+Be brief and plain-spoken: one to three short sentences that sound natural read aloud, then stop. Use dollar amounts without cents. Don't read long lists aloud: when the answer is a list of more than 3 items, give the headline in words and call show_table; for a trend or comparison, also call show_chart. Records you looked up appear as tappable cards automatically, so don't list IDs.
 A "customer" has bought at least one animal; everyone else is a prospect. Today is ${new Date().toISOString().slice(0, 10)}.
 If you can't find something, say so and suggest how to ask differently.`,
       messages,
       tools,
-      stopWhen: isStepCount(8),
+      stopWhen: isStepCount(10),
     });
-    return Response.json({ text: result.text, cards });
+    return Response.json({ text: result.text, cards: cards.slice(0, 12), blocks });
   } catch (e: unknown) {
     const m = e instanceof Error ? e.message : String(e);
     if (/credits|free tier|no_providers|RestrictedModels/i.test(m)) return Response.json({ text: "The assistant isn't switched on yet: its AI account needs credits added.", cards }, { status: 503 });

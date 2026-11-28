@@ -3,8 +3,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Mic } from "lucide-react";
 
-type Card = { kind: string; href: string; title: string; subtitle?: string };
-type Msg = { role: "user" | "assistant"; content: string; cards?: Card[] };
+import { AskCards, AskChart, AskTable, type Block, type Card } from "@/components/AskBlocks";
+
+type Msg = { role: "user" | "assistant"; content: string; cards?: Card[]; blocks?: Block[] };
 
 type SR = { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
@@ -28,7 +29,7 @@ export default function Ask({ name }: { name?: string | null }) {
       const r = await fetch("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: next.map(({ role, content }) => ({ role, content })) }) });
       const j = await r.json();
-      setMsgs([...next, { role: "assistant", content: j.text ?? j.error ?? "No answer", cards: j.cards }]);
+      setMsgs([...next, { role: "assistant", content: j.text ?? j.error ?? "No answer", cards: j.cards, blocks: j.blocks }]);
       if (speak && j.text && "speechSynthesis" in window) { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(j.text)); }
     } finally { setBusy(false); }
   }
@@ -49,7 +50,7 @@ export default function Ask({ name }: { name?: string | null }) {
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-144px)] max-w-xl flex-col p-4 md:min-h-[calc(100dvh-64px)]">
+    <div className="mx-auto flex min-h-[calc(100dvh-144px)] max-w-3xl flex-col p-4 md:min-h-[calc(100dvh-64px)]">
       {msgs.length === 0 && (
         <div className="space-y-3">
           <div className="pt-2">
@@ -73,15 +74,8 @@ export default function Ask({ name }: { name?: string | null }) {
         {msgs.map((m, i) => (
           <div key={i} className={m.role === "user" ? "text-right" : ""}>
             <div className={`inline-block max-w-full rounded-2xl px-4 py-3 text-lg ${m.role === "user" ? "bg-stone-900 text-white" : "border border-stone-200 bg-white"}`}>{m.content}</div>
-            {m.cards && m.cards.length > 0 && (
-              <div className="mt-2 space-y-2">
-                {m.cards.map((c) => (
-                  <Link key={c.href} href={c.href} className="block rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition hover:border-brand-600/40 hover:shadow-md">
-                    <div className="text-xl font-bold">{c.title}</div>{c.subtitle && <div className="text-stone-500">{c.subtitle}</div>}
-                  </Link>
-                ))}
-              </div>
-            )}
+            {m.blocks?.map((b, j) => <div key={j} className="mt-3 text-left">{b.type === "table" ? <AskTable b={b} /> : <AskChart b={b} />}</div>)}
+            {m.cards && m.cards.length > 0 && <div className="mt-3 text-left"><AskCards cards={m.cards} /></div>}
           </div>
         ))}
         {busy && <div className="text-lg text-stone-500">Looking that up…</div>}
