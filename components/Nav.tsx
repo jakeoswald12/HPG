@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase/client";
+import { usePathname } from "next/navigation";
 
 const links = [
   { href: "/", label: "Home" },
@@ -21,7 +20,6 @@ const links = [
 
 export default function Nav() {
   const path = usePathname();
-  const router = useRouter();
   if (path.startsWith("/login") || path.startsWith("/display") || path.includes("/print")) return null;
   return (
     <header className="no-print sticky top-0 z-20 border-b border-neutral-200 bg-white/95 backdrop-blur">
@@ -41,10 +39,6 @@ export default function Nav() {
             );
           })}
         </nav>
-        <button className="text-sm text-neutral-500 hover:text-neutral-900"
-          onClick={async () => { await supabase().auth.signOut(); router.push("/login"); }}>
-          Sign out
-        </button>
       </div>
     </header>
   );
