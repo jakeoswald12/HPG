@@ -136,19 +136,19 @@ export default function Clerk({ params }: { params: Promise<{ year: string }> })
                   <td className="font-mono font-bold">{l.lot_number}</td>
                   <td className="text-xs">{l.breed}</td>
                   <td className="text-xs">{l.consignor !== "HPG" ? l.consignor : ""}</td>
-                  <td><input className="input py-1 font-mono" value={c.buyer} inputMode="numeric"
+                  <td><input className="input min-h-10 min-w-24 py-1 font-mono" value={c.buyer} inputMode="numeric"
                     onChange={(e) => edit(l.id, { buyer: e.target.value, outcome: "sold" }, l)}
                     onKeyDown={(e) => e.key === "Enter" && save(l)} onBlur={() => dirty && save(l)} /></td>
                   <td className={`text-sm ${names.includes("⚠") ? "text-red-700" : ""}`}>{names}</td>
-                  <td><input className="input py-1 font-mono" value={c.price} inputMode="decimal"
+                  <td><input className="input min-h-10 min-w-28 py-1 font-mono" value={c.price} inputMode="decimal"
                     onChange={(e) => edit(l.id, { price: e.target.value }, l)}
                     onKeyDown={(e) => e.key === "Enter" && save(l)} onBlur={() => dirty && save(l)} /></td>
                   <td>
-                    <select className="input py-1 text-sm" value={c.outcome} onChange={(e) => { edit(l.id, { outcome: e.target.value }, l); }}>
+                    <select className="input min-h-10 min-w-28 py-1 text-sm" value={c.outcome} onChange={(e) => { edit(l.id, { outcome: e.target.value }, l); }}>
                       <option value="pending">—</option><option value="sold">Sold</option><option value="no_sale">No sale</option><option value="scratched">Scratched</option>
                     </select>
                   </td>
-                  <td><input className="input py-1 text-sm" value={c.note} onChange={(e) => edit(l.id, { note: e.target.value }, l)} onKeyDown={(e) => e.key === "Enter" && save(l)} /></td>
+                  <td><input className="input min-h-10 min-w-44 py-1 text-sm" value={c.note} onChange={(e) => edit(l.id, { note: e.target.value }, l)} onKeyDown={(e) => e.key === "Enter" && save(l)} /></td>
                   <td className="w-40 text-xs">
                     {dirty ? <button className="btn py-1" onClick={() => save(l)}>Save</button>
                       : st === "saved" ? <span className="text-green-700">Saved</span>
