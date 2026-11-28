@@ -80,7 +80,7 @@ export default function Admin() {
 }
 
 function EventSettings({ ev, disabled }: { ev: SaleEvent; disabled: boolean }) {
-  const [s, setS] = useState({ date: ev.sale_date ?? "", perBull: ev.settings?.take_home_credit_per_bull ?? 150, start: ev.settings?.volume_discount?.start_at ?? 3, max: ev.settings?.volume_discount?.max_pct ?? 10 });
+  const [s, setS] = useState({ date: ev.sale_date ?? "", perBull: ev.settings?.take_home_credit_per_bull ?? 100, start: ev.settings?.volume_discount?.start_at ?? 3, max: ev.settings?.volume_discount?.max_pct ?? 10 });
   const [saved, setSaved] = useState(false);
   return (
     <div className="flex flex-wrap items-end gap-2 border-b pb-3">

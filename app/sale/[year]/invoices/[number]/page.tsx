@@ -51,7 +51,7 @@ export default function InvoicePage({ params }: { params: Promise<{ year: string
     })();
   }, [ev, number, year]);
 
-  const perBull = ev?.settings?.take_home_credit_per_bull ?? 150;
+  const perBull = ev?.settings?.take_home_credit_per_bull ?? 100;
   const priced = useMemo(() => priceLines(lines.map((l) => l.price), ev?.settings).map((x, i) => ({ ...x, lot: lines[i].lot_number + (lines[i].share < 100 ? ` (${lines[i].share}% share)` : "") })), [lines, ev]);
   const creditApplied = credits.filter((c) => f.applied.includes(c.id)).reduce((a, c) => a + Number(c.amount), 0);
   const t = invoiceTotals({ lines: priced, takeHomeBulls: f.takeHome, perBull, otherDiscount: num(f.other), creditApplied });

@@ -59,7 +59,7 @@ export default function Ask() {
             <Link href="/sale" className="card py-8 text-center text-xl font-bold">Sale day</Link>
           </div>
           <div className="space-y-2 pt-2">
-            {["Who bought the most bulls last year?", "Who hasn't been back since 2024?", "What did Matt Diehl buy?", "Who still owes money?"].map((s) => (
+            {["Who bought the most bulls last year?", "Who hasn't been back since 2024?", "What did Matt Diehl buy?", "Who still owes money?", "How did each sire's sons sell in 2026?"].map((s) => (
               <button key={s} className="block w-full rounded-xl border bg-white p-4 text-left text-lg" onClick={() => ask(s)}>{s}</button>
             ))}
           </div>

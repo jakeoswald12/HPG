@@ -91,6 +91,32 @@ export async function POST(req: Request) {
       inputSchema: z.object({}),
       execute: async () => (await sb.from("invoices").select("bill_to_name,total,amount_due,notes,sale_events(year)").gt("amount_due", 0.5).neq("status", "void")).data,
     }),
+    find_animals: tool({
+      description: "Find bulls/cows by name, registration number, tattoo or sire name. Returns pedigree, latest EPDs and any sale (year, lot, price).",
+      inputSchema: z.object({ query: z.string() }),
+      execute: async ({ query }) => {
+        const q = query.trim();
+        const { data } = await sb.from("v_animal_latest").select("id,name,reg_no,tattoo,birth_date,sex,breed,sire_label,sire_name,dam_label,eval,eval_as_of")
+          .or(`name.ilike.%${q}%,reg_no.eq.${q},tattoo.ilike.${q},sire_name.ilike.%${q}%`).limit(12);
+        const ids = (data ?? []).map((a: { id: string }) => a.id);
+        const { data: s } = ids.length ? await sb.from("v_animal_sales").select("animal_id,year,lot_number,price,channel").in("animal_id", ids) : { data: [] };
+        (data ?? []).slice(0, 6).forEach((a: { id: string; name: string | null; reg_no: string | null }) => cards.push({ kind: "lot", href: `/animals/${a.id}`, title: a.name ?? a.reg_no ?? "Animal" }));
+        return (data ?? []).map((a: { id: string; eval: { epd?: Record<string, number> } | null }) => ({ ...a, eval: a.eval?.epd, sales: (s ?? []).filter((x: { animal_id: string }) => x.animal_id === a.id) }));
+      },
+    }),
+    sire_results: tool({
+      description: "How each sire's sons sold: count sold, average and top price, optionally for one sale year or one sire name.",
+      inputSchema: z.object({ year: z.number().optional(), sire_name: z.string().optional() }),
+      execute: async ({ year, sire_name }) => {
+        let q = sb.from("v_animal_sales").select("sire_id,sire_name,price,year,channel").eq("channel", "auction");
+        if (year) q = q.eq("year", year);
+        if (sire_name) q = q.ilike("sire_name", `%${sire_name}%`);
+        const { data } = await q.limit(2000);
+        const m = new Map<string, number[]>();
+        (data ?? []).forEach((r: { sire_name: string | null; price: number }) => m.set(r.sire_name ?? "unknown", [...(m.get(r.sire_name ?? "unknown") ?? []), Number(r.price)]));
+        return [...m].map(([sire, ps]) => ({ sire, sold: ps.length, avg: Math.round(ps.reduce((a, b) => a + b, 0) / ps.length), top: Math.max(...ps) })).sort((a, b) => b.avg - a.avg).slice(0, 25);
+      },
+    }),
     add_note: tool({
       description: "Save a note on a person's record (a call, visit, what they're looking for). Only use when the user asks to add or save a note.",
       inputSchema: z.object({ person_id: z.string(), note: z.string() }),
