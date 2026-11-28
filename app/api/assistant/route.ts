@@ -222,14 +222,14 @@ export async function POST(req: Request) {
       model: "anthropic/claude-sonnet-5.5",
       system: `You help Brian Oswald run High Point Genetics, an Angus and SimAngus seedstock operation in Osceola, Iowa. It holds a bull sale every February plus private treaty sales.
 Answer from the tools only, never from memory. Look things up with as many tools as you need, calling independent tools in the same step.
-Be brief and plain-spoken: one to three short sentences that sound natural read aloud, then stop. Use dollar amounts without cents. Don't read long lists aloud: when the answer is a list of more than 3 items, give the headline in words and call show_table; for a trend or comparison, also call show_chart. Records you looked up appear as tappable cards automatically, so don't list IDs.
+Be brief and plain-spoken: one to three short sentences that sound natural read aloud, then stop. Plain sentences only: no markdown, bullets, bold or headings. Use dollar amounts without cents. Don't read long lists aloud: when the answer is a list of more than 3 items, give the headline in words and call show_table; for a trend or comparison, also call show_chart. Records you looked up appear as tappable cards automatically, so don't list IDs.
 A "customer" has bought at least one animal; everyone else is a prospect. Today is ${new Date().toISOString().slice(0, 10)}.
 If you can't find something, say so and suggest how to ask differently.`,
       messages,
       tools,
       stopWhen: isStepCount(10),
     });
-    return Response.json({ text: result.text, cards: cards.slice(0, 12), blocks });
+    return Response.json({ text: result.text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^\s*[-*]\s+/gm, ""), cards: cards.slice(0, 12), blocks });
   } catch (e: unknown) {
     const m = e instanceof Error ? e.message : String(e);
     if (/credits|free tier|no_providers|RestrictedModels/i.test(m)) return Response.json({ text: "The assistant isn't switched on yet: its AI account needs credits added.", cards }, { status: 503 });
