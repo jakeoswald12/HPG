@@ -22,8 +22,13 @@ export default function SaleIndex() {
     setBusy(false); load();
   }
   const has = events.some((e) => e.year === nextYear);
-  const [cur, ...past] = events;
-  const when = (e: SaleEvent) => e.sale_date ? new Date(e.sale_date + "T12:00:00").toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }) : "Date not set";
+  // Upcoming = a sale still ahead of us (or within a week after, while invoices wrap up); everything else is "earlier".
+  const today = new Date().toISOString().slice(0, 10);
+  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+  const isUpcoming = (e: SaleEvent) => e.sale_date ? e.sale_date >= weekAgo : e.year >= Number(today.slice(0, 4));
+  const cur = events.find(isUpcoming);
+  const past = events.filter((e) => e !== cur);
+  const when = (e: SaleEvent) => e.sale_date ? new Date(e.sale_date + "T12:00:00").toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }) : e === cur ? "Date not set yet" : "Date not on file";
   const steps = (y: number) => [
     { href: `/sale/${y}/checkin`, n: 1, title: "Check-in", body: "Find or add the buyer, hand out a number", icon: UserCheck },
     { href: `/sale/${y}/clerk`, n: 2, title: "Clerk", body: "Enter buyer number and price as lots sell", icon: Gavel },
@@ -41,9 +46,12 @@ export default function SaleIndex() {
       {cur && (
         <section className="card space-y-5 p-6">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-brand-700">{cur.year === nextYear ? "Upcoming sale" : "Most recent sale"}</div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-brand-700">Upcoming sale</div>
             <div className="mt-1 text-2xl font-bold tracking-tight">{cur.name}</div>
-            <div className="mt-1 flex items-center gap-1.5 text-stone-500"><CalendarDays className="h-4 w-4" />{when(cur)} · {cur.location ?? "Osceola, IA"}</div>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-stone-500"><CalendarDays className="h-4 w-4" />
+              <input type="date" aria-label="Sale date" className="rounded-lg border border-stone-200 bg-white px-2 py-1 text-stone-700" value={cur.sale_date ?? ""}
+                onChange={async (e) => { await supabase().from("sale_events").update({ sale_date: e.target.value || null }).eq("id", cur.id); load(); }} />
+              <span>· {cur.location ?? "Osceola, IA"}</span></div>
           </div>
           <div className="grid gap-3 md:grid-cols-3">
             {steps(cur.year).map((st) => { const I = st.icon; return (

@@ -11,7 +11,7 @@ export type ReceiptData = {
 export default function Receipt({ r }: { r: ReceiptData }) {
   const due = r.total - r.paid;
   return (
-    <div className="print-page mx-auto max-w-[8in] bg-white p-10 text-[13px] leading-snug text-black">
+    <div className="print-page mx-auto min-w-[34rem] max-w-[8in] bg-white p-6 text-[13px] leading-snug text-black sm:p-10">
       <div className="text-center">
         <img src="/logo.png" alt="" className="mx-auto mb-1 h-14 w-auto" />
         <div className="text-2xl font-bold">{BUSINESS.name}</div>

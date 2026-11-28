@@ -74,7 +74,7 @@ export default function AnimalPage({ params }: { params: Promise<{ id: string }>
               const score = t.dir === 0 || r == null ? 0 : (t.dir * (v - r)) / (Math.abs(r) || 1);
               return <tr key={t.key} className="border-b"><td className="w-16 py-1 font-semibold">{t.key}</td><td className="w-20 text-right font-mono">{fmt(t.key, v)}</td>
                 <td className="w-20 text-right text-xs text-stone-500">{r != null ? `avg ${fmt(t.key, r)}` : ""}</td>
-                <td className="w-16 text-right text-xs">{pct != null ? `top ${pct}%` : ""}</td><td className="px-2"><Diverging value={score} max={1} /></td></tr>;
+                <td className="w-16 text-right text-xs">{pct != null ? `top ${pct}%` : ""}</td><td className="w-full min-w-40 px-2"><Diverging value={score} max={1} /></td></tr>;
             })}</tbody>
           </table>
           {!traits.length && <p className="text-stone-500">Load this animal&apos;s AAA export to see EPDs.</p>}

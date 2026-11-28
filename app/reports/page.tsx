@@ -33,7 +33,6 @@ export default function Reports() {
       setUnpaid((u ?? []) as never);
     })();
   }, []);
-  const thisYear = new Date().getFullYear();
   const list = useMemo(() => {
     const buyers = cust.filter((c) => c.head > 0);
     if (report === "repeat") return buyers.filter((c) => (c.last_year ?? 0) >= since && c.years_bought >= n).sort((a, b) => b.years_bought - a.years_bought || b.total_spent - a.total_spent);
@@ -42,21 +41,15 @@ export default function Reports() {
     if (report === "prospects") return cust.filter((c) => c.head === 0).sort((a, b) => a.last_name.localeCompare(b.last_name));
     return [...cust].sort((a, b) => (a.state ?? "zz").localeCompare(b.state ?? "zz") || a.last_name.localeCompare(b.last_name));
   }, [cust, report, n, since]);
-  const byState = useMemo(() => { const m = new Map<string, number>(); cust.filter((c) => c.head > 0).forEach((c) => m.set(c.state ?? "?", (m.get(c.state ?? "?") ?? 0) + 1)); return [...m.entries()].sort((a, b) => b[1] - a[1]); }, [cust]);
 
-  async function mailing() {
-    const { data } = await supabase().from("v_mailing_list").select("*").gte("last_year", thisYear - 5);
-    csv((data ?? []).map((r: Record<string, unknown>) => ({ first_name: r.first_name, last_name: r.last_name, ranch: r.ranch, address: r.line1, city: r.city, state: r.state, zip: r.zip, last_purchase: r.last_year })), `hpg-aaa-mailing-list-${thisYear}.csv`);
-  }
+
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 md:py-8">
       <h1 className="h1 page-title">Reports</h1>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3">
         <div className="card"><div className="label">Customers</div><div className="text-2xl font-bold">{cust.filter((c) => c.head > 0).length}</div><div className="text-sm text-stone-500">have bought at least one animal</div></div>
         <div className="card"><div className="label">Prospects</div><div className="text-2xl font-bold">{cust.filter((c) => c.head === 0).length}</div><div className="text-sm text-stone-500">on the list, no purchase yet</div></div>
-        <div className="card"><div className="label">Buyers by state</div><div className="text-sm">{byState.slice(0, 6).map(([s, c]) => `${s} ${c}`).join(" · ")}</div></div>
-        <div className="card space-y-2"><div className="label">AAA catalog mailing list</div><button className="btn w-full" onClick={mailing}>Download CSV</button><div className="text-xs text-stone-500">Everyone who bought in the last 5 years, with mailing addresses.</div></div>
       </div>
       <div id="unpaid" className="card">
         <h2 className="h2 mb-2">Balances due ({unpaid.length})</h2>

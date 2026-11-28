@@ -74,7 +74,7 @@ function ReportCard({ animals, refBulls, refDams }: { animals: AnimalRow[]; refB
           <tr key={r.trait.key} className="border-b"><td className="py-1"><b>{r.trait.key}</b> <span className="text-stone-500">{r.trait.label}</span></td>
             <td className="text-right font-mono">{fmt(r.trait.key, r.herd)}</td><td className="text-right font-mono text-stone-500">{fmt(r.trait.key, r.ref)}</td>
             <td className="text-right">{r.trait.dir === 0 ? "—" : `${Math.round(r.pctBetter * 100)}%`}</td>
-            <td className="px-2">{r.trait.dir === 0 ? <span className="text-xs text-stone-400">depends on your program</span> : <Diverging value={r.score} max={1.5} />}</td></tr>))}</tbody>
+            <td className="w-full min-w-40 px-2">{r.trait.dir === 0 ? <span className="text-xs text-stone-400">depends on your program</span> : <Diverging value={r.score} max={1.5} />}</td></tr>))}</tbody>
       </table>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { money } from "@/lib/format";
@@ -17,6 +18,8 @@ export default function History() {
   const [noSale, setNoSale] = useState<{ lot_number: string; pass_bid: number | null; notes: string | null }[]>([]);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<"order" | "lot" | "price">("order");
+  const [page, setPage] = useState(0);
+  useEffect(() => { setPage(0); }, [q, sort, year]);
   useEffect(() => {
     supabase().from("sale_events").select("year").eq("kind", "auction").order("year", { ascending: false }).then(({ data }: { data: { year: number }[] | null }) => {
       const ys = (data ?? []).map((d) => d.year); setYears(ys);
@@ -44,6 +47,9 @@ export default function History() {
       || x.sale_buyers.some((b) => `${b.people?.first_name} ${b.people?.last_name} ${b.ranches?.name ?? ""}`.toLowerCase().includes(t)) || (x.description ?? "").toLowerCase().includes(t));
     return r.sort((a, b) => sort === "price" ? b.price - a.price : sort === "lot" ? (parseInt(a.lots?.lot_number ?? "9999") - parseInt(b.lots?.lot_number ?? "9999")) : ((a.lots?.sale_order ?? 9999) - (b.lots?.sale_order ?? 9999)));
   }, [rows, q, sort]);
+  const pages = Math.max(1, Math.ceil(shown.length / 50));
+  const slice = shown.slice(page * 50, page * 50 + 50);
+  const go = (p: number) => { setPage(Math.max(0, Math.min(pages - 1, p))); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const auction = rows.filter((r) => r.channel === "auction");
   const byBreed = (b: string) => { const r = auction.filter((x) => x.lots?.breed === b); return r.length ? `${r.length} ${b} · avg ${money(r.reduce((a, x) => a + Number(x.price), 0) / r.length)}` : null; };
   const gross = auction.reduce((a, x) => a + Number(x.price), 0);
@@ -69,7 +75,7 @@ export default function History() {
       <div className="table-wrap">
         <table className="grid-t">
           <thead><tr><th>Order</th><th>Lot</th><th>Bull</th><th>Breed</th><th>Buyer</th><th>How</th><th className="text-right">Price</th><th>Note</th></tr></thead>
-          <tbody>{shown.map((r) => (
+          <tbody>{slice.map((r) => (
             <tr key={r.id}>
               <td className="text-stone-400">{r.lots?.sale_order ?? ""}</td>
               <td className="font-mono font-bold whitespace-nowrap">{r.lots?.lot_code ?? r.lots?.lot_number ?? ""}</td>
@@ -83,6 +89,13 @@ export default function History() {
             </tr>))}</tbody>
         </table>
       </div>
+      {pages > 1 && (
+        <div className="flex items-center justify-between gap-3">
+          <button className="btn-ghost" disabled={page === 0} onClick={() => go(page - 1)}><ChevronLeft className="h-5 w-5" />Previous</button>
+          <span className="text-sm text-stone-500">{page * 50 + 1}–{Math.min(shown.length, page * 50 + 50)} of {shown.length}</span>
+          <button className="btn-ghost" disabled={page >= pages - 1} onClick={() => go(page + 1)}>Next<ChevronRight className="h-5 w-5" /></button>
+        </div>
+      )}
     </div>
   );
 }

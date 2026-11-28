@@ -90,7 +90,7 @@ export default function InvoicePage({ params }: { params: Promise<{ year: string
   if (!ev) return <div className="p-6">Loading…</div>;
   const dateStr = ev.sale_date ? new Date(ev.sale_date + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : String(year);
   return (
-    <div className="mx-auto grid max-w-7xl gap-4 p-4 xl:grid-cols-[420px_1fr]">
+    <div className="mx-auto grid max-w-7xl gap-4 px-4 py-5 xl:grid-cols-[420px_1fr] [&>*]:min-w-0">
       <div className="no-print space-y-4">
         <div className="flex items-center justify-between">
           <h1 className="h1">Buyer #{number}</h1>
@@ -102,7 +102,7 @@ export default function InvoicePage({ params }: { params: Promise<{ year: string
           <div className="text-sm text-stone-600">{lines.length} {lines.length === 1 ? "lot" : "lots"} · volume discount {money(t.volume)} (3rd bull 3%, 4th 4% … up to 10%)</div>
           <div>
             <label className="label">Bulls going home today or tomorrow ({money(perBull)} each)</label>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button className="btn-ghost px-4 text-xl" onClick={() => setF({ ...f, takeHome: Math.max(0, f.takeHome - 1) })}>−</button>
               <div className="w-12 text-center text-2xl font-bold">{f.takeHome}</div>
               <button className="btn-ghost px-4 text-xl" onClick={() => setF({ ...f, takeHome: Math.min(lines.length, f.takeHome + 1) })}>+</button>
@@ -142,7 +142,8 @@ export default function InvoicePage({ params }: { params: Promise<{ year: string
           <p className="text-xs text-stone-500">Print two copies: one for the buyer, one to staple to their check. The invoice stays saved here, so you can reprint it any time.</p>
         </div>
       </div>
-      <div className="rounded-xl border bg-stone-100 p-4 print:border-0 print:bg-white print:p-0">
+      <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-stone-100 p-2 sm:p-4 print:overflow-visible print:border-0 print:bg-white print:p-0">
+        <p className="no-print mb-2 px-1 text-xs text-stone-500 sm:hidden">Printed invoice preview. Swipe sideways to see all of it.</p>
         <Receipt r={{ date: dateStr, name: f.billTo || bidder?.name_on_record || "", ranch: person.ranch, buyerNumber: number, phone: person.phone,
           lines: priced, subtotal: t.subtotal, takeHome: t.takeHome, takeHomeLabel: `Take-home credit (${f.takeHome} × ${money(perBull)})`,
           other: num(f.other), otherNote: f.otherNote, credit: creditApplied, total: t.total, paid, checks: f.checks }} />
