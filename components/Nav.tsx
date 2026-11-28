@@ -10,6 +10,7 @@ const links = [
   { href: "/history", label: "Sales history" },
   { href: "/herd", label: "Herd" },
   { href: "/analytics", label: "Analytics" },
+  { href: "/descriptions", label: "Descriptions" },
   { href: "/genetics", label: "Genetics" },
   { href: "/private-treaty", label: "Private treaty" },
   { href: "/credits", label: "Credits" },

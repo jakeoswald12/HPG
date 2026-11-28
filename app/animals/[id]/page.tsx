@@ -19,12 +19,14 @@ export default function AnimalPage({ params }: { params: Promise<{ id: string }>
   const [hist, setHist] = useState<{ as_of: string; data: Eval }[]>([]);
   const [ref, setRef] = useState<Record<string, number>>({});
   const [notes, setNotes] = useState("");
+  const [descs, setDescs] = useState<{ sale_year: number; kind: string; body: string }[]>([]);
 
   useEffect(() => {
     (async () => {
       const sb = supabase();
       const { data } = await sb.from("v_animal_latest").select("*").eq("id", id).single();
       setA(data); setNotes(data?.notes ?? "");
+      sb.from("bull_descriptions").select("sale_year,kind,body").eq("animal_id", id).in("kind", ["catalog", "final"]).order("sale_year", { ascending: false }).then(({ data: d }: { data: { sale_year: number; kind: string; body: string }[] | null }) => setDescs(d ?? []));
       setRef(await breedRef(data?.sex === "female" ? "current_dams" : "non_parent_bulls"));
       // pedigree up to 3 generations
       const t: Record<string, Node> = {};
@@ -82,6 +84,11 @@ export default function AnimalPage({ params }: { params: Promise<{ id: string }>
           {sales.length === 0 ? <p className="text-neutral-500">Not sold, or the sale isn&apos;t linked yet.</p> : sales.map((x, i) => (
             <div key={i} className="text-sm"><b>{money(x.price)}</b> · {x.year} {x.channel === "private_treaty" ? "private treaty" : `lot ${x.lot_code ?? x.lot_number}`}<br />
               {(x.buyers ?? []).map((b, j) => b.person_id && <Link key={j} className="underline" href={`/people/${b.person_id}`}>{buyerNames[b.person_id] ?? "buyer"}</Link>)}</div>))}
+          {descs.length > 0 && <>
+            <h2 className="h2 pt-2">Sale book description{descs.length > 1 ? "s" : ""}</h2>
+            {descs.map((d, i) => <div key={i} className="border-l-2 border-neutral-200 pl-3 text-sm"><div className="text-xs font-semibold text-neutral-500">{d.sale_year} {d.kind === "final" ? "(written in the app)" : "sale book"}</div><p className="whitespace-pre-wrap">{d.body}</p></div>)}
+          </>}
+          {a.sex === "bull" && <Link className="text-sm underline" href="/descriptions">Write or draft descriptions →</Link>}
           <h2 className="h2 pt-2">Brian&apos;s notes</h2>
           <textarea className="input" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => supabase().from("animals").update({ notes }).eq("id", id)} />
         </div>
