@@ -1,8 +1,1 @@
-{
-  "version": 2,
-  "rewrites": [
-    { "source": "/operator.html", "destination": "/public/operator.html" },
-    { "source": "/customer.html", "destination": "/public/customer.html" },
-    { "source": "/logo.png", "destination": "/public/logo.png" }
-  ]
-}
+{ "framework": "nextjs" }
