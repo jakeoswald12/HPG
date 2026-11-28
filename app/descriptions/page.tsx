@@ -118,11 +118,11 @@ export default function Descriptions() {
   const shown = bulls.filter((b) => (show === "all" || status(b.id) === show) && (!q || [b.name, b.tattoo, b.reg_no, b.sire_label, catalogIds.get(b.id)].some((s) => (s ?? "").toLowerCase().includes(q.toLowerCase()))));
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-4 p-4">
+    <div className="mx-auto max-w-[1400px] space-y-5 px-4 py-6 md:py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="h1">Bull descriptions</h1>
-          <p className="text-sm text-neutral-500">Three drafts per bull in Brian&apos;s voice, learned from {corpus.toLocaleString()} descriptions he wrote for past sale books. Edit any of them, pick the one you like, move to the next bull.</p>
+          <p className="text-sm text-stone-500">Three drafts per bull in Brian&apos;s voice, learned from {corpus.toLocaleString()} descriptions he wrote for past sale books. Edit any of them, pick the one you like, move to the next bull.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select className="input w-44" value={year} onChange={(e) => { setYear(+e.target.value); setIdx(0); }}>
@@ -136,11 +136,11 @@ export default function Descriptions() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <div className="h-2 min-w-48 flex-1 overflow-hidden rounded-full bg-neutral-100">
+        <div className="h-2 min-w-48 flex-1 overflow-hidden rounded-full bg-stone-100">
           <div className="h-full bg-green-500" style={{ width: `${bulls.length ? (counts.approved / bulls.length) * 100 : 0}%` }} />
         </div>
         <span><b>{counts.approved}</b> of {bulls.length} approved</span>
-        {notDrafted > 0 && <span className="text-neutral-500">{notDrafted} not drafted yet</span>}
+        {notDrafted > 0 && <span className="text-stone-500">{notDrafted} not drafted yet</span>}
       </div>
 
       {(styleOpen || (!style && corpus > 0)) && (
@@ -150,21 +150,21 @@ export default function Descriptions() {
             <button className="btn-ghost" disabled={busyStyle || corpus < 10} onClick={rebuildStyle}>{busyStyle ? "Reading his past descriptions…" : style ? "Rebuild from all past descriptions" : "Build style guide"}</button>
           </div>
           {style ? <>
-            <div className="text-xs text-neutral-500">Built {new Date(style.created_at).toLocaleDateString()} from {style.stats?.n ?? "—"} descriptions · typical length {style.stats?.median ?? "—"} words. Every draft follows this guide plus real examples of his writing.</div>
-            <div className="max-h-96 overflow-auto whitespace-pre-wrap rounded-lg bg-neutral-50 p-3 text-sm">{style.guide}</div>
-          </> : <p className="text-sm text-neutral-600">Build the style guide before drafting.</p>}
+            <div className="text-xs text-stone-500">Built {new Date(style.created_at).toLocaleDateString()} from {style.stats?.n ?? "—"} descriptions · typical length {style.stats?.median ?? "—"} words. Every draft follows this guide plus real examples of his writing.</div>
+            <div className="max-h-96 overflow-auto whitespace-pre-wrap rounded-lg bg-stone-50 p-3 text-sm">{style.guide}</div>
+          </> : <p className="text-sm text-stone-600">Build the style guide before drafting.</p>}
         </div>
       )}
 
       {!herd ? <div className="card text-sm">Loading bulls…</div> : !bulls.length ? (
-        <div className="card text-sm text-neutral-600">No bulls found for the {year} sale. {catalogIds.size ? "" : `Looking for HPG bulls born ${win(year)[0]} to ${win(year)[1]}.`}</div>
+        <div className="card text-sm text-stone-600">No bulls found for the {year} sale. {catalogIds.size ? "" : `Looking for HPG bulls born ${win(year)[0]} to ${win(year)[1]}.`}</div>
       ) : view === "table" ? (
         <div className="card space-y-3 p-3">
           <div className="flex flex-wrap items-center gap-2">
             <input className="input max-w-xs" placeholder="Search lot, tattoo, name, sire" value={q} onChange={(e) => setQ(e.target.value)} />
             <div className="flex flex-wrap gap-1 text-xs">
               {([["all", `All ${bulls.length}`], ["pending", `Not drafted ${notDrafted}`], ["drafted", `Pending ${counts.drafted}`], ["approved", `Approved ${counts.approved}`]] as const).map(([k, l]) =>
-                <button key={k} className={`rounded-full border px-2.5 py-1 ${show === k ? "border-neutral-900 bg-neutral-900 text-white" : ""}`} onClick={() => setShow(k)}>{l}</button>)}
+                <button key={k} className={`rounded-full border px-2.5 py-1 ${show === k ? "border-stone-900 bg-stone-900 text-white" : ""}`} onClick={() => setShow(k)}>{l}</button>)}
             </div>
             <div className="ml-auto flex gap-2">
               <button className="btn-ghost" disabled={!counts.approved} onClick={exportCsv}>Export approved (CSV)</button>
@@ -173,20 +173,20 @@ export default function Descriptions() {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className="border-b text-left text-xs uppercase tracking-wide text-neutral-500">
+              <thead><tr className="border-b text-left text-xs uppercase tracking-wide text-stone-500">
                 <th className="p-2">{catalogIds.size ? "Lot" : "#"}</th><th className="p-2">Tattoo</th><th className="p-2">Name</th><th className="p-2">Sire</th><th className="p-2">Description</th><th className="p-2">Status</th>
               </tr></thead>
               <tbody>
                 {shown.map((b) => { const s = status(b.id); const f = descs.find((d) => d.animal_id === b.id && d.kind === "final"); return (
-                  <tr key={b.id} onClick={() => openBull(b.id)} className="cursor-pointer border-b align-top hover:bg-neutral-50">
+                  <tr key={b.id} onClick={() => openBull(b.id)} className="cursor-pointer border-b align-top hover:bg-stone-50">
                     <td className="p-2 font-semibold">{catalogIds.get(b.id) ?? bulls.indexOf(b) + 1}</td>
                     <td className="p-2">{b.tattoo}</td>
                     <td className="p-2">{b.name}</td>
-                    <td className="p-2 text-neutral-600">{b.sire_label}</td>
-                    <td className="max-w-md p-2 text-neutral-600"><span className="line-clamp-2">{f?.body ?? (s === "drafted" ? "3 drafts waiting for review" : "—")}</span></td>
+                    <td className="p-2 text-stone-600">{b.sire_label}</td>
+                    <td className="max-w-md p-2 text-stone-600"><span className="line-clamp-2">{f?.body ?? (s === "drafted" ? "3 drafts waiting for review" : "—")}</span></td>
                     <td className="p-2"><StatusPill s={s} /></td>
                   </tr>); })}
-                {!shown.length && <tr><td colSpan={6} className="p-3 text-neutral-500">No bulls here.</td></tr>}
+                {!shown.length && <tr><td colSpan={6} className="p-3 text-stone-500">No bulls here.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -195,14 +195,14 @@ export default function Descriptions() {
         <>
           <div className="flex items-center justify-between gap-2">
             <button className="btn-ghost" disabled={idx === 0} onClick={() => go(-1)}>← Previous</button>
-            <span className="text-sm text-neutral-500">Bull {idx + 1} of {bulls.length}</span>
+            <span className="text-sm text-stone-500">Bull {idx + 1} of {bulls.length}</span>
             <button className="btn" disabled={idx >= bulls.length - 1} onClick={() => go(1)}>Next →</button>
           </div>
           <Review key={cur.id + year} bull={cur} lot={catalogIds.get(cur.id) ?? null} year={year} descs={descs.filter((d) => d.animal_id === cur.id)}
             canDraft={!!style} draft={draft} onChanged={reload} />
           <div className="flex items-center justify-between gap-2">
             <button className="btn-ghost" disabled={idx === 0} onClick={() => go(-1)}>← Previous</button>
-            <span className="text-xs text-neutral-400">Tip: the ← and → keys also move between bulls.</span>
+            <span className="text-xs text-stone-400">Tip: the ← and → keys also move between bulls.</span>
             <button className="btn" disabled={idx >= bulls.length - 1} onClick={() => go(1)}>Next →</button>
           </div>
         </>
@@ -214,7 +214,7 @@ export default function Descriptions() {
 function StatusPill({ s }: { s: Status }) {
   return s === "approved" ? <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">Approved</span>
     : s === "drafted" ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Pending</span>
-    : <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600">Not drafted</span>;
+    : <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-semibold text-stone-600">Not drafted</span>;
 }
 
 function Review({ bull, lot, year, descs, canDraft, draft, onChanged }: { bull: HA; lot: string | null; year: number; descs: Desc[]; canDraft: boolean; draft: (id: string, extra?: string) => Promise<{ facts: Facts }>; onChanged: () => void }) {
@@ -294,21 +294,21 @@ function Review({ bull, lot, year, descs, canDraft, draft, onChanged }: { bull: 
     <div className="space-y-4">
       <div className="card space-y-1">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-xl font-bold">{lot ? `Lot ${lot} · ` : ""}{bull.tattoo} <span className="font-normal text-neutral-600">{bull.name}</span></h2>
+          <h2 className="text-xl font-bold">{lot ? `Lot ${lot} · ` : ""}{bull.tattoo} <span className="font-normal text-stone-600">{bull.name}</span></h2>
           <div className="flex items-center gap-3">
             {saved && <span className="text-sm font-semibold text-green-700">{saved} ✓</span>}
             <StatusPill s={final ? "approved" : options.length ? "drafted" : "pending"} />
             <Link className="text-sm underline" href={`/animals/${bull.id}`}>Full record</Link>
           </div>
         </div>
-        <div className="text-sm text-neutral-600">{bull.association} {bull.reg_no} · born {bull.birth_date} · sire {bull.sire_label ?? "—"} · dam {bull.dam_label ?? "—"}</div>
-        {facts?.breed_standing_highlights?.length ? <div className="text-xs text-neutral-500">Breed standing the drafts may cite: {facts.breed_standing_highlights.join(" · ")}</div> : null}
+        <div className="text-sm text-stone-600">{bull.association} {bull.reg_no} · born {bull.birth_date} · sire {bull.sire_label ?? "—"} · dam {bull.dam_label ?? "—"}</div>
+        {facts?.breed_standing_highlights?.length ? <div className="text-xs text-stone-500">Breed standing the drafts may cite: {facts.breed_standing_highlights.join(" · ")}</div> : null}
       </div>
 
-      {busy && !options.length ? <div className="card text-sm text-neutral-600">Writing three options in Brian&apos;s voice… (about 20–40 seconds)</div>
+      {busy && !options.length ? <div className="card text-sm text-stone-600">Writing three options in Brian&apos;s voice… (about 20–40 seconds)</div>
         : !options.length && !final ? (
           <div className="card space-y-2 text-sm">
-            {err ? <div className="text-red-700">{err}</div> : <div className="text-neutral-600">{canDraft ? "No drafts yet." : "Build Brian's style guide first (button at the top)."}</div>}
+            {err ? <div className="text-red-700">{err}</div> : <div className="text-stone-600">{canDraft ? "No drafts yet." : "Build Brian's style guide first (button at the top)."}</div>}
             <button className="btn" disabled={busy || !canDraft} onClick={run}>Draft 3 options</button>
           </div>
         ) : null}
@@ -316,12 +316,12 @@ function Review({ bull, lot, year, descs, canDraft, draft, onChanged }: { bull: 
       {options.length > 0 && (
         <div className="grid gap-3 lg:grid-cols-3">
           {options.map((o) => { const on = chosen?.id === o.id; const t = texts[o.id] ?? o.body; return (
-            <div key={o.id} className={`flex flex-col gap-2 rounded-xl border-2 p-4 transition-colors ${on ? "border-green-500 bg-green-50" : "border-neutral-200 bg-white"}`}>
+            <div key={o.id} className={`flex flex-col gap-2 rounded-xl border-2 p-4 transition-colors ${on ? "border-green-500 bg-green-50" : "border-stone-200 bg-white"}`}>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Option {o.option_no} · {ANGLE[o.angle ?? ""] ?? o.angle}</span>
-                <span className="text-xs text-neutral-400">{words(t)} words</span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-stone-500">Option {o.option_no} · {ANGLE[o.angle ?? ""] ?? o.angle}</span>
+                <span className="text-xs text-stone-400">{words(t)} words</span>
               </div>
-              <textarea className={`min-h-56 w-full flex-1 resize-y rounded-lg border p-2 text-sm leading-relaxed outline-none focus:ring-2 ${on ? "border-green-300 bg-white/70 focus:ring-green-200" : "border-transparent hover:border-neutral-200 focus:border-neutral-300 focus:ring-neutral-100"}`}
+              <textarea className={`min-h-56 w-full flex-1 resize-y rounded-lg border p-2 text-sm leading-relaxed outline-none focus:ring-2 ${on ? "border-green-300 bg-white/70 focus:ring-green-200" : "border-transparent hover:border-stone-200 focus:border-stone-300 focus:ring-stone-100"}`}
                 value={t} onChange={(e) => setTexts((s) => ({ ...s, [o.id]: e.target.value }))} onBlur={() => saveOption(o)} aria-label={`Option ${o.option_no}`} />
               {o.facts?.check?.length ? <div className="rounded bg-amber-50 p-2 text-xs text-amber-900">Double-check: {o.facts.check.join("; ")}</div> : null}
               <button className={on ? "inline-flex items-center justify-center rounded-lg border border-green-600 bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700" : "btn-ghost"} onClick={() => choose(o)}>
@@ -343,12 +343,12 @@ function Review({ bull, lot, year, descs, canDraft, draft, onChanged }: { bull: 
           {redo && <>
             <label className="label">Brian&apos;s notes on this bull (looks, structure, feet, disposition, who he fits)</label>
             <textarea className="input min-h-20" placeholder="e.g. Big-topped, deep-sided, great feet, quiet. Heifer bull for commercial guys." value={notes} onChange={(e) => { setNotes(e.target.value); setNotesSaved(false); }} onBlur={saveNotes} />
-            <p className="text-[11px] text-neutral-400">Drafts only mention looks, structure and disposition when they&apos;re in these notes. Everything else comes from AAA data and HPG records.</p>
+            <p className="text-[11px] text-stone-400">Drafts only mention looks, structure and disposition when they&apos;re in these notes. Everything else comes from AAA data and HPG records.</p>
             <div className="flex flex-wrap items-center gap-2">
               <input className="input flex-1" placeholder="Direction for this round (e.g. shorter, lead with his dam)" value={extra} onChange={(e) => setExtra(e.target.value)} />
               <button className="btn" disabled={busy || !canDraft} onClick={run}>{busy ? "Writing three options…" : "Redraft 3 options"}</button>
             </div>
-            <p className="text-[11px] text-neutral-400">Redrafting replaces the three options. An approved description stays until you select a new one.</p>
+            <p className="text-[11px] text-stone-400">Redrafting replaces the three options. An approved description stays until you select a new one.</p>
             {err && <div className="text-sm text-red-700">{err}</div>}
           </>}
         </div>
@@ -358,7 +358,7 @@ function Review({ bull, lot, year, descs, canDraft, draft, onChanged }: { bull: 
         <details className="card">
           <summary className="cursor-pointer font-semibold">What Brian has written before about this bull, his sire and brothers ({history.length})</summary>
           <div className="mt-3 space-y-3">
-            {history.map((h, i) => <div key={i} className="border-l-2 border-neutral-200 pl-3 text-sm"><div className="text-xs font-semibold text-neutral-500">{h.who} · {h.sale_year} sale book{h.name ? ` · ${h.name}` : ""}</div><p className="whitespace-pre-wrap">{h.body}</p></div>)}
+            {history.map((h, i) => <div key={i} className="border-l-2 border-stone-200 pl-3 text-sm"><div className="text-xs font-semibold text-stone-500">{h.who} · {h.sale_year} sale book{h.name ? ` · ${h.name}` : ""}</div><p className="whitespace-pre-wrap">{h.body}</p></div>)}
           </div>
         </details>
       )}

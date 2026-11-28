@@ -108,7 +108,7 @@ export default function Clerk({ params }: { params: Promise<{ year: string }> })
   const sold = sales.reduce((a, s) => a + Number(s.price), 0);
   if (!ev) return <div className="p-6">Loading…</div>;
   return (
-    <div className="mx-auto max-w-7xl space-y-4 p-4">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 md:py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="h1">Clerk · {year}</h1>
         <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -119,8 +119,8 @@ export default function Clerk({ params }: { params: Promise<{ year: string }> })
         </div>
       </div>
       {bulk && <BulkLots eventId={ev.id} existing={lots} onDone={() => setBulk(false)} />}
-      <p className="text-sm text-neutral-500">Type the buyer number and price, then press Enter. Rows save on their own and every laptop sees them right away. Split a bull with “132/200”. Sold lots move to the top in the order they sold, which sets each buyer&apos;s volume discount.</p>
-      <div className="overflow-x-auto rounded-xl border bg-white">
+      <p className="text-sm text-stone-500">Type the buyer number and price, then press Enter. Rows save on their own and every laptop sees them right away. Split a bull with “132/200”. Sold lots move to the top in the order they sold, which sets each buyer&apos;s volume discount.</p>
+      <div className="table-wrap">
         <table className="grid-t">
           <thead><tr><th>#</th><th>Lot</th><th>Breed</th><th>Owner</th><th className="w-28">Buyer #</th><th>Buyer</th><th className="w-32">Price</th><th>Result</th><th>Note</th><th></th></tr></thead>
           <tbody>
@@ -132,7 +132,7 @@ export default function Clerk({ params }: { params: Promise<{ year: string }> })
               const dirty = !!drafts[l.id];
               return (
                 <tr key={l.id} className={c.outcome === "sold" ? "" : c.outcome === "no_sale" ? "bg-amber-50" : ""}>
-                  <td className="text-neutral-400">{l.sale_order ?? ""}</td>
+                  <td className="text-stone-400">{l.sale_order ?? ""}</td>
                   <td className="font-mono font-bold">{l.lot_number}</td>
                   <td className="text-xs">{l.breed}</td>
                   <td className="text-xs">{l.consignor !== "HPG" ? l.consignor : ""}</td>
@@ -159,7 +159,7 @@ export default function Clerk({ params }: { params: Promise<{ year: string }> })
             })}
           </tbody>
         </table>
-        {lots.length === 0 && <p className="p-6 text-neutral-500">No lots yet. Use “Load catalog” to add them.</p>}
+        {lots.length === 0 && <p className="p-6 text-stone-500">No lots yet. Use “Load catalog” to add them.</p>}
       </div>
     </div>
   );

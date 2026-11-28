@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { Search } from "lucide-react";
 
 export type PersonHit = {
   id: string; first_name: string; last_name: string; notes: string | null;
@@ -60,14 +61,17 @@ export default function PersonPicker({ onPick, autoFocus, placeholder }: { onPic
   }, [q]);
   return (
     <div className="space-y-2">
-      <input className="input py-3 text-lg" autoFocus={autoFocus} placeholder={placeholder ?? "Search by name, ranch, or last 4 of phone"} value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-400" />
+        <input className="input min-h-13 pl-12 text-lg" autoFocus={autoFocus} placeholder={placeholder ?? "Search by name, ranch, or last 4 of phone"} value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
       {hits.length > 0 && (
-        <ul className="max-h-[50vh] divide-y overflow-auto rounded-lg border bg-white">
+        <ul className="max-h-[55vh] divide-y divide-stone-100 overflow-auto rounded-2xl border border-stone-200 bg-white shadow-sm">
           {hits.map((p) => (
             <li key={p.id}>
-              <button className="w-full px-3 py-2 text-left hover:bg-neutral-50" onClick={() => { onPick(p); setQ(""); setHits([]); }}>
-                <div className="font-semibold">{p.first_name} {p.last_name} {ranchName(p) && <span className="font-normal text-neutral-500">· {ranchName(p)}</span>}</div>
-                <div className="text-sm text-neutral-500">{addrLine(p)} {phone(p) && `· ${phone(p)}`}</div>
+              <button className="w-full px-4 py-3 text-left transition hover:bg-stone-50" onClick={() => { onPick(p); setQ(""); setHits([]); }}>
+                <div className="font-semibold">{p.first_name} {p.last_name} {ranchName(p) && <span className="font-normal text-stone-500">· {ranchName(p)}</span>}</div>
+                <div className="text-sm text-stone-500">{addrLine(p)} {phone(p) && `· ${phone(p)}`}</div>
               </button>
             </li>
           ))}

@@ -82,7 +82,7 @@ export function LineChart({ series, height = 300, xFmt = (v) => String(v), yFmt 
             return <TipRow key={s.key} color={s.color} value={f(p.y)} label={<>{s.label}{p.n != null ? ` · n=${p.n}` : ""}{p.lo != null && p.hi != null ? ` · ${f(p.lo)} to ${f(p.hi)}` : ""}</>} />; })}
         </Tip>
       )}
-      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-400">
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-400">
         <span>{dom ? <>Zoomed to {xFmt(dom[0])}–{xFmt(dom[1])} · <button type="button" className="underline" onClick={() => setDom(null)}>reset</button></> : "Drag across the chart to zoom · double-click to reset"}</span>
         {footer}
       </div>

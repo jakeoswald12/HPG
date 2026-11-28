@@ -55,38 +55,38 @@ export default function AnimalPage({ params }: { params: Promise<{ id: string }>
   const n = (nid: string | null | undefined) => (nid ? tree[nid] : undefined);
   const Cell = ({ nid, label }: { nid: string | null | undefined; label: string }) => {
     const x = n(nid);
-    return <div className="rounded-lg border bg-white p-2 text-sm"><div className="text-xs text-neutral-400">{label}</div>{x ? <Link className="font-semibold underline" href={`/animals/${x.id}`}>{x.name ?? x.reg_no}</Link> : <span className="text-neutral-400">unknown</span>}</div>;
+    return <div className="rounded-lg border bg-white p-2 text-sm"><div className="text-xs text-stone-400">{label}</div>{x ? <Link className="font-semibold underline" href={`/animals/${x.id}`}>{x.name ?? x.reg_no}</Link> : <span className="text-stone-400">unknown</span>}</div>;
   };
   const s = n(a.sire_id), d = n(a.dam_id);
   const traits = TRAITS.filter((t) => epd(a.eval, t.key) != null);
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-4">
+    <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 md:py-8">
       <div>
-        <div className="text-sm text-neutral-500">{[a.breed, a.sex, a.association, a.reg_no && `Reg ${a.reg_no}`, a.tattoo && `Tattoo ${a.tattoo}`, a.birth_date && `Born ${a.birth_date}`].filter(Boolean).join(" · ")}</div>
+        <div className="text-sm text-stone-500">{[a.breed, a.sex, a.association, a.reg_no && `Reg ${a.reg_no}`, a.tattoo && `Tattoo ${a.tattoo}`, a.birth_date && `Born ${a.birth_date}`].filter(Boolean).join(" · ")}</div>
         <h1 className="text-3xl font-bold">{a.name ?? a.reg_no}</h1>
       </div>
       <div className="grid gap-4 md:grid-cols-3">
         <div className="card md:col-span-2">
-          <div className="flex items-baseline justify-between"><h2 className="h2">EPDs vs. breed average</h2><span className="text-xs text-neutral-500">{a.eval_as_of ? `as of ${a.eval_as_of}` : "no EPDs loaded"}</span></div>
+          <div className="flex items-baseline justify-between"><h2 className="h2">EPDs vs. breed average</h2><span className="text-xs text-stone-500">{a.eval_as_of ? `as of ${a.eval_as_of}` : "no EPDs loaded"}</span></div>
           <table className="mt-2 w-full text-sm">
             <tbody>{traits.map((t) => {
               const v = epd(a.eval, t.key)!, r = ref[t.key]; const pct = a.eval?.pct?.[t.key];
               const score = t.dir === 0 || r == null ? 0 : (t.dir * (v - r)) / (Math.abs(r) || 1);
               return <tr key={t.key} className="border-b"><td className="w-16 py-1 font-semibold">{t.key}</td><td className="w-20 text-right font-mono">{fmt(t.key, v)}</td>
-                <td className="w-20 text-right text-xs text-neutral-500">{r != null ? `avg ${fmt(t.key, r)}` : ""}</td>
+                <td className="w-20 text-right text-xs text-stone-500">{r != null ? `avg ${fmt(t.key, r)}` : ""}</td>
                 <td className="w-16 text-right text-xs">{pct != null ? `top ${pct}%` : ""}</td><td className="px-2"><Diverging value={score} max={1} /></td></tr>;
             })}</tbody>
           </table>
-          {!traits.length && <p className="text-neutral-500">Load this animal&apos;s AAA export to see EPDs.</p>}
+          {!traits.length && <p className="text-stone-500">Load this animal&apos;s AAA export to see EPDs.</p>}
         </div>
         <div className="card space-y-2">
           <h2 className="h2">Sale record</h2>
-          {sales.length === 0 ? <p className="text-neutral-500">Not sold, or the sale isn&apos;t linked yet.</p> : sales.map((x, i) => (
+          {sales.length === 0 ? <p className="text-stone-500">Not sold, or the sale isn&apos;t linked yet.</p> : sales.map((x, i) => (
             <div key={i} className="text-sm"><b>{money(x.price)}</b> · {x.year} {x.channel === "private_treaty" ? "private treaty" : `lot ${x.lot_code ?? x.lot_number}`}{x.interest_label ? ` · ${x.interest_label} sold` : ""}<br />
               {(x.buyers ?? []).map((b, j) => b.person_id && <Link key={j} className="underline" href={`/people/${b.person_id}`}>{buyerNames[b.person_id] ?? "buyer"}</Link>)}</div>))}
           {descs.length > 0 && <>
             <h2 className="h2 pt-2">Sale book description{descs.length > 1 ? "s" : ""}</h2>
-            {descs.map((d, i) => <div key={i} className="border-l-2 border-neutral-200 pl-3 text-sm"><div className="text-xs font-semibold text-neutral-500">{d.sale_year} {d.kind === "final" ? "(written in the app)" : "sale book"}</div><p className="whitespace-pre-wrap">{d.body}</p></div>)}
+            {descs.map((d, i) => <div key={i} className="border-l-2 border-stone-200 pl-3 text-sm"><div className="text-xs font-semibold text-stone-500">{d.sale_year} {d.kind === "final" ? "(written in the app)" : "sale book"}</div><p className="whitespace-pre-wrap">{d.body}</p></div>)}
           </>}
           {a.sex === "bull" && <Link className="text-sm underline" href="/descriptions">Write or draft descriptions →</Link>}
           <h2 className="h2 pt-2">Brian&apos;s notes</h2>

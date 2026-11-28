@@ -45,10 +45,10 @@ function Analytics() {
         <div className="sticky top-16 space-y-4">
           {SECTIONS.map((s) => (
             <div key={s.label}>
-              <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">{s.label}</div>
+              <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-500">{s.label}</div>
               {s.boards.map((k) => (
                 <button key={k} type="button" onClick={() => go(k)}
-                  className={`block w-full rounded-md px-2 py-1.5 text-left text-sm ${board === k ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"}`}>{BOARDS[k].title}</button>
+                  className={`block w-full rounded-md px-2 py-1.5 text-left text-sm ${board === k ? "bg-stone-900 text-white" : "text-stone-700 hover:bg-stone-100"}`}>{BOARDS[k].title}</button>
               ))}
             </div>
           ))}
@@ -58,39 +58,39 @@ function Analytics() {
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h1 className="h1">{BOARDS[board]?.title ?? "Analytics"}</h1>
-            <div className="text-sm text-neutral-500">{BOARDS[board]?.blurb} · AAA data as of {asOf ?? "—"}</div>
+            <div className="text-sm text-stone-500">{BOARDS[board]?.blurb} · AAA data as of {asOf ?? "—"}</div>
           </div>
           <select className="input w-64 lg:hidden" value={board} onChange={(e) => go(e.target.value)}>
             {SECTIONS.map((s) => <optgroup key={s.label} label={s.label}>{s.boards.map((k) => <option key={k} value={k}>{BOARDS[k].title}</option>)}</optgroup>)}
           </select>
         </div>
         {!BOARDS[board]?.ownFilters && (
-          <div className="no-print flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-neutral-200 bg-white p-3">
+          <div className="no-print flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-stone-200 bg-white p-3">
             <RangeSlider label="Born" min={minY} max={maxY} value={f.years} onChange={(v) => setF({ ...f, years: v })} />
             <div className="flex gap-1">
               {[["All", minY], ["Last 10 yr", maxY - 9], ["Last 5 yr", maxY - 4]].map(([l, a]) => (
-                <button key={l} type="button" className="rounded-md border px-2 py-1 text-xs hover:bg-neutral-50" onClick={() => setF({ ...f, years: [Math.max(minY, a as number), maxY] })}>{l}</button>
+                <button key={l} type="button" className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs hover:bg-stone-50" onClick={() => setF({ ...f, years: [Math.max(minY, a as number), maxY] })}>{l}</button>
               ))}
             </div>
             <Seg value={f.sex} onChange={(v) => setF({ ...f, sex: v })} options={[{ key: "all", label: "All" }, { key: "bull", label: "Bulls" }, { key: "female", label: "Females" }]} />
-            <select className="rounded-md border px-2 py-1.5 text-sm" value={f.owner} onChange={(e) => setF({ ...f, owner: e.target.value as Filters["owner"] })}>
+            <select className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-sm" value={f.owner} onChange={(e) => setF({ ...f, owner: e.target.value as Filters["owner"] })}>
               <option value="all">Everything HPG raised</option><option value="current">Still owned by HPG</option><option value="gone">Sold / transferred</option>
             </select>
-            <select className="rounded-md border px-2 py-1.5 text-sm" value={f.season} onChange={(e) => setF({ ...f, season: e.target.value as Filters["season"] })}>
+            <select className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-sm" value={f.season} onChange={(e) => setF({ ...f, season: e.target.value as Filters["season"] })}>
               <option value="all">Spring + fall calves</option><option value="spring">Spring born (Jan–Jun)</option><option value="fall">Fall born (Jul–Dec)</option>
             </select>
-            <select className="rounded-md border px-2 py-1.5 text-sm" value={f.genomic} onChange={(e) => setF({ ...f, genomic: e.target.value as Filters["genomic"] })}>
+            <select className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-sm" value={f.genomic} onChange={(e) => setF({ ...f, genomic: e.target.value as Filters["genomic"] })}>
               <option value="any">Genomic or not</option><option value="yes">Genomic-tested only</option><option value="no">Not genomic-tested</option>
             </select>
-            <select className="rounded-md border px-2 py-1.5 text-sm" value={f.assn} onChange={(e) => setF({ ...f, assn: e.target.value as Filters["assn"] })}>
+            <select className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-sm" value={f.assn} onChange={(e) => setF({ ...f, assn: e.target.value as Filters["assn"] })}>
               <option value="AAA">Registered Angus</option><option value="all">Include BIR / other</option>
             </select>
-            <select className="max-w-56 rounded-md border px-2 py-1.5 text-sm" value="" onChange={(e) => e.target.value && setF({ ...f, sires: [...new Set([...f.sires, e.target.value])] })}>
+            <select className="max-w-56 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-sm" value="" onChange={(e) => e.target.value && setF({ ...f, sires: [...new Set([...f.sires, e.target.value])] })}>
               <option value="">Sire: any</option>{sires.map((s) => <option key={s.id} value={s.id}>{s.label} ({s.n})</option>)}
             </select>
-            {f.sires.map((id) => <button key={id} type="button" className="rounded-full bg-neutral-900 px-2.5 py-1 text-xs text-white" onClick={() => setF({ ...f, sires: f.sires.filter((x) => x !== id) })}>{byId.get(id)?.name ?? "sire"} ✕</button>)}
-            <span className="ml-auto text-sm text-neutral-500">{rows.length.toLocaleString()} animals</span>
-            <button type="button" className="text-xs text-neutral-500 underline" onClick={() => setF(defaultFilters(Math.max(minY, 2005), maxY))}>Reset</button>
+            {f.sires.map((id) => <button key={id} type="button" className="rounded-full bg-stone-900 px-2.5 py-1 text-xs text-white" onClick={() => setF({ ...f, sires: f.sires.filter((x) => x !== id) })}>{byId.get(id)?.name ?? "sire"} ✕</button>)}
+            <span className="ml-auto text-sm text-stone-500">{rows.length.toLocaleString()} animals</span>
+            <button type="button" className="text-xs text-stone-500 underline" onClick={() => setF(defaultFilters(Math.max(minY, 2005), maxY))}>Reset</button>
           </div>
         )}
         <Board {...props} />

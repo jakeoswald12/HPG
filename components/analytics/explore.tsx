@@ -52,20 +52,20 @@ export function ExplorerBoard({ rows, byId, refs, open }: BoardProps) {
       <ChartCard title={`${my?.short} vs ${mx?.short}`} subtitle={pair?.note ?? `${mx?.label} (${better(x)}) against ${my?.label} (${better(y)}).`}
         csv={() => [["name", "reg_no", "born", "sex", "sire", mx?.short ?? x, my?.short ?? y, "outlier_score"], ...data.map((d, i) => [label(d.a), d.a.reg_no ?? "", d.a.birth_date ?? "", d.a.sex ?? "", d.a.sire_label ?? "", String(d.vx), String(d.vy), d2[i].toFixed(2)])]}>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold uppercase text-neutral-500">X</span><MetricSelect value={x} onChange={setX} className="max-w-64" />
-          <span className="text-xs font-semibold uppercase text-neutral-500">Y</span><MetricSelect value={y} onChange={setY} className="max-w-64" />
-          <button type="button" className="rounded-md border px-2 py-1.5 text-xs" onClick={() => { setX(y); setY(x); }}>Swap</button>
-          <select className="rounded-md border px-2 py-1.5 text-sm" value={colorBy} onChange={(e) => setColorBy(e.target.value as ColorBy)}>
+          <span className="text-xs font-semibold uppercase text-stone-500">X</span><MetricSelect value={x} onChange={setX} className="max-w-64" />
+          <span className="text-xs font-semibold uppercase text-stone-500">Y</span><MetricSelect value={y} onChange={setY} className="max-w-64" />
+          <button type="button" className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs" onClick={() => { setX(y); setY(x); }}>Swap</button>
+          <select className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-sm" value={colorBy} onChange={(e) => setColorBy(e.target.value as ColorBy)}>
             <option value="year">Color: birth year</option><option value="sex">Color: bulls / females</option><option value="sire">Color: top 3 sires</option><option value="genomic">Color: genomic-tested</option><option value="owner">Color: still owned / sold</option><option value="none">Color: none</option>
           </select>
           <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={showFit} onChange={(e) => setShowFit(e.target.checked)} />Trend line</label>
           <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={density} onChange={(e) => setDensity(e.target.checked)} />Hotspots</label>
-          <select className="rounded-md border px-2 py-1.5 text-sm" value={outCut} onChange={(e) => setOutCut(+e.target.value)}>
+          <select className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-sm" value={outCut} onChange={(e) => setOutCut(+e.target.value)}>
             <option value={13.82}>Outliers: extreme (0.1%)</option><option value={9.21}>Outliers: 1%</option><option value={5.99}>Outliers: 5%</option><option value={1e9}>Outliers: off</option>
           </select>
         </div>
-        <div className="flex flex-wrap gap-1">{PAIRS.map((p) => <button key={p.label} type="button" onClick={() => { setX(p.x); setY(p.y); }} className={`rounded-full border px-2.5 py-1 text-xs ${p.x === x && p.y === y ? "border-neutral-900 bg-neutral-900 text-white" : "hover:bg-neutral-50"}`}>{p.label}</button>)}</div>
-        {colorBy === "year" ? <div className="flex items-center gap-2 text-xs text-neutral-600">Born {y0}<span className="h-2 w-32 rounded" style={{ background: `linear-gradient(90deg, ${seq(0.25)}, ${seq(1)})` }} />{y1}</div> : <Legend items={legend} />}
+        <div className="flex flex-wrap gap-1">{PAIRS.map((p) => <button key={p.label} type="button" onClick={() => { setX(p.x); setY(p.y); }} className={`rounded-full border px-2.5 py-1 text-xs ${p.x === x && p.y === y ? "border-stone-900 bg-stone-900 text-white" : "hover:bg-stone-50"}`}>{p.label}</button>)}</div>
+        {colorBy === "year" ? <div className="flex items-center gap-2 text-xs text-stone-600">Born {y0}<span className="h-2 w-32 rounded" style={{ background: `linear-gradient(90deg, ${seq(0.25)}, ${seq(1)})` }} />{y1}</div> : <Legend items={legend} />}
         {pts.length < 3 ? <Empty>Not enough animals have both values.</Empty> :
           <Scatter points={pts} xLabel={mx?.label} yLabel={my?.short} xFmt={(v) => fmtM(x, v)} yFmt={(v) => fmtM(y, v)} fit={fit} refX={refX} refY={refY} density={density} onOpen={open} onSelect={setSelected} />}
       </ChartCard>
@@ -90,7 +90,7 @@ export function ExplorerBoard({ rows, byId, refs, open }: BoardProps) {
 export function AnimalList({ rows, cols, open }: { rows: HA[]; cols: string[]; open: (id: string) => void }) {
   return (
     <div className="max-h-96 overflow-auto"><T><thead><tr><th>Animal</th><th>Born</th><th>Sire</th>{cols.map((c) => <th key={c}>{METRIC[c]?.short}</th>)}</tr></thead><tbody>
-      {rows.map((a) => <tr key={a.id} className="cursor-pointer hover:bg-neutral-50" onClick={() => open(a.id)}><td className="font-medium">{label(a)}<div className="text-xs text-neutral-400">{a.reg_no}</div></td><td>{a.birth_date}</td><td className="text-xs">{a.sire_label}</td>{cols.map((c) => <td key={c} className="tabular-nums">{fmtM(c, val(a, c))}</td>)}</tr>)}
+      {rows.map((a) => <tr key={a.id} className="cursor-pointer hover:bg-stone-50" onClick={() => open(a.id)}><td className="font-medium">{label(a)}<div className="text-xs text-stone-400">{a.reg_no}</div></td><td>{a.birth_date}</td><td className="text-xs">{a.sire_label}</td>{cols.map((c) => <td key={c} className="tabular-nums">{fmtM(c, val(a, c))}</td>)}</tr>)}
     </tbody></T></div>
   );
 }
@@ -108,7 +108,7 @@ export function CorrBoard({ rows }: BoardProps) {
       csv={() => [["", ...keys], ...keys.map((a) => [a, ...keys.map((b) => (m[`${a}|${b}`] ?? NaN).toFixed(3))])]}>
       <Heatmap rows={keys.map((k) => ({ key: k, label: k }))} cols={keys.map((k) => ({ key: k, label: k }))} value={(a, b) => m[`${a}|${b}`] ?? null}
         color={(v) => diverge(v)} fmt={(v) => (Math.abs(v) < 0.05 ? "0" : v.toFixed(1).replace(/^(-?)0\./, "$1."))} cell={keys.length > 24 ? 26 : 34} rowLabelW={56}
-        tip={(a, b, v) => <div className="mt-1 text-neutral-700">r = {v.toFixed(2)} · {Math.abs(v) < 0.2 ? "close to independent" : v > 0 ? `selecting for ${a} tends to raise ${b}` : `selecting for ${a} tends to lower ${b}`}</div>}
+        tip={(a, b, v) => <div className="mt-1 text-stone-700">r = {v.toFixed(2)} · {Math.abs(v) < 0.2 ? "close to independent" : v > 0 ? `selecting for ${a} tends to raise ${b}` : `selecting for ${a} tends to lower ${b}`}</div>}
         onCell={(a, b) => { if (a !== b) window.location.assign(`/analytics?d=explorer#${encodeURIComponent(`${a}|${b}`)}`); }} />
     </ChartCard>
   );
@@ -171,7 +171,7 @@ export function BendersBoard({ rows, open }: BoardProps) {
       </ChartCard>
       <ChartCard title="Top 25" subtitle="Blue and ringed on the chart above.">
         <T><thead><tr><th>#</th><th>Animal</th><th>Born</th><th>Sire</th><th>{cfg.lo}</th><th>{cfg.hi}</th><th>Score</th></tr></thead><tbody>
-          {scored.slice(0, 25).map((s, i) => <tr key={s.a.id} className="cursor-pointer hover:bg-neutral-50" onClick={() => open(s.a.id)}><td>{i + 1}</td><td className="font-medium">{label(s.a)}</td><td>{s.a.birth_date}</td><td className="text-xs">{s.a.sire_label}</td><td>{fmtM(`epd:${cfg.lo}`, s.l)}</td><td>{fmtM(`epd:${cfg.hi}`, s.h)}</td><td className="tabular-nums">{s.score.toFixed(2)}</td></tr>)}
+          {scored.slice(0, 25).map((s, i) => <tr key={s.a.id} className="cursor-pointer hover:bg-stone-50" onClick={() => open(s.a.id)}><td>{i + 1}</td><td className="font-medium">{label(s.a)}</td><td>{s.a.birth_date}</td><td className="text-xs">{s.a.sire_label}</td><td>{fmtM(`epd:${cfg.lo}`, s.l)}</td><td>{fmtM(`epd:${cfg.hi}`, s.h)}</td><td className="tabular-nums">{s.score.toFixed(2)}</td></tr>)}
         </tbody></T>
       </ChartCard>
     </div>

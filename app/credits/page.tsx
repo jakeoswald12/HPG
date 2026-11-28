@@ -19,10 +19,10 @@ export default function Credits() {
   }
   useEffect(() => { load(); }, [show]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-4">
+    <div className="mx-auto max-w-5xl space-y-5 px-4 py-6 md:py-8">
       <div className="flex items-center justify-between"><h1 className="h1">Credits</h1>
         <div className="flex gap-1"><button className={show === "open" ? "btn" : "btn-ghost"} onClick={() => setShow("open")}>Open</button><button className={show === "all" ? "btn" : "btn-ghost"} onClick={() => setShow("all")}>All</button></div></div>
-      <p className="text-sm text-neutral-600">Credits owed to customers, such as a bull that died or proved unsound, an open heifer, or a drawing prize. Open credits appear on the buyer&apos;s invoice at the next sale.</p>
+      <p className="text-sm text-stone-600">Credits owed to customers, such as a bull that died or proved unsound, an open heifer, or a drawing prize. Open credits appear on the buyer&apos;s invoice at the next sale.</p>
       <div className="card grid gap-2 md:grid-cols-5">
         <div className="md:col-span-2">{who ? <div className="flex justify-between"><b>{who.first_name} {who.last_name}</b><button className="text-sm underline" onClick={() => setWho(null)}>Change</button></div> : <PersonPicker onPick={setWho} placeholder="Who is the credit for?" />}</div>
         <input className="input" placeholder="Amount" value={amt} onChange={(e) => setAmt(e.target.value)} />
@@ -30,7 +30,7 @@ export default function Credits() {
         <div className="flex gap-2"><input className="input" placeholder="Lot" value={lot} onChange={(e) => setLot(e.target.value)} />
           <button className="btn" onClick={async () => { if (!who || !num(amt)) return; await supabase().from("credits").insert({ person_id: who.id, amount: num(amt), reason: reason || null, related_lot: lot || null }); setAmt(""); setReason(""); setLot(""); setWho(null); load(); }}>Add</button></div>
       </div>
-      <div className="rounded-xl border bg-white">
+      <div className="rounded-2xl border border-stone-200/80 bg-white">
         <table className="grid-t"><thead><tr><th>Who</th><th>Amount</th><th>Reason</th><th>Lot</th><th>Status</th><th></th></tr></thead>
           <tbody>{rows.map((c) => (
             <tr key={c.id}><td>{c.people ? <Link className="underline" href={`/people/${c.people.id}`}>{c.people.first_name} {c.people.last_name}</Link> : <span className="text-red-700">{c.name_on_record} (not matched)</span>}</td>

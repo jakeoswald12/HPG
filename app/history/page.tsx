@@ -49,35 +49,37 @@ export default function History() {
   const gross = auction.reduce((a, x) => a + Number(x.price), 0);
   const pt = rows.filter((r) => r.channel === "private_treaty");
   return (
-    <div className="mx-auto max-w-7xl space-y-4 p-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="h1 mr-auto">Sales history</h1>
-        <div className="flex gap-1">{years.map((y) => <button key={y} className={y === year ? "btn" : "btn-ghost"} onClick={() => setYear(y)}>{y}</button>)}</div>
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 md:py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="h1">Sales history</h1>
+        <select className="input w-auto min-w-36 text-lg font-semibold" value={year ?? ""} onChange={(e) => setYear(Number(e.target.value))} aria-label="Sale year">
+          {years.map((y) => <option key={y} value={y}>{y} sale</option>)}
+        </select>
       </div>
-      <div className="grid gap-3 md:grid-cols-4">
-        <div className="card"><div className="label">Auction gross</div><div className="text-2xl font-bold">{money(gross)}</div><div className="text-sm text-neutral-500">{auction.length} lots · avg {money(auction.length ? gross / auction.length : 0)}</div></div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="card"><div className="label">Auction gross</div><div className="text-2xl font-bold tracking-tight">{money(gross)}</div><div className="text-sm text-stone-500">{auction.length} lots · avg {money(auction.length ? gross / auction.length : 0)}</div></div>
         <div className="card"><div className="label">By breed</div><div className="text-sm">{byBreed("Angus") ?? ""}<br />{byBreed("SimAngus") ?? ""}</div></div>
-        <div className="card"><div className="label">Private treaty</div><div className="text-2xl font-bold">{money(pt.reduce((a, x) => a + Number(x.price), 0))}</div><div className="text-sm text-neutral-500">{pt.length} sales</div></div>
-        <div className="card"><div className="label">Top price</div><div className="text-2xl font-bold">{money(Math.max(0, ...auction.map((x) => Number(x.price))))}</div><div className="text-sm text-neutral-500">{noSale.length} lots didn&apos;t sell</div></div>
+        <div className="card"><div className="label">Private treaty</div><div className="text-2xl font-bold tracking-tight">{money(pt.reduce((a, x) => a + Number(x.price), 0))}</div><div className="text-sm text-stone-500">{pt.length} sales</div></div>
+        <div className="card"><div className="label">Top price</div><div className="text-2xl font-bold tracking-tight">{money(Math.max(0, ...auction.map((x) => Number(x.price))))}</div><div className="text-sm text-stone-500">{noSale.length} lots didn&apos;t sell</div></div>
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row">
         <input className="input" placeholder="Buyer, ranch, lot (10 or 26-10), bull name, tattoo or reg #" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className="input w-48" value={sort} onChange={(e) => setSort(e.target.value as never)}><option value="order">Sale order</option><option value="lot">Lot number</option><option value="price">Highest price</option></select>
+        <select className="input sm:w-48" value={sort} onChange={(e) => setSort(e.target.value as never)}><option value="order">Sale order</option><option value="lot">Lot number</option><option value="price">Highest price</option></select>
       </div>
-      <div className="overflow-x-auto rounded-xl border bg-white">
+      <div className="table-wrap">
         <table className="grid-t">
           <thead><tr><th>Order</th><th>Lot</th><th>Bull</th><th>Breed</th><th>Buyer</th><th>How</th><th className="text-right">Price</th><th>Note</th></tr></thead>
           <tbody>{shown.map((r) => (
             <tr key={r.id}>
-              <td className="text-neutral-400">{r.lots?.sale_order ?? ""}</td>
+              <td className="text-stone-400">{r.lots?.sale_order ?? ""}</td>
               <td className="font-mono font-bold whitespace-nowrap">{r.lots?.lot_code ?? r.lots?.lot_number ?? ""}</td>
               <td>{r.lots?.animals ? <Link className="underline" href={`/animals/${r.lots.animals.id}`}>{r.lots.animals.name}</Link> : <span className="text-xs text-amber-700">{r.lots ? "not linked" : ""}</span>}
-                {r.lots?.animals && <div className="text-xs text-neutral-500">{r.lots.animals.tattoo ? `Tattoo ${r.lots.animals.tattoo} · ` : ""}{r.lots.animals.association} {r.lots.animals.reg_no}</div>}</td>
+                {r.lots?.animals && <div className="text-xs text-stone-500">{r.lots.animals.tattoo ? `Tattoo ${r.lots.animals.tattoo} · ` : ""}{r.lots.animals.association} {r.lots.animals.reg_no}</div>}</td>
               <td>{r.lots?.breed}{r.lots?.consignor && r.lots.consignor !== "HPG" ? ` · ${r.lots.consignor}` : ""}</td>
               <td>{r.sale_buyers.map((b, i) => <span key={i}>{i ? " & " : ""}{b.people ? <Link className="underline" href={`/people/${b.people.id}`}>{b.people.first_name} {b.people.last_name}</Link> : b.ranches?.name}</span>)}</td>
               <td>{r.channel === "private_treaty" ? "Private treaty" : "Auction"}{r.interest_label ? ` · ${r.interest_label}` : ""}{r.sale_buyers.length > 1 ? " · split" : ""}</td>
               <td className="text-right">{money(r.price)}</td>
-              <td className="text-xs text-neutral-500">{r.description ?? r.notes}</td>
+              <td className="text-xs text-stone-500">{r.description ?? r.notes}</td>
             </tr>))}</tbody>
         </table>
       </div>

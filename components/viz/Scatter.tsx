@@ -79,16 +79,16 @@ export function Scatter({ points, height = 420, xLabel, yLabel, xFmt = (v) => fm
       {hover && !drag && (
         <Tip x={x(hover.x)} y={y(hover.y)} w={W}>
           <div className="mb-1 font-semibold">{hover.label}</div>
-          {hover.sub && <div className="mb-1 text-neutral-500">{hover.sub}</div>}
+          {hover.sub && <div className="mb-1 text-stone-500">{hover.sub}</div>}
           <TipRow value={xFmt(hover.x)} label={xLabel ?? "x"} /><TipRow value={yFmt(hover.y)} label={yLabel ?? "y"} />
           {extraTip?.(hover)}
-          {hover.flag && <div className="mt-1 font-semibold text-neutral-900">● Outlier</div>}
+          {hover.flag && <div className="mt-1 font-semibold text-stone-900">● Outlier</div>}
         </Tip>
       )}
-      <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px] text-neutral-400">
+      <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px] text-stone-400">
         <span>Drag a box to select · click a dot to open the animal · double-click to reset</span>
         {sel && <>
-          <span className="font-semibold text-neutral-700">{selected.length} selected</span>
+          <span className="font-semibold text-stone-700">{selected.length} selected</span>
           <button type="button" className="underline" onClick={() => { setZoom(sel); setSel(null); }}>Zoom to box</button>
           <button type="button" className="underline" onClick={() => { setSel(null); onSelect?.([]); }}>Clear</button>
         </>}

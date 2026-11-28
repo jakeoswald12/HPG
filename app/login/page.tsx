@@ -80,7 +80,7 @@ export default function Login() {
 
         {mode === "verify" ? (
           <>
-            <p className="text-sm text-neutral-600">We sent a sign-in email to <b>{email}</b>. Type the code from it below, or just tap the link in the email.</p>
+            <p className="text-sm text-stone-600">We sent a sign-in email to <b>{email}</b>. Type the code from it below, or just tap the link in the email.</p>
             <div>
               <label className="label">Code</label>
               <input className="input text-center text-2xl tracking-[0.4em]" inputMode="numeric" autoComplete="one-time-code" autoFocus required
@@ -102,9 +102,9 @@ export default function Login() {
         )}
 
         <button className="btn w-full py-3 text-base" disabled={busy}>{busy ? "…" : button}</button>
-        {msg && <p className="rounded-lg bg-neutral-100 p-3 text-sm">{msg}</p>}
+        {msg && <p className="rounded-lg bg-stone-100 p-3 text-sm">{msg}</p>}
 
-        <div className="flex justify-between text-sm text-neutral-600">
+        <div className="flex justify-between text-sm text-stone-600">
           {mode === "code" && <><span /><button type="button" onClick={() => setMode("password")}>Use a password instead</button></>}
           {mode === "verify" && <><button type="button" onClick={() => { setMode("code"); setMsg(null); }}>Different email</button>
             <button type="button" disabled={busy} onClick={() => run(async () => { await send(); setMsg("New code sent."); })}>Send a new code</button></>}
@@ -112,7 +112,7 @@ export default function Login() {
             <button type="button" onClick={() => setMode("reset")}>Forgot password?</button></>}
           {(mode === "reset" || mode === "new") && <button type="button" onClick={() => setMode("code")}>Back to sign in</button>}
         </div>
-        {mode === "code" && <p className="text-center text-[11px] text-neutral-400">New here? Enter your email and we&apos;ll send a code. You&apos;ll see sale data once an admin has added your email.</p>}
+        {mode === "code" && <p className="text-center text-[11px] text-stone-400">New here? Enter your email and we&apos;ll send a code. You&apos;ll see sale data once an admin has added your email.</p>}
       </form>
     </div>
   );

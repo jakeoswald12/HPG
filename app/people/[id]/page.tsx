@@ -41,13 +41,13 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
   const years = [...new Set(purchases.map((x) => x.sales.sale_events?.year))];
   const status = purchases.length ? "Customer" : "Prospect";
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-4">
+    <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 md:py-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="text-sm font-semibold uppercase tracking-wide text-neutral-500">{status}{years.length ? ` · bought in ${years.join(", ")}` : ""}</div>
+          <div className="text-sm font-semibold uppercase tracking-wide text-stone-500">{status}{years.length ? ` · bought in ${years.join(", ")}` : ""}</div>
           <h1 className="text-3xl font-bold">{p.first_name} {p.last_name}</h1>
           {p.person_ranch.map((r) => r.ranches && <div key={r.ranches.id} className="text-lg">{r.ranches.name}</div>)}
-          {rels.length > 0 && <div className="text-sm text-neutral-600">Household: {rels.map((r, i) => <span key={r.id}>{i ? ", " : ""}<Link className="underline" href={`/people/${r.id}`}>{r.first_name} {r.last_name}</Link></span>)}</div>}
+          {rels.length > 0 && <div className="text-sm text-stone-600">Household: {rels.map((r, i) => <span key={r.id}>{i ? ", " : ""}<Link className="underline" href={`/people/${r.id}`}>{r.first_name} {r.last_name}</Link></span>)}</div>}
         </div>
         <button className="btn-ghost" onClick={() => setEditing(!editing)}>{editing ? "Close" : "Edit"}</button>
       </div>
@@ -61,15 +61,15 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
         <div className="card space-y-2">
           <h2 className="h2">Contact</h2>
           {p.contact_points.map((c, i) => (
-            <div key={i}>{c.kind === "phone" ? <a className="underline" href={`tel:${c.value}`}>{c.value}</a> : <a className="underline" href={`mailto:${c.value}`}>{c.value}</a>}{c.label ? <span className="text-neutral-500"> ({c.label})</span> : null}</div>
+            <div key={i}>{c.kind === "phone" ? <a className="underline" href={`tel:${c.value}`}>{c.value}</a> : <a className="underline" href={`mailto:${c.value}`}>{c.value}</a>}{c.label ? <span className="text-stone-500"> ({c.label})</span> : null}</div>
           ))}
-          {p.addresses.map((a, i) => <div key={i} className={a.is_primary ? "" : "text-neutral-400"}>{a.line1}<br />{a.city}, {a.state} {a.zip}</div>)}
+          {p.addresses.map((a, i) => <div key={i} className={a.is_primary ? "" : "text-stone-400"}>{a.line1}<br />{a.city}, {a.state} {a.zip}</div>)}
           {p.notes && <p className="rounded bg-amber-50 p-2 text-sm">{p.notes}</p>}
-          {p.source && <p className="text-xs text-neutral-400">From: {p.source}</p>}
+          {p.source && <p className="text-xs text-stone-400">From: {p.source}</p>}
         </div>
         <div className="card md:col-span-2">
           <div className="flex items-baseline justify-between"><h2 className="h2">Purchases</h2><div className="text-sm">{purchases.length} head · {money(total)}</div></div>
-          {purchases.length === 0 ? <p className="text-neutral-500">No purchases on record.</p> : (
+          {purchases.length === 0 ? <p className="text-stone-500">No purchases on record.</p> : (
             <table className="grid-t mt-2">
               <thead><tr><th>Year</th><th>Lot</th><th>Breed</th><th>How</th><th className="text-right">Price</th></tr></thead>
               <tbody>{purchases.map((x) => (
@@ -97,7 +97,7 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
             <input className="input" placeholder="Add a note (call, visit, what they're looking for…)" value={note} onChange={(e) => setNote(e.target.value)} />
             <button className="btn" onClick={async () => { if (!note.trim()) return; await supabase().from("activities").insert({ person_id: id, kind: "note", details: note.trim() }); setNote(""); load(); }}>Add</button>
           </div>
-          <ul className="space-y-1 text-sm">{acts.map((a) => <li key={a.id}><span className="text-neutral-400">{a.occurred_at.slice(0, 10)}</span> · <b>{a.kind.replace("_", " ")}</b> {a.details}</li>)}</ul>
+          <ul className="space-y-1 text-sm">{acts.map((a) => <li key={a.id}><span className="text-stone-400">{a.occurred_at.slice(0, 10)}</span> · <b>{a.kind.replace("_", " ")}</b> {a.details}</li>)}</ul>
         </div>
       </div>
     </div>

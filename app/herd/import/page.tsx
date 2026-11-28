@@ -54,7 +54,7 @@ export default function ImportAnimals() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-4">
+    <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 md:py-8">
       <h1 className="h1">Load AAA / catalog data</h1>
       <div className="card space-y-2 text-sm">
         <h2 className="h2">Where to get the file</h2>
@@ -63,7 +63,7 @@ export default function ImportAnimals() {
           <li><b>Each year&apos;s sale book:</b> ask Angus Media (Pasture to Publish) for the lot list export with registration numbers and EPDs. Pick that sale&apos;s year below, and every lot gets linked to its bull, price and buyer.</li>
           <li><b>SimAngus:</b> export from the American Simmental Association (Herdbook) and set the association to ASA. Their EPDs aren&apos;t compared against Angus numbers.</li>
         </ol>
-        <p className="text-neutral-500">Re-load any time; each load is saved as a dated snapshot, so you can see how a bull&apos;s numbers changed.</p>
+        <p className="text-stone-500">Re-load any time; each load is saved as a dated snapshot, so you can see how a bull&apos;s numbers changed.</p>
       </div>
       <div className="card grid gap-3 md:grid-cols-5">
         <div className="md:col-span-2"><label className="label">File (.xlsx or .csv)</label><input type="file" accept=".xlsx,.xls,.csv" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} /></div>
@@ -81,7 +81,7 @@ export default function ImportAnimals() {
           <div className="max-h-80 overflow-auto">
             <table className="grid-t"><thead><tr><th>Column in file</th><th>Example</th><th>Goes into</th></tr></thead>
               <tbody>{headers.map((h, i) => (
-                <tr key={i}><td>{h}</td><td className="text-xs text-neutral-500">{String(data[0]?.[i] ?? "")}</td>
+                <tr key={i}><td>{h}</td><td className="text-xs text-stone-500">{String(data[0]?.[i] ?? "")}</td>
                   <td><select className="input py-1 text-sm" value={map[i]?.field ? `f:${map[i].field}` : map[i]?.trait ? `${map[i].kind}:${map[i].trait}` : ""}
                     onChange={(e) => { const [k, v] = e.target.value.split(":"); setMap({ ...map, [i]: !k ? {} : k === "f" ? { field: v } : { trait: v, kind: k as never } }); }}>
                     <option value="">(skip)</option>

@@ -50,17 +50,17 @@ export default function Reports() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4 p-4">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 md:py-8">
       <h1 className="h1">Reports</h1>
       <div className="grid gap-3 md:grid-cols-4">
-        <div className="card"><div className="label">Customers</div><div className="text-2xl font-bold">{cust.filter((c) => c.head > 0).length}</div><div className="text-sm text-neutral-500">have bought at least one animal</div></div>
-        <div className="card"><div className="label">Prospects</div><div className="text-2xl font-bold">{cust.filter((c) => c.head === 0).length}</div><div className="text-sm text-neutral-500">on the list, no purchase yet</div></div>
+        <div className="card"><div className="label">Customers</div><div className="text-2xl font-bold">{cust.filter((c) => c.head > 0).length}</div><div className="text-sm text-stone-500">have bought at least one animal</div></div>
+        <div className="card"><div className="label">Prospects</div><div className="text-2xl font-bold">{cust.filter((c) => c.head === 0).length}</div><div className="text-sm text-stone-500">on the list, no purchase yet</div></div>
         <div className="card"><div className="label">Buyers by state</div><div className="text-sm">{byState.slice(0, 6).map(([s, c]) => `${s} ${c}`).join(" · ")}</div></div>
-        <div className="card space-y-2"><div className="label">AAA catalog mailing list</div><button className="btn w-full" onClick={mailing}>Download CSV</button><div className="text-xs text-neutral-500">Everyone who bought in the last 5 years, with mailing addresses.</div></div>
+        <div className="card space-y-2"><div className="label">AAA catalog mailing list</div><button className="btn w-full" onClick={mailing}>Download CSV</button><div className="text-xs text-stone-500">Everyone who bought in the last 5 years, with mailing addresses.</div></div>
       </div>
       <div id="unpaid" className="card">
         <h2 className="h2 mb-2">Balances due ({unpaid.length})</h2>
-        {unpaid.length === 0 ? <p className="text-neutral-500">Nothing outstanding.</p> : (
+        {unpaid.length === 0 ? <p className="text-stone-500">Nothing outstanding.</p> : (
           <table className="grid-t"><thead><tr><th>Year</th><th>Buyer</th><th>Total</th><th>Due</th><th></th></tr></thead>
             <tbody>{unpaid.map((u) => <tr key={u.id}><td>{u.sale_events.year}</td><td>{u.bill_to_name}{u.bidders ? ` (#${u.bidders.number})` : ""}</td><td>{money(u.total)}</td><td className="font-bold">{money(u.amount_due)}</td>
               <td>{u.bidders && <Link className="underline" href={`/sale/${u.sale_events.year}/invoices/${u.bidders.number}`}>Open</Link>}</td></tr>)}</tbody></table>
@@ -76,7 +76,7 @@ export default function Reports() {
             <button className="btn-ghost" onClick={() => csv(list as never, `hpg-${report}.csv`)}>Export CSV</button>
           </div>
         </div>
-        <div className="text-sm text-neutral-500">{list.length} people</div>
+        <div className="text-sm text-stone-500">{list.length} people</div>
         <div className="max-h-[60vh] overflow-auto">
           <table className="grid-t"><thead><tr><th>Name</th><th>Location</th><th>Phone</th><th>First</th><th>Last</th><th>Sales attended</th><th>Head</th><th className="text-right">Spent</th></tr></thead>
             <tbody>{list.map((c) => (

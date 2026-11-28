@@ -63,7 +63,7 @@ export function TrendBoard({ rows, refs }: BoardProps) {
           <Seg value={band} onChange={setBand} options={[{ key: "none", label: "No band" }, { key: "iqr", label: "Middle 50%" }, { key: "p1090", label: "10th–90th" }]} />
         </>}
         table={<T><thead><tr><th>Trait</th><th>Years</th><th>First</th><th>Latest</th><th>Change / yr</th><th /></tr></thead><tbody>
-          {rates.map((r) => <tr key={r.k}><td>{r.k} <span className="text-neutral-400">{traitLabel(r.k)}</span></td><td>{r.first?.year}–{r.last?.year}</td><td>{fmtM(`epd:${r.k}`, r.first?.mean)}</td><td>{fmtM(`epd:${r.k}`, r.last?.mean)}</td><td>{Number.isFinite(r.slope) ? r.slope.toFixed(3) : "—"}</td><td>{r.good == null ? "" : r.good ? "favorable" : "unfavorable"}</td></tr>)}
+          {rates.map((r) => <tr key={r.k}><td>{r.k} <span className="text-stone-400">{traitLabel(r.k)}</span></td><td>{r.first?.year}–{r.last?.year}</td><td>{fmtM(`epd:${r.k}`, r.first?.mean)}</td><td>{fmtM(`epd:${r.k}`, r.last?.mean)}</td><td>{Number.isFinite(r.slope) ? r.slope.toFixed(3) : "—"}</td><td>{r.good == null ? "" : r.good ? "favorable" : "unfavorable"}</td></tr>)}
         </tbody></T>}>
         <TraitPicker value={traits} onChange={(v) => { setTraits(v); setHidden(new Set()); }} color={color} />
         {!traits.length ? <Empty>Pick at least one EPD.</Empty> : mode === "raw" ? (
@@ -71,8 +71,8 @@ export function TrendBoard({ rows, refs }: BoardProps) {
             {traits.map((k) => {
               const s = series.find((x) => x.key === k); if (!s) return null;
               return (
-                <div key={k} className="rounded-lg border border-neutral-100 p-2">
-                  <div className="mb-1 flex items-baseline justify-between text-sm"><span className="font-semibold">{k} <span className="font-normal text-neutral-500">{traitLabel(k)}</span></span><span className="text-xs text-neutral-400">{TRAIT[k]?.dir === 1 ? "higher is better" : TRAIT[k]?.dir === -1 ? "lower is better" : ""}</span></div>
+                <div key={k} className="rounded-lg border border-stone-100 p-2">
+                  <div className="mb-1 flex items-baseline justify-between text-sm"><span className="font-semibold">{k} <span className="font-normal text-stone-500">{traitLabel(k)}</span></span><span className="text-xs text-stone-400">{TRAIT[k]?.dir === 1 ? "higher is better" : TRAIT[k]?.dir === -1 ? "lower is better" : ""}</span></div>
                   <LineChart series={[s]} height={200} yFmt={(v) => fmtM(`epd:${k}`, v)} xDomain={xDom} onXDomain={setXDom} refs={ref[k] != null ? [{ y: ref[k], label: "Breed avg (non-parent bulls)" }] : []} />
                 </div>
               );
@@ -139,15 +139,15 @@ export function StandingBoard({ rows }: BoardProps) {
   return (
     <div className="space-y-4">
       <ChartCard title="How much of each calf crop ranks in the breed's elite" subtitle={`${k} · ${traitLabel(k)}. Uses AAA percentile ranks, so this is HPG against the whole Angus breed.`}
-        actions={<select className="rounded-md border px-2 py-1.5 text-sm" value={k} onChange={(e) => setK(e.target.value)}>{Object.keys(TRAIT).map((t) => <option key={t} value={t}>{t} — {traitLabel(t)}</option>)}</select>}>
+        actions={<select className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-sm" value={k} onChange={(e) => setK(e.target.value)}>{Object.keys(TRAIT).map((t) => <option key={t} value={t}>{t} — {traitLabel(t)}</option>)}</select>}>
         <LineChart series={series} height={340} yFmt={(v) => `${Math.round(v)}%`} yLabel="Share of calf crop" refs={[{ y: 25, label: "25% = breed-average share in top 25%" }]} />
       </ChartCard>
       <ChartCard title={`Where the ${latest ?? ""} calf crop is strongest`} subtitle="Share of the latest crop in the breed's top 25%, by trait. Breed-average herd would sit at 25%.">
         <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
           {traitsRank.map((r) => (
-            <button key={r.t} type="button" onClick={() => setK(r.t)} className="flex items-center gap-2 rounded px-1 py-0.5 text-left text-sm hover:bg-neutral-50">
+            <button key={r.t} type="button" onClick={() => setK(r.t)} className="flex items-center gap-2 rounded px-1 py-0.5 text-left text-sm hover:bg-stone-50">
               <span className="w-12 font-semibold">{r.t}</span>
-              <span className="relative h-3 flex-1 rounded bg-neutral-100"><span className="absolute left-0 top-0 h-3 rounded" style={{ width: `${Math.min(100, r.top25)}%`, background: r.top25 >= 25 ? SERIES[0] : SERIES[7] }} /><span className="absolute top-[-2px] h-4 w-px bg-neutral-700" style={{ left: "25%" }} /></span>
+              <span className="relative h-3 flex-1 rounded bg-stone-100"><span className="absolute left-0 top-0 h-3 rounded" style={{ width: `${Math.min(100, r.top25)}%`, background: r.top25 >= 25 ? SERIES[0] : SERIES[7] }} /><span className="absolute top-[-2px] h-4 w-px bg-stone-700" style={{ left: "25%" }} /></span>
               <span className="w-10 text-right tabular-nums">{Math.round(r.top25)}%</span>
             </button>
           ))}
@@ -178,7 +178,7 @@ export function PhenoBoard({ rows }: BoardProps) {
           );
         })}
       </div>
-      <p className="text-xs text-neutral-500">These are the actual weights and scans HPG reported to AAA, adjusted to a standard age. Ratios compare each calf to its own contemporary group (100 = group average).</p>
+      <p className="text-xs text-stone-500">These are the actual weights and scans HPG reported to AAA, adjusted to a standard age. Ratios compare each calf to its own contemporary group (100 = group average).</p>
     </div>
   );
 }

@@ -19,15 +19,15 @@ export function useSaleGroup(herd: HA[]) {
   const [onlyOwned, setOnlyOwned] = useState(false);
   const bulls = useMemo(() => herd.filter((a) => a.sex === "bull" && a.association === "AAA" && a.birth_date && a.birth_date >= range[0] && a.birth_date <= range[1] && (!onlyOwned || a.owner === "HPG")), [herd, range, onlyOwned]);
   const controls = (
-    <div className="no-print flex flex-wrap items-center gap-3 rounded-xl border border-neutral-200 bg-white p-3 text-sm">
-      <label className="flex items-center gap-2"><span className="text-xs font-semibold uppercase text-neutral-500">Sale</span>
+    <div className="no-print flex flex-wrap items-center gap-3 rounded-xl border border-stone-200 bg-white p-3 text-sm">
+      <label className="flex items-center gap-2"><span className="text-xs font-semibold uppercase text-stone-500">Sale</span>
         <select className="rounded-md border px-2 py-1.5" value={sale} onChange={(e) => { const s = +e.target.value; setSale(s); setRange(window4(s)); }}>
           {Array.from({ length: 12 }, (_, i) => nextSale() - i).map((s) => <option key={s} value={s}>February {s}</option>)}
         </select></label>
-      <label className="flex items-center gap-2"><span className="text-xs font-semibold uppercase text-neutral-500">Born from</span><input type="date" className="rounded-md border px-2 py-1" value={range[0]} onChange={(e) => setRange([e.target.value, range[1]])} /></label>
-      <label className="flex items-center gap-2"><span className="text-xs font-semibold uppercase text-neutral-500">to</span><input type="date" className="rounded-md border px-2 py-1" value={range[1]} onChange={(e) => setRange([range[0], e.target.value])} /></label>
+      <label className="flex items-center gap-2"><span className="text-xs font-semibold uppercase text-stone-500">Born from</span><input type="date" className="rounded-md border px-2 py-1" value={range[0]} onChange={(e) => setRange([e.target.value, range[1]])} /></label>
+      <label className="flex items-center gap-2"><span className="text-xs font-semibold uppercase text-stone-500">to</span><input type="date" className="rounded-md border px-2 py-1" value={range[1]} onChange={(e) => setRange([range[0], e.target.value])} /></label>
       <label className="flex items-center gap-1"><input type="checkbox" checked={onlyOwned} onChange={(e) => setOnlyOwned(e.target.checked)} />Only bulls AAA still shows as HPG-owned</label>
-      <span className="ml-auto text-neutral-500">{bulls.length} bulls</span>
+      <span className="ml-auto text-stone-500">{bulls.length} bulls</span>
     </div>
   );
   return { sale, bulls, controls };
@@ -65,19 +65,19 @@ export function LineupBoard({ herd, byId, refs, open }: BoardProps) {
         </ChartCard>
         <ChartCard title="Bull leaderboard" subtitle="Sort by any EPD. Small number under each EPD = breed percentile rank (1 = top 1%)."
           actions={<><input className="rounded-md border px-2 py-1 text-sm" placeholder="Search bull or sire" value={q} onChange={(e) => setQ(e.target.value)} />
-            <select className="rounded-md border px-2 py-1.5 text-sm" value={sort} onChange={(e) => setSort(e.target.value)}>{Object.keys(TRAIT).map((k) => <option key={k} value={k}>Sort: {k}</option>)}</select></>}
+            <select className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-sm" value={sort} onChange={(e) => setSort(e.target.value)}>{Object.keys(TRAIT).map((k) => <option key={k} value={k}>Sort: {k}</option>)}</select></>}
           csv={() => [["tattoo", "name", "reg_no", "born", "sire", ...TABLE_COLS.flatMap((k) => [k, `${k} %rank`])], ...list.map((b) => [b.tattoo ?? "", b.name ?? "", b.reg_no ?? "", b.birth_date ?? "", b.sire_label ?? "", ...TABLE_COLS.flatMap((k) => [String(val(b, `epd:${k}`) ?? ""), String(b.eval?.pct?.[k] ?? "")])])]}>
-          <div className="max-h-[560px] overflow-auto"><T><thead className="sticky top-0"><tr><th>Bull</th><th>Born</th><th>Sire</th>{TABLE_COLS.map((k) => <th key={k} className={`cursor-pointer ${k === sort ? "text-neutral-900" : ""}`} onClick={() => setSort(k)}>{k}</th>)}</tr></thead><tbody>
-            {list.map((b) => <tr key={b.id} className="cursor-pointer hover:bg-neutral-50" onClick={() => open(b.id)}>
-              <td className="font-medium">{b.tattoo} <span className="text-xs font-normal text-neutral-500">{b.name}</span></td><td className="text-xs">{b.birth_date}</td><td className="text-xs">{b.sire_label}</td>
-              {TABLE_COLS.map((k) => { const r = b.eval?.pct?.[k]; return <td key={k} className={`tabular-nums ${k === sort ? "bg-neutral-50 font-semibold" : ""}`}>{fmtM(`epd:${k}`, val(b, `epd:${k}`))}{r != null && <div className={`text-[10px] ${Number(r) <= 10 ? "font-bold text-blue-700" : Number(r) <= 25 ? "text-blue-700" : "text-neutral-400"}`}>{r}%</div>}</td>; })}
+          <div className="max-h-[560px] overflow-auto"><T><thead className="sticky top-0"><tr><th>Bull</th><th>Born</th><th>Sire</th>{TABLE_COLS.map((k) => <th key={k} className={`cursor-pointer ${k === sort ? "text-stone-900" : ""}`} onClick={() => setSort(k)}>{k}</th>)}</tr></thead><tbody>
+            {list.map((b) => <tr key={b.id} className="cursor-pointer hover:bg-stone-50" onClick={() => open(b.id)}>
+              <td className="font-medium">{b.tattoo} <span className="text-xs font-normal text-stone-500">{b.name}</span></td><td className="text-xs">{b.birth_date}</td><td className="text-xs">{b.sire_label}</td>
+              {TABLE_COLS.map((k) => { const r = b.eval?.pct?.[k]; return <td key={k} className={`tabular-nums ${k === sort ? "bg-stone-50 font-semibold" : ""}`}>{fmtM(`epd:${k}`, val(b, `epd:${k}`))}{r != null && <div className={`text-[10px] ${Number(r) <= 10 ? "font-bold text-blue-700" : Number(r) <= 25 ? "text-blue-700" : "text-stone-400"}`}>{r}%</div>}</td>; })}
             </tr>)}
           </tbody></T></div>
         </ChartCard>
         <div className="grid gap-4 lg:grid-cols-2">
           <ChartCard title="Sire groups in the offering" subtitle="Bulls per sire, with the group's average $B. Click to open the sire."><HBars items={sireItems} fmt={(v) => String(v)} max={25} onClick={open} /></ChartCard>
           <ChartCard title="Each year's offering vs the last" subtitle={`Median ${trendK} of the bulls in each February sale group`}
-            actions={<select className="rounded-md border px-2 py-1.5 text-sm" value={trendK} onChange={(e) => setTrendK(e.target.value)}>{Object.keys(TRAIT).map((k) => <option key={k} value={k}>{k}</option>)}</select>}>
+            actions={<select className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-sm" value={trendK} onChange={(e) => setTrendK(e.target.value)}>{Object.keys(TRAIT).map((k) => <option key={k} value={k}>{k}</option>)}</select>}>
             <LineChart height={260} xFmt={(v) => `Feb ${v}`} yFmt={(v) => fmtM(`epd:${trendK}`, v)} series={[{ key: "m", label: `Median ${trendK}`, color: SERIES[0], points: yoy }]} refs={ref[trendK] != null ? [{ y: ref[trendK], label: "breed avg non-parent bull" }] : []} />
           </ChartCard>
         </div>
@@ -113,9 +113,9 @@ export function MoversBoard({ herd, open }: BoardProps) {
     <div className="space-y-4">
       {controls}
       <div className="flex flex-wrap items-center gap-2">
-        <select className="rounded-md border px-2 py-1.5 text-sm" value={k} onChange={(e) => setK(e.target.value)}>{Object.keys(TRAIT).map((t) => <option key={t} value={t}>{t} — {traitLabel(t)}</option>)}</select>
+        <select className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-sm" value={k} onChange={(e) => setK(e.target.value)}>{Object.keys(TRAIT).map((t) => <option key={t} value={t}>{t} — {traitLabel(t)}</option>)}</select>
         <Seg value={span} onChange={setSpan} options={[{ key: "week", label: "Since last weekly refresh" }, { key: "all", label: "Since first snapshot" }]} />
-        <span className="text-sm text-neutral-500">{dates.length} weekly snapshot{dates.length === 1 ? "" : "s"}{dates.length ? ` · ${first} → ${last}` : ""}</span>
+        <span className="text-sm text-stone-500">{dates.length} weekly snapshot{dates.length === 1 ? "" : "s"}{dates.length ? ` · ${first} → ${last}` : ""}</span>
       </div>
       {snaps == null ? <div className="card">Loading snapshots…</div> : dates.length < 2 ? (
         <Empty>Only one AAA snapshot so far ({first ?? "none"}). The weekly refresh saves a new one every Saturday; EPD movement shows up here after the next run.</Empty>
@@ -159,10 +159,10 @@ export function ShowcaseBoard({ herd, refs, open }: BoardProps) {
     <div className="space-y-4">
       {controls}
       <div className="no-print flex justify-end"><button type="button" className="btn-ghost" onClick={() => window.print()}>Print / save as PDF</button></div>
-      <section className="rounded-2xl border border-neutral-200 bg-white p-6">
-        <div className="text-xs font-semibold uppercase tracking-widest text-neutral-500">High Point Genetics · Osceola, Iowa</div>
+      <section className="rounded-2xl border border-stone-200 bg-white p-6">
+        <div className="text-xs font-semibold uppercase tracking-widest text-stone-500">High Point Genetics · Osceola, Iowa</div>
         <h2 className="mt-1 text-3xl font-bold tracking-tight">{years.length} years of measured, registered Angus genetics</h2>
-        <p className="mt-2 max-w-3xl text-neutral-600">Every calf weighed, every record sent to the American Angus Association. Here is what that work has produced, straight from AAA&apos;s own evaluation.</p>
+        <p className="mt-2 max-w-3xl text-stone-600">Every calf weighed, every record sent to the American Angus Association. Here is what that work has produced, straight from AAA&apos;s own evaluation.</p>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Registered calves recorded" value={reg.length.toLocaleString()} sub={`${years[0]}–${lastY}`} />
           <Stat label={`$B breed standing, ${firstY} → ${lastY}`} value={`${Math.round(first$B)}% → ${Math.round(last$B)}%`} sub="share of the Angus breed beaten, on average" tone={last$B > first$B ? "up" : undefined} />
@@ -181,7 +181,7 @@ export function ShowcaseBoard({ herd, refs, open }: BoardProps) {
           {bulls.length ? <Strip cats={cats} height={320} yFmt={(v) => `${Math.round(v)}%`} refY={{ v: 50, label: "breed avg" }} onOpen={open} colorOf={() => SERIES[0]} /> : <Empty>Sale group not set.</Empty>}
         </ChartCard>
       </div>
-      <p className="text-xs text-neutral-500">Source: American Angus Association EPDs and percentile ranks, refreshed weekly. Breed averages are AAA&apos;s current non-parent bull averages.</p>
+      <p className="text-xs text-stone-500">Source: American Angus Association EPDs and percentile ranks, refreshed weekly. Breed averages are AAA&apos;s current non-parent bull averages.</p>
     </div>
   );
 }

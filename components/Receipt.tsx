@@ -25,7 +25,7 @@ export default function Receipt({ r }: { r: ReceiptData }) {
         <thead><tr className="border-b-2 border-black text-left"><th className="py-1 w-8"></th><th>Lot #</th><th className="text-right">Price</th><th className="text-right">Volume discount</th><th className="text-right">Net price</th></tr></thead>
         <tbody>
           {r.lines.map((l, i) => (
-            <tr key={i} className="border-b border-neutral-300"><td className="py-1">{i + 1}</td><td>{l.lot}</td><td className="text-right">{money(l.price)}</td>
+            <tr key={i} className="border-b border-stone-300"><td className="py-1">{i + 1}</td><td>{l.lot}</td><td className="text-right">{money(l.price)}</td>
               <td className="text-right">{l.discount ? `${money(l.discount)} (${l.pct}%)` : "$0"}</td><td className="text-right">{money(l.net)}</td></tr>
           ))}
         </tbody>
@@ -40,7 +40,7 @@ export default function Receipt({ r }: { r: ReceiptData }) {
         <Row k="Amount due" v={money(due, true)} bold />
         <Row k="Check #" v={r.checks || (r.paid ? "" : "Will pay later")} />
       </div>
-      <div className="mt-10 flex justify-between text-neutral-700">
+      <div className="mt-10 flex justify-between text-stone-700">
         <div>{BUSINESS.address1}<br />{BUSINESS.address2}</div>
         <div className="text-right">Thank you for your business!<br />{BUSINESS.web}</div>
       </div>

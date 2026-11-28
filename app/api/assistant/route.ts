@@ -142,6 +142,8 @@ If you can't find something, say so and suggest how to ask differently.`,
     });
     return Response.json({ text: result.text, cards });
   } catch (e: unknown) {
+    const m = e instanceof Error ? e.message : String(e);
+    if (/credits|free tier|no_providers|RestrictedModels/i.test(m)) return Response.json({ text: "The assistant isn't switched on yet: its AI account needs credits added.", cards }, { status: 503 });
     return Response.json({ text: "Sorry, I couldn't reach the assistant just now.", error: e instanceof Error ? e.message : String(e), cards }, { status: 500 });
   }
 }

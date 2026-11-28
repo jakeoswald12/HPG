@@ -6,6 +6,17 @@ import { ANGLES, DESCRIPTION_MODEL, gatherFacts, lengthStats, pickExamples } fro
 export const maxDuration = 120;
 
 export async function POST(req: Request) {
+  try { return await handle(req); }
+  catch (e: unknown) {
+    const m = e instanceof Error ? e.message : String(e);
+    if (/credits|free tier|no_providers|RestrictedModels/i.test(m))
+      return Response.json({ error: "AI drafting isn't switched on yet: the app's AI account needs credits added. Jake can do this in Vercel under AI Gateway." }, { status: 503 });
+    console.error(e);
+    return Response.json({ error: "The AI couldn't write drafts just now. Try again in a minute." }, { status: 500 });
+  }
+}
+
+async function handle(req: Request) {
   const sb = await serverSupabase();
   const { data: auth } = await sb.auth.getUser();
   if (!auth.user) return Response.json({ error: "Sign in first" }, { status: 401 });

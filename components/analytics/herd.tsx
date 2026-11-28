@@ -36,7 +36,7 @@ export function CowsBoard({ herd, byId, refs, open }: BoardProps) {
         <ChartCard title="Cow herd vs the breed" subtitle="Average share of the Angus breed the active cows beat, by trait. 50% = breed average.">
           <HBars items={profile.map((p) => ({ key: p.k, label: `${p.k}`, sub: `avg ${fmtM(`epd:${p.k}`, p.own)}${p.breed != null ? ` · breed dams ${fmtM(`epd:${p.k}`, p.breed)}` : ""}`, value: p.beat - 50, color: p.beat >= 50 ? SERIES[0] : SERIES[7] }))}
             fmt={(v) => `${Math.round(v + 50)}%`} max={20} />
-          <div className="text-[11px] text-neutral-400">Bars run from the breed average (center): right = better than breed, left = behind.</div>
+          <div className="text-[11px] text-stone-400">Bars run from the breed average (center): right = better than breed, left = behind.</div>
         </ChartCard>
       </div>
       <ChartCard title="Females by birth year" subtitle="Still owned vs sold or transferred out">
@@ -66,7 +66,7 @@ function TopCows({ herd, byId, open }: { herd: HA[]; byId: Map<string, HA>; open
     <div className="grid gap-4 lg:grid-cols-2">
       <ChartCard title="Most productive cows" subtitle={`Ranked by their calves\u2019 average, weighted so cows with more calves count for more (2+ calves). Measure: ${METRIC[metric]?.label}.`} actions={<MetricSelect value={metric} onChange={setMetric} kinds={["perf", "epd"]} className="max-w-56" />}>
         <div className="max-h-[420px] overflow-auto"><T><thead><tr><th>Cow</th><th>Born</th><th>Calves</th><th>Calf avg</th><th>Her $M</th></tr></thead><tbody>
-          {byDam.slice(0, 50).map((d) => <tr key={d.id} className="cursor-pointer hover:bg-neutral-50" onClick={() => open(d.id)}><td className="font-medium">{label(d.dam!)}</td><td>{d.dam!.birth_date}</td><td>{d.n}</td><td className="tabular-nums">{fmtM(metric, d.avg)}</td><td>{fmtM("epd:$M", val(d.dam!, "epd:$M"))}</td></tr>)}
+          {byDam.slice(0, 50).map((d) => <tr key={d.id} className="cursor-pointer hover:bg-stone-50" onClick={() => open(d.id)}><td className="font-medium">{label(d.dam!)}</td><td>{d.dam!.birth_date}</td><td>{d.n}</td><td className="tabular-nums">{fmtM(metric, d.avg)}</td><td>{fmtM("epd:$M", val(d.dam!, "epd:$M"))}</td></tr>)}
         </tbody></T></div>
       </ChartCard>
       <ChartCard title="Does her paper match her calves?" subtitle="Each dot is a cow: her own $M EPD vs how her calves actually performed. Bigger, darker dots have more calves.">
@@ -123,7 +123,7 @@ export function SireProgBoard({ rows, byId, open }: BoardProps) {
   return (
     <div className="space-y-4">
       <ChartCard title="Sire progeny comparison" subtitle={`How each sire's calves compare to the herd average on ${METRIC[id]?.label}. Bars: progeny average minus herd average.`}
-        actions={<><MetricSelect value={id} onChange={setId} className="max-w-60" /><select className="rounded-md border px-2 py-1.5 text-sm" value={minN} onChange={(e) => setMinN(+e.target.value)}>{[3, 5, 10, 20].map((n) => <option key={n} value={n}>{n}+ calves</option>)}</select></>}>
+        actions={<><MetricSelect value={id} onChange={setId} className="max-w-60" /><select className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-sm" value={minN} onChange={(e) => setMinN(+e.target.value)}>{[3, 5, 10, 20].map((n) => <option key={n} value={n}>{n}+ calves</option>)}</select></>}>
         {items.length ? <HBars items={items} fmt={(v) => `${v >= 0 ? "+" : ""}${v.toFixed((METRIC[id]?.decimals ?? 1) + 1)}`} max={40} onClick={(k) => open(k)} /> : <Empty>No sires with enough calves.</Empty>}
       </ChartCard>
       {trait && pts.length > 3 && (

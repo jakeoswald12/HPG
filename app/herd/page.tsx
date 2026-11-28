@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { loadAll, type AnimalRow } from "@/lib/animals";
 import { KEY_TRAITS, epd, fmt } from "@/lib/traits";
+import { shortDate } from "@/lib/format";
+import { Search } from "lucide-react";
 
 export default function Herd() {
   const [rows, setRows] = useState<AnimalRow[] | null>(null);
@@ -17,7 +19,7 @@ export default function Herd() {
       .sort((a, b) => sort === "birth_date" ? (b.birth_date ?? "").localeCompare(a.birth_date ?? "") : (epd(b.eval, sort) ?? -1e9) - (epd(a.eval, sort) ?? -1e9));
   }, [rows, q, sex, show, sort]);
   return (
-    <div className="mx-auto max-w-7xl space-y-4 p-4">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 md:py-10">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="h1">Herd</h1>
         <div className="flex gap-2"><Link className="btn-ghost" href="/genetics">Genetics analysis</Link><Link className="btn" href="/herd/import">Load AAA / catalog data</Link></div>
@@ -30,21 +32,27 @@ export default function Herd() {
         </div>
       )}
       {rows && rows.length > 0 && <>
-        <div className="flex flex-wrap gap-2">
-          <input className="input w-72" placeholder="Name, reg #, tattoo or sire" value={q} onChange={(e) => setQ(e.target.value)} />
-          <select className="input w-36" value={sex} onChange={(e) => setSex(e.target.value)}><option value="all">All</option><option value="bull">Bulls</option><option value="female">Females</option></select>
-          <select className="input w-56" value={show} onChange={(e) => setShow(e.target.value as never)}><option value="herd">Our animals</option><option value="all">Include outside sires & dams</option></select>
-          <select className="input w-48" value={sort} onChange={(e) => setSort(e.target.value)}><option value="birth_date">Youngest first</option>{KEY_TRAITS.map((k) => <option key={k} value={k}>Highest {k}</option>)}</select>
-          <span className="self-center text-sm text-neutral-500">{shown.length} animals</span>
+        <div className="space-y-3">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-400" />
+            <input className="input pl-11" placeholder="Search name, reg #, tattoo or sire" value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {([["all", "All"], ["bull", "Bulls"], ["female", "Females"]] as const).map(([k, l]) => <button key={k} className={`chip ${sex === k ? "chip-on" : ""}`} onClick={() => setSex(k)}>{l}</button>)}
+            <span className="mx-1 h-6 w-px bg-stone-200" />
+            {([["herd", "Our animals"], ["all", "Include outside sires & dams"]] as const).map(([k, l]) => <button key={k} className={`chip ${show === k ? "chip-on" : ""}`} onClick={() => setShow(k)}>{l}</button>)}
+            <select className="input ml-auto w-auto min-w-44" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort"><option value="birth_date">Youngest first</option>{KEY_TRAITS.map((k) => <option key={k} value={k}>Highest {k}</option>)}</select>
+          </div>
+          <div className="text-sm text-stone-500">{shown.length.toLocaleString()} animals{shown.length > 500 ? " · showing the first 500" : ""}</div>
         </div>
-        <div className="overflow-x-auto rounded-xl border bg-white">
+        <div className="table-wrap">
           <table className="grid-t">
             <thead><tr><th>Name</th><th>Reg #</th><th>Tattoo</th><th>Born</th><th>Sire</th>{KEY_TRAITS.map((k) => <th key={k} className="text-right">{k}</th>)}</tr></thead>
             <tbody>{shown.slice(0, 500).map((a) => (
               <tr key={a.id}>
-                <td><Link className="underline" href={`/animals/${a.id}`}>{a.name ?? "(no name)"}</Link></td><td className="font-mono text-xs">{a.reg_no}</td><td>{a.tattoo}</td><td>{a.birth_date}</td>
-                <td className="text-xs">{a.sire_label ?? a.sire_name}</td>
-                {KEY_TRAITS.map((k) => <td key={k} className="text-right font-mono text-xs">{fmt(k, epd(a.eval, k))}</td>)}
+                <td className="whitespace-nowrap"><Link className="font-medium underline" href={`/animals/${a.id}`}>{a.name ?? "(no name)"}</Link></td><td className="font-mono text-xs text-stone-500">{a.reg_no}</td><td>{a.tattoo}</td><td className="whitespace-nowrap text-stone-600">{shortDate(a.birth_date)}</td>
+                <td className="max-w-48 truncate text-xs text-stone-600" title={a.sire_label ?? a.sire_name ?? ""}>{a.sire_label ?? a.sire_name}</td>
+                {KEY_TRAITS.map((k) => <td key={k} className="text-right text-xs tabular-nums">{fmt(k, epd(a.eval, k))}</td>)}
               </tr>))}</tbody>
           </table>
         </div>

@@ -101,8 +101,8 @@ export function HBars({ items, fmt = (v) => fmtNum(v), color = "#257de0", negCol
           );
         })}
       </svg>
-      {refLine && <div className="text-[11px] text-neutral-400">Dashed line: {refLine.label}</div>}
-      {items.length > max && <div className="text-[11px] text-neutral-400">Showing top {max} of {items.length}</div>}
+      {refLine && <div className="text-[11px] text-stone-400">Dashed line: {refLine.label}</div>}
+      {items.length > max && <div className="text-[11px] text-stone-400">Showing top {max} of {items.length}</div>}
     </div>
   );
 }
@@ -148,7 +148,7 @@ export function Strip({ cats, height = 320, yFmt = (v) => fmtNum(v), yLabel, ref
         })}
       </svg>
       {hover && <Tip x={hover.x} y={hover.y} w={W}><div className="font-semibold">{hover.label}</div><TipRow value={yFmt(hover.v)} label={`${yLabel ?? ""} · ${hover.cat}`} /></Tip>}
-      <div className="text-[11px] text-neutral-400">Box = middle 50% of the group · thick line = median · each dot is one animal{onOpen ? " (click to open)" : ""}</div>
+      <div className="text-[11px] text-stone-400">Box = middle 50% of the group · thick line = median · each dot is one animal{onOpen ? " (click to open)" : ""}</div>
     </div>
   );
 }

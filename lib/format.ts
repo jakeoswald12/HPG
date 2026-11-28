@@ -13,3 +13,6 @@ export const num = (v: unknown) => {
 };
 export const fullName = (p?: { first_name?: string | null; last_name?: string | null } | null) =>
   p ? `${p.first_name ?? ""} ${p.last_name ?? ""}`.trim() : "";
+/** "2026-09-30" → "Sep 30, 2026" */
+export const shortDate = (d?: string | null) =>
+  d ? new Date(d.slice(0, 10) + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";

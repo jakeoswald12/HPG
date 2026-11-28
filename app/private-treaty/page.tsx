@@ -63,7 +63,7 @@ export default function PrivateTreaty() {
         <div className="card space-y-2">
           <label className="label">Buyer</label>
           {buyer ? <div className="flex justify-between"><b>{buyer.first_name} {buyer.last_name}</b><button className="text-sm underline" onClick={() => setBuyer(null)}>Change</button></div> : <PersonPicker onPick={setBuyer} />}
-          <p className="text-xs text-neutral-500">New buyer? Add them under People first.</p>
+          <p className="text-xs text-stone-500">New buyer? Add them under People first.</p>
         </div>
         <div className="card space-y-2">
           <label className="label">Animals</label>
@@ -90,7 +90,7 @@ export default function PrivateTreaty() {
           {recent.map((r) => <div key={r.id} className="flex justify-between border-b py-1 text-sm"><span>{r.sale_buyers[0]?.people ? `${r.sale_buyers[0].people.first_name} ${r.sale_buyers[0].people.last_name}` : "—"} · {r.description}</span><span>{money(r.price)}</span></div>)}
         </div>
       </div>
-      <div className="rounded-xl border bg-neutral-100 p-4 print:border-0 print:bg-white print:p-0">
+      <div className="rounded-xl border bg-stone-100 p-4 print:border-0 print:bg-white print:p-0">
         <Receipt r={{ date: new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }), name: buyer ? `${buyer.first_name} ${buyer.last_name}` : "",
           ranch: buyer?.person_ranch[0]?.ranches?.name, phone: buyer?.contact_points.find((c) => c.kind === "phone")?.value, lines, subtotal: t.subtotal, takeHome: 0, takeHomeLabel: "",
           other: num(other), otherNote, credit: 0, total: t.total, paid: num(paid), checks }} />

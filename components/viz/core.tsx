@@ -73,7 +73,7 @@ export const fmtNum = (v: number | null | undefined, d = 2) => v == null || !Num
 export function Tip({ x, y, w, children }: { x: number; y: number; w: number; children: ReactNode }) {
   const left = x > w * 0.6 ? undefined : x + 14, right = x > w * 0.6 ? w - x + 14 : undefined;
   return (
-    <div className="pointer-events-none absolute z-10 max-w-xs rounded-lg border border-neutral-200 bg-white/95 px-3 py-2 text-xs shadow-lg" style={{ top: Math.max(0, y - 10), left, right }}>
+    <div className="pointer-events-none absolute z-10 max-w-xs rounded-lg border border-stone-200 bg-white/95 px-3 py-2 text-xs shadow-lg" style={{ top: Math.max(0, y - 10), left, right }}>
       {children}
     </div>
   );
@@ -81,14 +81,14 @@ export function Tip({ x, y, w, children }: { x: number; y: number; w: number; ch
 export const TipRow = ({ color, value, label }: { color?: string; value: ReactNode; label: ReactNode }) => (
   <div className="flex items-center gap-2 whitespace-nowrap">
     {color && <span className="inline-block h-0.5 w-3" style={{ background: color }} />}
-    <span className="font-semibold text-neutral-900">{value}</span><span className="text-neutral-500">{label}</span>
+    <span className="font-semibold text-stone-900">{value}</span><span className="text-stone-500">{label}</span>
   </div>
 );
 
 export function Legend({ items, onToggle, hidden }: { items: { key: string; label: string; color: string; kind?: "line" | "dot" | "rect" }[]; onToggle?: (k: string) => void; hidden?: Set<string> }) {
   if (items.length < 2) return null;
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-700">
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-700">
       {items.map((it) => (
         <button key={it.key} type="button" onClick={() => onToggle?.(it.key)} className={`flex items-center gap-1.5 ${hidden?.has(it.key) ? "opacity-35" : ""} ${onToggle ? "hover:underline" : "cursor-default"}`}>
           {it.kind === "dot" ? <span className="inline-block h-2 w-2 rounded-full" style={{ background: it.color }} />
@@ -114,11 +114,11 @@ export function ChartCard({ title, subtitle, children, table, actions, csv }: {
   return (
     <section className="card space-y-3 break-inside-avoid">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div><h3 className="font-semibold">{title}</h3>{subtitle && <div className="text-sm text-neutral-500">{subtitle}</div>}</div>
+        <div><h3 className="font-semibold">{title}</h3>{subtitle && <div className="text-sm text-stone-500">{subtitle}</div>}</div>
         <div className="no-print flex flex-wrap items-center gap-1.5">
           {actions}
-          {table && <button type="button" className="rounded-md border px-2 py-1 text-xs hover:bg-neutral-50" onClick={() => setShowTable((s) => !s)}>{showTable ? "Chart" : "Table"}</button>}
-          {csv && <button type="button" className="rounded-md border px-2 py-1 text-xs hover:bg-neutral-50" onClick={download}>CSV</button>}
+          {table && <button type="button" className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs hover:bg-stone-50" onClick={() => setShowTable((s) => !s)}>{showTable ? "Chart" : "Table"}</button>}
+          {csv && <button type="button" className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs hover:bg-stone-50" onClick={download}>CSV</button>}
         </div>
       </div>
       {showTable && table ? <div className="max-h-[480px] overflow-auto">{table}</div> : children}
@@ -127,15 +127,15 @@ export function ChartCard({ title, subtitle, children, table, actions, csv }: {
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500">{children}</div>;
+  return <div className="rounded-lg border border-dashed border-stone-300 p-6 text-center text-sm text-stone-500">{children}</div>;
 }
 
 export function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "up" | "down" }) {
   return (
-    <div className="rounded-xl border border-neutral-200 bg-white p-4">
-      <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">{label}</div>
+    <div className="rounded-xl border border-stone-200 bg-white p-4">
+      <div className="text-xs font-semibold uppercase tracking-wide text-stone-500">{label}</div>
       <div className="mt-1 text-2xl font-bold tabular-nums">{value}</div>
-      {sub && <div className={`mt-0.5 text-xs ${tone === "up" ? "text-green-700" : tone === "down" ? "text-red-700" : "text-neutral-500"}`}>{sub}</div>}
+      {sub && <div className={`mt-0.5 text-xs ${tone === "up" ? "text-green-700" : tone === "down" ? "text-red-700" : "text-stone-500"}`}>{sub}</div>}
     </div>
   );
 }
@@ -169,7 +169,7 @@ export function RangeSlider({ min, max, value, onChange, step = 1, label }: { mi
   const [a, b] = value;
   return (
     <div className="flex items-center gap-2 text-sm">
-      {label && <span className="text-xs font-semibold uppercase tracking-wide text-neutral-500">{label}</span>}
+      {label && <span className="text-xs font-semibold uppercase tracking-wide text-stone-500">{label}</span>}
       <input type="number" className="w-20 rounded-md border px-2 py-1" value={a} min={min} max={b} step={step} onChange={(e) => onChange([Math.min(+e.target.value, b), b])} />
       <div className="relative h-6 w-40">
         <input type="range" className="range-thumb absolute inset-0 w-full" min={min} max={max} step={step} value={a} onChange={(e) => onChange([Math.min(+e.target.value, b), b])} />
@@ -188,7 +188,7 @@ export function Chips<T extends string>({ options, value, onChange, max }: { opt
         return (
           <button key={o.key} type="button"
             onClick={() => onChange(on ? value.filter((v) => v !== o.key) : max && value.length >= max ? [...value.slice(1), o.key] : [...value, o.key])}
-            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${on ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50"}`}>
+            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${on ? "border-stone-900 bg-stone-900 text-white" : "border-stone-300 bg-white text-stone-700 hover:bg-stone-50"}`}>
             {on && o.color && <span className="inline-block h-2 w-2 rounded-full" style={{ background: o.color }} />}{o.label}
           </button>
         );
@@ -199,10 +199,10 @@ export function Chips<T extends string>({ options, value, onChange, max }: { opt
 
 export function Seg<T extends string>({ options, value, onChange }: { options: { key: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="inline-flex overflow-hidden rounded-lg border border-neutral-300 text-xs">
+    <div className="inline-flex overflow-hidden rounded-lg border border-stone-300 text-xs">
       {options.map((o) => (
         <button key={o.key} type="button" onClick={() => onChange(o.key)}
-          className={`px-2.5 py-1.5 ${value === o.key ? "bg-neutral-900 text-white" : "bg-white text-neutral-700 hover:bg-neutral-50"}`}>{o.label}</button>
+          className={`px-2.5 py-1.5 ${value === o.key ? "bg-stone-900 text-white" : "bg-white text-stone-700 hover:bg-stone-50"}`}>{o.label}</button>
       ))}
     </div>
   );

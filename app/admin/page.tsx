@@ -47,12 +47,12 @@ export default function Admin() {
 
   if (!me) return null;
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-4">
+    <div className="mx-auto max-w-5xl space-y-5 px-4 py-6 md:py-8">
       <h1 className="h1">Admin</h1>
       {!isAdmin && <p className="card">Only admins can change these settings.</p>}
       <div className="card space-y-3">
         <h2 className="h2">People with access</h2>
-        <p className="text-sm text-neutral-600">Add someone&apos;s email here, then have them sign in with that same email. The sign-in page emails them a code, and after that their phone or computer stays signed in. Volunteers can check in, clerk and invoice. Admins can also change settings and import data.</p>
+        <p className="text-sm text-stone-600">Add someone&apos;s email here, then have them sign in with that same email. The sign-in page emails them a code, and after that their phone or computer stays signed in. Volunteers can check in, clerk and invoice. Admins can also change settings and import data.</p>
         <table className="grid-t"><thead><tr><th>Email</th><th>Name</th><th>Role</th><th></th></tr></thead>
           <tbody>{staff.map((s) => <tr key={s.email}><td>{s.email}</td><td>{s.name}</td><td>{s.role}</td>
             <td>{isAdmin && s.email !== me.email && <button className="btn-danger py-0.5" onClick={async () => { if (confirm(`Remove ${s.email}?`)) { await supabase().from("staff").delete().eq("email", s.email); load(); } }}>Remove</button>}</td></tr>)}</tbody></table>
@@ -70,14 +70,14 @@ export default function Admin() {
       {isAdmin && (
         <div className="card space-y-2">
           <h2 className="h2">Import sale history (one time)</h2>
-          <p className="text-sm text-neutral-600">Loads the cleaned contacts and the 2023–2026 sales, invoices, credits and Amstutz settlements from <b>hpg-history-import.json</b>.</p>
+          <p className="text-sm text-stone-600">Loads the cleaned contacts and the 2023–2026 sales, invoices, credits and Amstutz settlements from <b>hpg-history-import.json</b>.</p>
           <input type="file" accept=".json" disabled={busy} onChange={(e) => e.target.files?.[0] && runImport(e.target.files[0])} />
           <ul className="text-sm">{log.map((l, i) => <li key={i}>{l}</li>)}</ul>
         </div>
       )}
       <div className="card space-y-2">
         <h2 className="h2">Sign out of this device</h2>
-        <p className="text-sm text-neutral-600">Devices stay signed in on their own, so you normally never need this. Only use it on a computer that isn&apos;t yours.</p>
+        <p className="text-sm text-stone-600">Devices stay signed in on their own, so you normally never need this. Only use it on a computer that isn&apos;t yours.</p>
         <button className="btn-danger" onClick={async () => {
           if (!confirm("Sign out of this device? You'll need an emailed code to get back in.")) return;
           await supabase().auth.signOut({ scope: "local" }); window.location.href = "/login";

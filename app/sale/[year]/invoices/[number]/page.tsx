@@ -96,10 +96,10 @@ export default function InvoicePage({ params }: { params: Promise<{ year: string
           <h1 className="h1">Buyer #{number}</h1>
           <Link className="btn-ghost" href={`/sale/${year}/invoices`}>All invoices</Link>
         </div>
-        {msg && <div className="rounded-lg bg-neutral-100 p-3 text-sm">{msg}</div>}
+        {msg && <div className="rounded-lg bg-stone-100 p-3 text-sm">{msg}</div>}
         <div className="card space-y-3">
           <div><label className="label">Bill to</label><input className="input" value={f.billTo} onChange={(e) => setF({ ...f, billTo: e.target.value })} /></div>
-          <div className="text-sm text-neutral-600">{lines.length} {lines.length === 1 ? "lot" : "lots"} · volume discount {money(t.volume)} (3rd bull 3%, 4th 4% … up to 10%)</div>
+          <div className="text-sm text-stone-600">{lines.length} {lines.length === 1 ? "lot" : "lots"} · volume discount {money(t.volume)} (3rd bull 3%, 4th 4% … up to 10%)</div>
           <div>
             <label className="label">Bulls going home today or tomorrow ({money(perBull)} each)</label>
             <div className="flex items-center gap-2">
@@ -139,10 +139,10 @@ export default function InvoicePage({ params }: { params: Promise<{ year: string
             <button className="btn flex-1 py-3" disabled={busy} onClick={() => save(true)}>Save & print</button>
             <button className="btn-ghost" disabled={busy} onClick={() => save(false)}>Save</button>
           </div>
-          <p className="text-xs text-neutral-500">Print two copies: one for the buyer, one to staple to their check. The invoice stays saved here, so you can reprint it any time.</p>
+          <p className="text-xs text-stone-500">Print two copies: one for the buyer, one to staple to their check. The invoice stays saved here, so you can reprint it any time.</p>
         </div>
       </div>
-      <div className="rounded-xl border bg-neutral-100 p-4 print:border-0 print:bg-white print:p-0">
+      <div className="rounded-xl border bg-stone-100 p-4 print:border-0 print:bg-white print:p-0">
         <Receipt r={{ date: dateStr, name: f.billTo || bidder?.name_on_record || "", ranch: person.ranch, buyerNumber: number, phone: person.phone,
           lines: priced, subtotal: t.subtotal, takeHome: t.takeHome, takeHomeLabel: `Take-home credit (${f.takeHome} × ${money(perBull)})`,
           other: num(f.other), otherNote: f.otherNote, credit: creditApplied, total: t.total, paid, checks: f.checks }} />
