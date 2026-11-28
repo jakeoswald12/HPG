@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  BarChart3, Dna, Menu, FileText, Gavel, HandCoins, Handshake, History, Home, LayoutGrid, MessageCircle,
+  BarChart3, Dna, Globe, Menu, FileText, Gavel, HandCoins, Handshake, History, Home, LayoutGrid, MessageCircle,
   PenLine, Settings, Users, Wheat, X, type LucideIcon,
 } from "lucide-react";
 
@@ -20,6 +20,7 @@ const PRIMARY: Item[] = [
 ];
 const MORE: Item[] = [
   { href: "/brian", label: "Ask", icon: MessageCircle, hint: "Ask a question by voice or text" },
+  { href: "/visitors", label: "Website visitors", icon: Globe, hint: "Who's been looking at highpointbulls.com" },
   { href: "/analytics", label: "Analytics", icon: BarChart3, hint: "Herd trends and charts" },
   { href: "/genetics", label: "Genetics", icon: Dna, hint: "Report card, sire lines, matings" },
   { href: "/reports", label: "Reports", icon: FileText, hint: "Balances due, buyer lists" },

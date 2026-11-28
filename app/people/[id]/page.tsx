@@ -19,6 +19,7 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<PersonDraft | null>(null);
   const [note, setNote] = useState("");
+  const [web, setWeb] = useState<{ visits: number; last: string; recent: { at: string; kind: string; title: string | null; path: string | null }[] } | null>(null);
 
   async function load() {
     const sb = supabase();
@@ -33,6 +34,12 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
     const { data: r } = await sb.from("person_relationships").select("person_a,person_b").or(`person_a.eq.${id},person_b.eq.${id}`);
     const otherIds = (r ?? []).map((x: { person_a: string; person_b: string }) => (x.person_a === id ? x.person_b : x.person_a));
     setRels(otherIds.length ? (await sb.from("people").select("id,first_name,last_name").in("id", otherIds)).data ?? [] : []);
+    const { data: vs } = await sb.from("site_visitors").select("id,visits,last_seen").eq("person_id", id);
+    if (vs?.length) {
+      const ids = vs.map((v: { id: string }) => v.id);
+      const { data: ev } = await sb.from("site_events").select("at,kind,title,path").in("visitor_id", ids).order("at", { ascending: false }).limit(5);
+      setWeb({ visits: vs.reduce((a: number, v: { visits: number }) => a + v.visits, 0), last: vs.map((v: { last_seen: string }) => v.last_seen).sort().reverse()[0], recent: ev ?? [] });
+    } else setWeb(null);
   }
   useEffect(() => { load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -66,6 +73,13 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
           {p.addresses.map((a, i) => <div key={i} className={a.is_primary ? "" : "text-stone-400"}>{a.line1}<br />{a.city}, {a.state} {a.zip}</div>)}
           {p.notes && <p className="rounded bg-amber-50 p-2 text-sm">{p.notes}</p>}
           {p.source && <p className="text-xs text-stone-400">From: {p.source}</p>}
+          {web && (
+            <div className="mt-3 space-y-1.5 border-t border-stone-100 pt-3">
+              <div className="label">On the website</div>
+              <div className="text-sm"><b>{web.visits}</b> visit{web.visits === 1 ? "" : "s"} · last {new Date(web.last).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</div>
+              <ul className="space-y-0.5 text-xs text-stone-500">{web.recent.map((e, i) => <li key={i}>{e.kind === "catalog" ? (e.title ?? "Requested a sale book") : (e.title?.replace(/\s*[|–-]\s*High Point.*$/i, "") || e.path)}</li>)}</ul>
+            </div>
+          )}
         </div>
         <div className="card md:col-span-2">
           <div className="flex items-baseline justify-between"><h2 className="h2">Purchases</h2><div className="text-sm">{purchases.length} head · {money(total)}</div></div>
