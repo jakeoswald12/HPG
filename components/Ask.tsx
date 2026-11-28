@@ -7,13 +7,20 @@ import { AskCards, AskChart, AskTable, type Block, type Card } from "@/component
 
 type Msg = { role: "user" | "assistant"; content: string; cards?: Card[]; blocks?: Block[] };
 
-type SR = { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void;
+type SR = { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void; abort: () => void;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
+type Voice = "idle" | "listening" | "transcribing";
 
 export default function Ask(_props: { name?: string | null }) { void _props;
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
-  const [listening, setListening] = useState(false);
+  const [voice, setVoice] = useState<Voice>("idle");
+  const listening = voice === "listening";
+  const [note, setNote] = useState<string | null>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const chunks = useRef<Blob[]>([]);
+  const stream = useRef<MediaStream | null>(null);
+  const autoStop = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState(0);
   const [speak, setSpeak] = useState(true);
@@ -47,19 +54,68 @@ export default function Ask(_props: { name?: string | null }) { void _props;
     if (speak && answer.content && "speechSynthesis" in window) { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(answer.content)); }
   }
 
-  function mic() {
-    const W = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR };
-    const Ctor = W.SpeechRecognition ?? W.webkitSpeechRecognition;
-    if (!Ctor) { alert("Voice isn't available in this browser. Type your question instead."); return; }
-    if (listening) { rec.current?.stop(); return; }
+  // Voice: record the audio (works on iPhone home-screen apps too) and transcribe it on our server.
+  // Where the browser has live speech recognition, the words also appear in the box as he talks.
+  async function mic() {
+    if (voice === "transcribing" || busy) return;
+    if (voice === "listening") { stopAndSend(); return; }
+    setNote(null); setText(""); heard.current = "";
     window.speechSynthesis?.cancel();
-    const r = new Ctor();
-    r.lang = "en-US"; r.interimResults = true; r.continuous = false;
-    heard.current = "";
-    r.onresult = (e) => { heard.current = Array.from(e.results).map((x) => x[0].transcript).join(" "); setText(heard.current); };
-    r.onend = () => { setListening(false); if (heard.current.trim()) ask(heard.current); };
-    r.onerror = () => setListening(false);
-    rec.current = r; setListening(true); r.start();
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { setNote("Voice isn't available here. Type your question instead."); return; }
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.current = s;
+      const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/aac"].find((t) => MediaRecorder.isTypeSupported?.(t));
+      const r = new MediaRecorder(s, type ? { mimeType: type } : undefined);
+      chunks.current = [];
+      r.ondataavailable = (e) => { if (e.data.size) chunks.current.push(e.data); };
+      recorder.current = r;
+      r.start(250);
+      setVoice("listening");
+      autoStop.current = setTimeout(() => stopAndSend(), 90_000);
+    } catch {
+      setNote("I need permission to use the microphone. Allow it in your phone's settings for this app, or type your question.");
+      return;
+    }
+    // Live words in the box, where supported (a bonus; the recording is what we rely on).
+    try {
+      const W = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR };
+      const Ctor = W.SpeechRecognition ?? W.webkitSpeechRecognition;
+      // Phones only allow one thing to use the microphone at a time, so live words are a computer-only bonus.
+      const phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+      if (Ctor && !phone) {
+        const sr = new Ctor();
+        sr.lang = "en-US"; sr.interimResults = true; sr.continuous = true;
+        sr.onresult = (e) => { heard.current = Array.from(e.results).map((x) => x[0].transcript).join(" "); setText(heard.current); };
+        sr.onerror = () => {}; sr.onend = () => {};
+        sr.start(); rec.current = sr;
+      }
+    } catch { /* live text is optional */ }
+  }
+
+  function stopAndSend() {
+    if (autoStop.current) clearTimeout(autoStop.current);
+    try { rec.current?.stop(); } catch { /* ignore */ }
+    rec.current = null;
+    const r = recorder.current;
+    if (!r) { setVoice("idle"); return; }
+    setVoice("transcribing");
+    r.onstop = async () => {
+      stream.current?.getTracks().forEach((t) => t.stop());
+      const blob = new Blob(chunks.current, { type: r.mimeType || "audio/webm" });
+      recorder.current = null;
+      let q = ""; let problem: string | null = null;
+      try {
+        const res = await fetch("/api/transcribe", { method: "POST", headers: { "Content-Type": blob.type }, body: blob, signal: AbortSignal.timeout(60_000) });
+        const j = await res.json().catch(() => ({}));
+        q = (j.text ?? "").trim();
+        if (!q && j.error) problem = j.error;
+      } catch { problem = "I couldn't hear that clearly. Try again, or type your question."; }
+      if (!q) q = heard.current.trim();
+      setVoice("idle");
+      if (q) { setText(q); ask(q); } else setNote(problem ?? "I didn't catch anything. Tap the button and try again.");
+    };
+    try { r.stop(); } catch { setVoice("idle"); }
   }
 
   return (
@@ -77,24 +133,26 @@ export default function Ask(_props: { name?: string | null }) { void _props;
       </div>}
       {msgs.length === 0 ? (
         <div className="my-auto space-y-4 py-6">
-          <button onClick={mic} disabled={busy}
-            className={`flex h-28 w-full items-center justify-center gap-3 rounded-3xl text-2xl font-semibold text-white shadow-lg transition ${listening ? "animate-pulse bg-red-600 shadow-red-600/30" : "bg-brand-600 shadow-brand-600/25 hover:bg-brand-700"}`}>
-            <Mic className="h-8 w-8" />{listening ? "Listening… tap to stop" : "Tap and ask"}
+          <button onClick={mic} disabled={busy || voice === "transcribing"}
+            className={`flex h-28 w-full items-center justify-center gap-3 rounded-3xl text-2xl font-semibold text-white shadow-lg transition ${listening ? "animate-pulse bg-red-600 shadow-red-600/30" : "bg-brand-600 shadow-brand-600/25 hover:bg-brand-700"} disabled:opacity-80`}>
+            {listening ? "Listening / Tap to Send" : voice === "transcribing" ? <>Getting your words<span className="thinking-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></> : <><Mic className="h-8 w-8" />Tap and ask</>}
           </button>
           <form onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-            <input className="input min-h-14 text-lg" placeholder="Or type a question" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="send" />
+            <input className="input min-h-14 text-lg" placeholder={listening ? "Your words will show up here…" : "Or type a question"} value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="send" />
           </form>
+          {note && <p className="text-center text-[15px] text-brand-700">{note}</p>}
           <label className="flex items-center justify-center gap-2 text-stone-600"><input type="checkbox" className="h-5 w-5" checked={speak} onChange={(e) => setSpeak(e.target.checked)} /> Read answers out loud</label>
         </div>
       ) : (
         <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] -mx-4 border-t border-stone-200/70 bg-[var(--bg)]/95 px-4 pb-3 pt-3 backdrop-blur md:bottom-0">
           <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-            <input className="input min-h-14 flex-1 rounded-full px-5 text-lg" placeholder={listening ? "Listening…" : "Ask a follow-up"} value={text} onChange={(e) => setText(e.target.value)} />
-            <button type="button" onClick={mic} disabled={busy} aria-label={listening ? "Stop listening" : "Tap and ask"}
-              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-white shadow-lg transition ${listening ? "animate-pulse bg-red-600" : "bg-brand-600 hover:bg-brand-700"}`}>
-              <Mic className="h-6 w-6" />
+            <input className="input min-h-14 min-w-0 flex-1 rounded-full px-5 text-lg" placeholder={listening ? "Listening…" : voice === "transcribing" ? "Getting your words…" : "Ask a follow-up"} value={text} onChange={(e) => setText(e.target.value)} />
+            <button type="button" onClick={mic} disabled={busy || voice === "transcribing"} aria-label={listening ? "Tap to Send" : "Tap and ask"}
+              className={`flex h-14 shrink-0 items-center justify-center rounded-full font-semibold text-white shadow-lg transition ${listening ? "animate-pulse bg-red-600 px-5" : "w-14 bg-brand-600 hover:bg-brand-700"} disabled:opacity-70`}>
+              {listening ? "Tap to Send" : <Mic className="h-6 w-6" />}
             </button>
           </form>
+          {note && <p className="mt-2 text-sm text-brand-700">{note}</p>}
           <div className="mt-2 flex items-center justify-between text-sm text-stone-500">
             <label className="flex items-center gap-2"><input type="checkbox" checked={speak} onChange={(e) => setSpeak(e.target.checked)} /> Read answers out loud</label>
             <button type="button" className="font-medium underline" onClick={() => { setMsgs([]); window.speechSynthesis?.cancel(); window.scrollTo(0, 0); }}>Start over</button>
