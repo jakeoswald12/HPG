@@ -5,7 +5,8 @@ import { supabase } from "@/lib/supabase/client";
 import { money } from "@/lib/format";
 
 type Row = { id: string; price: number; channel: string; description: string | null; rights: string; notes: string | null;
-  lots: { lot_number: string; breed: string | null; consignor: string; sale_order: number | null } | null;
+  lots: { lot_number: string; lot_code: string | null; lot_key: number | null; breed: string | null; consignor: string; sale_order: number | null;
+    animals: { id: string; name: string | null; tattoo: string | null; reg_no: string | null; association: string | null } | null } | null;
   sale_events: { year: number; kind: string } | null;
   sale_buyers: { share_pct: number; people: { id: string; first_name: string; last_name: string } | null; ranches: { name: string } | null }[] };
 
@@ -29,7 +30,7 @@ export default function History() {
       const sb = supabase();
       const { data: evs } = await sb.from("sale_events").select("id").eq("year", year);
       const ids = (evs ?? []).map((e: { id: string }) => e.id);
-      const { data } = await sb.from("sales").select("id,price,channel,description,rights,notes,lots(lot_number,breed,consignor,sale_order),sale_events(year,kind),sale_buyers(share_pct,people(id,first_name,last_name),ranches(name))").in("sale_event_id", ids);
+      const { data } = await sb.from("sales").select("id,price,channel,description,rights,notes,lots(lot_number,lot_code,lot_key,breed,consignor,sale_order,animals(id,name,tattoo,reg_no,association)),sale_events(year,kind),sale_buyers(share_pct,people(id,first_name,last_name),ranches(name))").in("sale_event_id", ids);
       setRows((data ?? []) as unknown as Row[]);
       const { data: ns } = await sb.from("lots").select("lot_number,pass_bid,notes").in("sale_event_id", ids).eq("outcome", "no_sale");
       setNoSale(ns ?? []);
@@ -37,7 +38,10 @@ export default function History() {
   }, [year]);
   const shown = useMemo(() => {
     const t = q.toLowerCase();
-    const r = rows.filter((x) => !t || x.lots?.lot_number === q || x.sale_buyers.some((b) => `${b.people?.first_name} ${b.people?.last_name} ${b.ranches?.name ?? ""}`.toLowerCase().includes(t)) || (x.description ?? "").toLowerCase().includes(t));
+    const code = t.replace(/\s/g, "");
+    const r = rows.filter((x) => !t || x.lots?.lot_number === q || x.lots?.lot_code === code || String(x.lots?.lot_key ?? "") === code
+      || [x.lots?.animals?.name, x.lots?.animals?.tattoo, x.lots?.animals?.reg_no].some((v) => (v ?? "").toLowerCase().includes(t))
+      || x.sale_buyers.some((b) => `${b.people?.first_name} ${b.people?.last_name} ${b.ranches?.name ?? ""}`.toLowerCase().includes(t)) || (x.description ?? "").toLowerCase().includes(t));
     return r.sort((a, b) => sort === "price" ? b.price - a.price : sort === "lot" ? (parseInt(a.lots?.lot_number ?? "9999") - parseInt(b.lots?.lot_number ?? "9999")) : ((a.lots?.sale_order ?? 9999) - (b.lots?.sale_order ?? 9999)));
   }, [rows, q, sort]);
   const auction = rows.filter((r) => r.channel === "auction");
@@ -57,16 +61,18 @@ export default function History() {
         <div className="card"><div className="label">Top price</div><div className="text-2xl font-bold">{money(Math.max(0, ...auction.map((x) => Number(x.price))))}</div><div className="text-sm text-neutral-500">{noSale.length} lots didn&apos;t sell</div></div>
       </div>
       <div className="flex gap-2">
-        <input className="input" placeholder="Filter by buyer, ranch or lot #" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="input" placeholder="Buyer, ranch, lot (10 or 26-10), bull name, tattoo or reg #" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="input w-48" value={sort} onChange={(e) => setSort(e.target.value as never)}><option value="order">Sale order</option><option value="lot">Lot number</option><option value="price">Highest price</option></select>
       </div>
       <div className="overflow-x-auto rounded-xl border bg-white">
         <table className="grid-t">
-          <thead><tr><th>Order</th><th>Lot</th><th>Breed</th><th>Buyer</th><th>How</th><th className="text-right">Price</th><th>Note</th></tr></thead>
+          <thead><tr><th>Order</th><th>Lot</th><th>Bull</th><th>Breed</th><th>Buyer</th><th>How</th><th className="text-right">Price</th><th>Note</th></tr></thead>
           <tbody>{shown.map((r) => (
             <tr key={r.id}>
               <td className="text-neutral-400">{r.lots?.sale_order ?? ""}</td>
-              <td className="font-mono font-bold">{r.lots?.lot_number ?? ""}</td>
+              <td className="font-mono font-bold whitespace-nowrap">{r.lots?.lot_code ?? r.lots?.lot_number ?? ""}</td>
+              <td>{r.lots?.animals ? <Link className="underline" href={`/animals/${r.lots.animals.id}`}>{r.lots.animals.name}</Link> : <span className="text-xs text-amber-700">{r.lots ? "not linked" : ""}</span>}
+                {r.lots?.animals && <div className="text-xs text-neutral-500">{r.lots.animals.tattoo ? `Tattoo ${r.lots.animals.tattoo} · ` : ""}{r.lots.animals.association} {r.lots.animals.reg_no}</div>}</td>
               <td>{r.lots?.breed}{r.lots?.consignor && r.lots.consignor !== "HPG" ? ` · ${r.lots.consignor}` : ""}</td>
               <td>{r.sale_buyers.map((b, i) => <span key={i}>{i ? " & " : ""}{b.people ? <Link className="underline" href={`/people/${b.people.id}`}>{b.people.first_name} {b.people.last_name}</Link> : b.ranches?.name}</span>)}</td>
               <td>{r.channel === "private_treaty" ? "Private treaty" : "Auction"}{r.rights !== "full" ? ` · ${r.rights}` : ""}</td>

@@ -71,10 +71,11 @@ export async function POST(req: Request) {
       },
     }),
     sale_results: tool({
-      description: "Lots sold in a given year (auction and private treaty): lot number, breed, buyer, price, sale order. Optionally only one breed or a minimum price.",
-      inputSchema: z.object({ year: z.number(), breed: z.string().optional(), min_price: z.number().optional() }),
-      execute: async ({ year, breed, min_price }) => {
-        let q = sb.from("v_purchases").select("lot_number,breed,amount,channel,person_id,ranch_id").eq("year", year);
+      description: "Lots sold in a given year (auction and private treaty): lot code (e.g. 26-10 = 2026 lot 10), the bull (name, tattoo, reg #), breed, buyer, price. Optionally one breed, a minimum price, or one lot number.",
+      inputSchema: z.object({ year: z.number(), breed: z.string().optional(), min_price: z.number().optional(), lot: z.string().optional() }),
+      execute: async ({ year, breed, min_price, lot }) => {
+        let q = sb.from("v_purchases").select("lot_code,lot_number,animal_id,animal_name,animal_tattoo,animal_reg_no,breed,amount,channel,person_id,ranch_id").eq("year", year);
+        if (lot) q = q.eq("lot_number", lot.replace(/^\d{2}-/, "").replace(/^0+/, ""));
         if (breed) q = q.ilike("breed", breed);
         if (min_price) q = q.gte("amount", min_price);
         const { data } = await q.order("amount", { ascending: false }).limit(250);
@@ -82,6 +83,7 @@ export async function POST(req: Request) {
         const { data: ppl } = ids.length ? await sb.from("people").select("id,first_name,last_name").in("id", ids) : { data: [] };
         const names = new Map((ppl ?? []).map((p: { id: string; first_name: string; last_name: string }) => [p.id, `${p.first_name} ${p.last_name}`]));
         const rows = (data ?? []).map((d: { person_id: string | null; lot_number: string; breed: string; amount: number; channel: string }) => ({ ...d, buyer: d.person_id ? names.get(d.person_id) : null }));
+        if (lot) (data ?? []).forEach((d: { animal_id: string | null; animal_name: string | null; lot_code: string | null }) => d.animal_id && cards.push({ kind: "lot", href: `/animals/${d.animal_id}`, title: `${d.lot_code} ${d.animal_name ?? ""}` }));
         const total = rows.reduce((a: number, r: { amount: number }) => a + Number(r.amount), 0);
         return { count: rows.length, total, average: rows.length ? total / rows.length : 0, rows };
       },
@@ -99,7 +101,7 @@ export async function POST(req: Request) {
         const { data } = await sb.from("v_animal_latest").select("id,name,reg_no,tattoo,birth_date,sex,breed,sire_label,sire_name,dam_label,eval,eval_as_of")
           .or(`name.ilike.%${q}%,reg_no.eq.${q},tattoo.ilike.${q},sire_name.ilike.%${q}%`).limit(12);
         const ids = (data ?? []).map((a: { id: string }) => a.id);
-        const { data: s } = ids.length ? await sb.from("v_animal_sales").select("animal_id,year,lot_number,price,channel").in("animal_id", ids) : { data: [] };
+        const { data: s } = ids.length ? await sb.from("v_animal_sales").select("animal_id,year,lot_code,lot_number,price,channel,buyers").in("animal_id", ids) : { data: [] };
         (data ?? []).slice(0, 6).forEach((a: { id: string; name: string | null; reg_no: string | null }) => cards.push({ kind: "lot", href: `/animals/${a.id}`, title: a.name ?? a.reg_no ?? "Animal" }));
         return (data ?? []).map((a: { id: string; eval: { epd?: Record<string, number> } | null }) => ({ ...a, eval: a.eval?.epd, sales: (s ?? []).filter((x: { animal_id: string }) => x.animal_id === a.id) }));
       },

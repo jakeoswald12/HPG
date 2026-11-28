@@ -6,7 +6,7 @@ import { money } from "@/lib/format";
 import PersonForm, { draftFrom, savePerson, type PersonDraft } from "@/components/PersonForm";
 import type { PersonHit } from "@/components/PersonPicker";
 
-type Purchase = { share_pct: number; sales: { id: string; price: number; channel: string; description: string | null; sold_on: string | null; rights: string; lots: { lot_number: string; breed: string | null; consignor: string } | null; sale_events: { year: number; kind: string } | null } };
+type Purchase = { share_pct: number; sales: { id: string; price: number; channel: string; description: string | null; sold_on: string | null; rights: string; lots: { lot_number: string; lot_code: string | null; breed: string | null; consignor: string; animals: { id: string; name: string | null; tattoo: string | null } | null } | null; sale_events: { year: number; kind: string } | null } };
 
 export default function PersonPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -24,7 +24,7 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
     const sb = supabase();
     const { data } = await sb.from("people").select("id,first_name,last_name,notes,source,addresses(line1,city,state,zip,is_primary),contact_points(kind,value,label,is_primary),person_ranch(ranches(id,name))").eq("id", id).single();
     setP(data); if (data) setDraft(draftFrom(data));
-    const { data: pu } = await sb.from("sale_buyers").select("share_pct,sales(id,price,channel,description,sold_on,rights,lots(lot_number,breed,consignor),sale_events(year,kind))").eq("person_id", id);
+    const { data: pu } = await sb.from("sale_buyers").select("share_pct,sales(id,price,channel,description,sold_on,rights,lots(lot_number,lot_code,breed,consignor,animals(id,name,tattoo)),sale_events(year,kind))").eq("person_id", id);
     setPurchases(((pu ?? []) as unknown as Purchase[]).filter((x) => x.sales).sort((a, b) => (b.sales.sale_events?.year ?? 0) - (a.sales.sale_events?.year ?? 0)));
     const { data: inv } = await sb.from("invoices").select("id,total,amount_due,status,sale_events(year),bidders(number)").eq("person_id", id).order("issued_on", { ascending: false });
     setInvoices((inv ?? []) as never);
@@ -73,7 +73,7 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
             <table className="grid-t mt-2">
               <thead><tr><th>Year</th><th>Lot</th><th>Breed</th><th>How</th><th className="text-right">Price</th></tr></thead>
               <tbody>{purchases.map((x) => (
-                <tr key={x.sales.id}><td>{x.sales.sale_events?.year}</td><td>{x.sales.lots?.lot_number ?? x.sales.description}</td><td>{x.sales.lots?.breed}</td>
+                <tr key={x.sales.id}><td>{x.sales.sale_events?.year}</td><td><span className="font-mono">{x.sales.lots?.lot_code ?? x.sales.lots?.lot_number ?? x.sales.description}</span>{x.sales.lots?.animals && <div className="text-xs"><a className="underline" href={`/animals/${x.sales.lots.animals.id}`}>{x.sales.lots.animals.name}</a></div>}</td><td>{x.sales.lots?.breed}</td>
                   <td>{x.sales.channel === "private_treaty" ? "Private treaty" : "Auction"}{Number(x.share_pct) < 100 ? ` · ${x.share_pct}% share` : ""}</td>
                   <td className="text-right">{money(Number(x.sales.price) * Number(x.share_pct) / 100)}</td></tr>
               ))}</tbody>
