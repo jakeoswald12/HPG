@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  BarChart3, Dna, Globe, Menu, FileText, Gavel, HandCoins, Handshake, History, Home, LayoutGrid, MessageCircle,
+  BarChart3, Dna, Globe, Menu, FileText, Gavel, HandCoins, Handshake, History, LayoutGrid, MessageCircle,
   PenLine, Settings, Users, Wheat, X, type LucideIcon,
 } from "lucide-react";
 
@@ -11,7 +11,7 @@ type Item = { href: string; label: string; icon: LucideIcon; hint?: string };
 
 // What shows in the top bar on a computer; everything else lives under "More".
 const PRIMARY: Item[] = [
-  { href: "/", label: "Home", icon: Home, hint: "Overview and shortcuts" },
+  { href: "/", label: "Ask", icon: MessageCircle, hint: "Ask anything by voice or text" },
   { href: "/sale", label: "Sale day", icon: Gavel, hint: "Check-in, clerking, invoices" },
   { href: "/people", label: "People", icon: Users, hint: "Customers and prospects" },
   { href: "/herd", label: "Herd", icon: Wheat, hint: "Every animal, EPDs and pedigree" },
@@ -19,7 +19,6 @@ const PRIMARY: Item[] = [
   { href: "/descriptions", label: "Descriptions", icon: PenLine, hint: "Sale book write-ups" },
 ];
 const MORE: Item[] = [
-  { href: "/brian", label: "Ask", icon: MessageCircle, hint: "Ask a question by voice or text" },
   { href: "/visitors", label: "Website visitors", icon: Globe, hint: "Who's been looking at highpointbulls.com" },
   { href: "/analytics", label: "Analytics", icon: BarChart3, hint: "Herd trends and charts" },
   { href: "/genetics", label: "Genetics", icon: Dna, hint: "Report card, sire lines, matings" },
@@ -30,8 +29,8 @@ const MORE: Item[] = [
 ];
 // The phone's bottom bar: the four things Brian reaches for most, plus everything else.
 const TABS: Item[] = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/brian", label: "Ask", icon: MessageCircle },
+  { href: "/", label: "Ask", icon: MessageCircle },
+  { href: "/sale", label: "Sale day", icon: Gavel },
   { href: "/people", label: "People", icon: Users },
   { href: "/herd", label: "Herd", icon: Wheat },
 ];
