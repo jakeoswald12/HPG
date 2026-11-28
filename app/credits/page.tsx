@@ -20,7 +20,7 @@ export default function Credits() {
   useEffect(() => { load(); }, [show]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-6 md:py-8">
-      <div className="flex items-center justify-between"><h1 className="h1">Credits</h1>
+      <div className="flex items-center justify-between gap-3"><h1 className="h1 page-title">Credits</h1>
         <div className="flex gap-1"><button className={show === "open" ? "btn" : "btn-ghost"} onClick={() => setShow("open")}>Open</button><button className={show === "all" ? "btn" : "btn-ghost"} onClick={() => setShow("all")}>All</button></div></div>
       <p className="text-sm text-stone-600">Credits owed to customers, such as a bull that died or proved unsound, an open heifer, or a drawing prize. Open credits appear on the buyer&apos;s invoice at the next sale.</p>
       <div className="card grid gap-2 md:grid-cols-5">
@@ -30,11 +30,11 @@ export default function Credits() {
         <div className="flex gap-2"><input className="input" placeholder="Lot" value={lot} onChange={(e) => setLot(e.target.value)} />
           <button className="btn" onClick={async () => { if (!who || !num(amt)) return; await supabase().from("credits").insert({ person_id: who.id, amount: num(amt), reason: reason || null, related_lot: lot || null }); setAmt(""); setReason(""); setLot(""); setWho(null); load(); }}>Add</button></div>
       </div>
-      <div className="rounded-2xl border border-stone-200/80 bg-white">
+      <div className="table-wrap">
         <table className="grid-t"><thead><tr><th>Who</th><th>Amount</th><th>Reason</th><th>Lot</th><th>Status</th><th></th></tr></thead>
           <tbody>{rows.map((c) => (
             <tr key={c.id}><td>{c.people ? <Link className="underline" href={`/people/${c.people.id}`}>{c.people.first_name} {c.people.last_name}</Link> : <span className="text-red-700">{c.name_on_record} (not matched)</span>}</td>
-              <td>{money(c.amount)}</td><td>{c.reason}</td><td>{c.related_lot}</td><td>{c.status}</td>
+              <td className="tabular-nums">{money(c.amount)}</td><td className="wrap">{c.reason}</td><td>{c.related_lot}</td><td>{c.status}</td>
               <td>{c.status === "open" && <button className="btn-danger py-0.5" onClick={async () => { if (confirm("Void this credit?")) { await supabase().from("credits").update({ status: "void" }).eq("id", c.id); load(); } }}>Void</button>}</td></tr>))}</tbody></table>
       </div>
     </div>

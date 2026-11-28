@@ -19,7 +19,7 @@ export default function Catalogs() {
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 md:h-[calc(100dvh-64px)] md:py-6">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <h1 className="h1">Sale books</h1>
+        <h1 className="h1 page-title">Sale books</h1>
         <a className="btn-ghost" href={url(book.slug)} target="_blank" rel="noopener"><ExternalLink className="h-4 w-4" />Open full screen</a>
       </div>
       <div className="flex shrink-0 gap-2 overflow-x-auto pb-1">

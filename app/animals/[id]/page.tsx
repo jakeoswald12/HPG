@@ -68,7 +68,7 @@ export default function AnimalPage({ params }: { params: Promise<{ id: string }>
       <div className="grid gap-4 md:grid-cols-3">
         <div className="card md:col-span-2">
           <div className="flex items-baseline justify-between"><h2 className="h2">EPDs vs. breed average</h2><span className="text-xs text-stone-500">{a.eval_as_of ? `as of ${a.eval_as_of}` : "no EPDs loaded"}</span></div>
-          <table className="mt-2 w-full text-sm">
+          <table className="grid-t mt-2">
             <tbody>{traits.map((t) => {
               const v = epd(a.eval, t.key)!, r = ref[t.key]; const pct = a.eval?.pct?.[t.key];
               const score = t.dir === 0 || r == null ? 0 : (t.dir * (v - r)) / (Math.abs(r) || 1);

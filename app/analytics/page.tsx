@@ -40,7 +40,7 @@ function Analytics() {
   const asOf = herd.map((a) => a.eval_as_of).filter(Boolean).sort().pop();
 
   return (
-    <div className="mx-auto flex max-w-[1500px] gap-4 p-4">
+    <div className="mx-auto flex max-w-[1500px] gap-4 px-4 py-5">
       <aside className="no-print hidden w-56 shrink-0 lg:block">
         <div className="sticky top-16 space-y-4">
           {SECTIONS.map((s) => (
@@ -60,7 +60,7 @@ function Analytics() {
             <h1 className="h1">{BOARDS[board]?.title ?? "Analytics"}</h1>
             <div className="text-sm text-stone-500">{BOARDS[board]?.blurb} · AAA data as of {asOf ?? "—"}</div>
           </div>
-          <select className="input w-64 lg:hidden" value={board} onChange={(e) => go(e.target.value)}>
+          <select className="input w-full sm:w-64 lg:hidden" value={board} onChange={(e) => go(e.target.value)}>
             {SECTIONS.map((s) => <optgroup key={s.label} label={s.label}>{s.boards.map((k) => <option key={k} value={k}>{BOARDS[k].title}</option>)}</optgroup>)}
           </select>
         </div>

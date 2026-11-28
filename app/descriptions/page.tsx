@@ -121,7 +121,7 @@ export default function Descriptions() {
     <div className="mx-auto max-w-[1400px] space-y-5 px-4 py-6 md:py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="h1">Bull descriptions</h1>
+          <h1 className="h1 page-title">Bull descriptions</h1>
           <p className="text-sm text-stone-500">Three drafts per bull in Brian&apos;s voice, learned from {corpus.toLocaleString()} descriptions he wrote for past sale books. Edit any of them, pick the one you like, move to the next bull.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -172,7 +172,7 @@ export default function Descriptions() {
             </div>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="grid-t">
               <thead><tr className="border-b text-left text-xs uppercase tracking-wide text-stone-500">
                 <th className="p-2">{catalogIds.size ? "Lot" : "#"}</th><th className="p-2">Tattoo</th><th className="p-2">Name</th><th className="p-2">Sire</th><th className="p-2">Description</th><th className="p-2">Status</th>
               </tr></thead>

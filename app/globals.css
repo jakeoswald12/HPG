@@ -46,6 +46,15 @@ a.underline:hover { text-decoration-color: currentColor; }
 .thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
 @keyframes dot-in { 0%, 15% { opacity: 0; } 30%, 70% { opacity: 1; } 85%, 100% { opacity: 0; } }
 
+/* Phones: tables scroll sideways instead of squeezing; page titles live in the header */
+.card, .table-wrap { min-width: 0; }
+@media (max-width: 767px) {
+  .page-title { display: none; }
+  table.grid-t { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table.grid-t th, table.grid-t td { white-space: nowrap; }
+  table.grid-t td.wrap { white-space: normal; min-width: 14rem; }
+}
+
 /* Room for the phone tab bar */
 @media (max-width: 767px) { main { padding-bottom: calc(88px + env(safe-area-inset-bottom)); } }
 

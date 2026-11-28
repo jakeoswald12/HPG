@@ -135,7 +135,7 @@ export default function Ask(_props: { name?: string | null }) { void _props;
         <div className="my-auto space-y-4 py-6">
           <button onClick={mic} disabled={busy || voice === "transcribing"}
             className={`flex h-28 w-full items-center justify-center gap-3 rounded-3xl text-2xl font-semibold text-white shadow-lg transition ${listening ? "animate-pulse bg-red-600 shadow-red-600/30" : "bg-brand-600 shadow-brand-600/25 hover:bg-brand-700"} disabled:opacity-80`}>
-            {listening ? "Listening / Tap to Send" : voice === "transcribing" ? <>Getting your words<span className="thinking-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></> : <><Mic className="h-8 w-8" />Tap and ask</>}
+            {listening ? "Listening / Tap to Send" : voice === "transcribing" ? <>Transcribing<span className="thinking-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></> : <><Mic className="h-8 w-8" />Tap and ask</>}
           </button>
           <form onSubmit={(e) => { e.preventDefault(); ask(text); }}>
             <input className="input min-h-14 text-lg" placeholder={listening ? "Your words will show up here…" : "Or type a question"} value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="send" />
@@ -146,7 +146,7 @@ export default function Ask(_props: { name?: string | null }) { void _props;
       ) : (
         <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] -mx-4 border-t border-stone-200/70 bg-[var(--bg)]/95 px-4 pb-3 pt-3 backdrop-blur md:bottom-0">
           <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-            <input className="input min-h-14 min-w-0 flex-1 rounded-full px-5 text-lg" placeholder={listening ? "Listening…" : voice === "transcribing" ? "Getting your words…" : "Ask a follow-up"} value={text} onChange={(e) => setText(e.target.value)} />
+            <input className="input min-h-14 min-w-0 flex-1 rounded-full px-5 text-lg" placeholder={listening ? "Listening…" : voice === "transcribing" ? "Transcribing…" : "Ask a follow-up"} value={text} onChange={(e) => setText(e.target.value)} />
             <button type="button" onClick={mic} disabled={busy || voice === "transcribing"} aria-label={listening ? "Tap to Send" : "Tap and ask"}
               className={`flex h-14 shrink-0 items-center justify-center rounded-full font-semibold text-white shadow-lg transition ${listening ? "animate-pulse bg-red-600 px-5" : "w-14 bg-brand-600 hover:bg-brand-700"} disabled:opacity-70`}>
               {listening ? "Tap to Send" : <Mic className="h-6 w-6" />}

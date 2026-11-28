@@ -51,7 +51,7 @@ export default function History() {
   return (
     <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 md:py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="h1">Sales history</h1>
+        <h1 className="h1 page-title">Sales history</h1>
         <select className="input w-auto min-w-36 text-lg font-semibold" value={year ?? ""} onChange={(e) => setYear(Number(e.target.value))} aria-label="Sale year">
           {years.map((y) => <option key={y} value={y}>{y} sale</option>)}
         </select>
@@ -79,7 +79,7 @@ export default function History() {
               <td>{r.sale_buyers.map((b, i) => <span key={i}>{i ? " & " : ""}{b.people ? <Link className="underline" href={`/people/${b.people.id}`}>{b.people.first_name} {b.people.last_name}</Link> : b.ranches?.name}</span>)}</td>
               <td>{r.channel === "private_treaty" ? "Private treaty" : "Auction"}{r.interest_label ? ` · ${r.interest_label}` : ""}{r.sale_buyers.length > 1 ? " · split" : ""}</td>
               <td className="text-right">{money(r.price)}</td>
-              <td className="text-xs text-stone-500">{r.description ?? r.notes}</td>
+              <td className="wrap text-xs text-stone-500">{r.description ?? r.notes}</td>
             </tr>))}</tbody>
         </table>
       </div>

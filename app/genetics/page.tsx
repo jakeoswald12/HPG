@@ -33,7 +33,7 @@ export default function Genetics() {
   return (
     <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 md:py-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="h1">Genetics</h1>
+        <h1 className="h1 page-title">Genetics</h1>
         <div className="text-sm text-stone-500">{withEpds.length} animals with EPDs · {sales.filter((s) => s.eval).length} sold bulls with EPDs</div>
       </div>
       {withEpds.length === 0 ? (
@@ -68,7 +68,7 @@ function ReportCard({ animals, refBulls, refDams }: { animals: AnimalRow[]; refB
         <span className="text-sm text-stone-500">{cohort.length} Angus animals vs. AAA {group === "bull" ? "non-parent bull" : "current dam"} averages (2026)</span>
       </div>
       {scored.length > 0 && <p className="text-sm"><b>Strongest:</b> {scored.slice(0, 3).map((r) => r.trait.label).join(", ")}. <b>Weakest:</b> {scored.slice(-3).reverse().map((r) => r.trait.label).join(", ")}.</p>}
-      <table className="w-full text-sm">
+      <table className="grid-t">
         <thead><tr className="text-left text-xs uppercase text-stone-500"><th>Trait</th><th className="text-right">Herd avg</th><th className="text-right">Breed avg</th><th className="text-right">Beat breed avg</th><th className="w-1/3 px-2">Worse ← → Better</th></tr></thead>
         <tbody>{rows.map((r) => (
           <tr key={r.trait.key} className="border-b"><td className="py-1"><b>{r.trait.key}</b> <span className="text-stone-500">{r.trait.label}</span></td>

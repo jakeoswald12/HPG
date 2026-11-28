@@ -48,7 +48,7 @@ export default function Admin() {
   if (!me) return null;
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-6 md:py-8">
-      <h1 className="h1">Admin</h1>
+      <h1 className="h1 page-title">Admin</h1>
       {!isAdmin && <p className="card">Only admins can change these settings.</p>}
       <div className="card space-y-3">
         <h2 className="h2">People with access</h2>

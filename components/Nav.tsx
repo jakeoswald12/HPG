@@ -33,6 +33,8 @@ const TABS: Item[] = [
   { href: "/people", label: "People", icon: Users },
   { href: "/herd", label: "Herd", icon: Wheat },
 ];
+// Phone "More" panel, three across: Analytics, Genetics, Sale books / Reports, Sales history, Credits / Descriptions, Admin, Sale day.
+const SHEET_ORDER = ["/analytics", "/genetics", "/catalogs", "/reports", "/history", "/credits", "/descriptions", "/admin", "/sale"];
 const ALL = [...PRIMARY, ...MORE, { href: "/private-treaty", label: "Private treaty", icon: Handshake }];
 
 const isOn = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
@@ -61,20 +63,18 @@ export default function Nav() {
 
   if (path.startsWith("/login") || path.startsWith("/display") || path.includes("/print")) return null;
   const current = ALL.find((i) => isOn(path, i.href)) ?? (path.startsWith("/animals") ? ALL.find((i) => i.href === "/herd") : undefined);
+  const title = path.startsWith("/sale/") ? (path.includes("/checkin") ? "Check-in" : path.includes("/clerk") ? "Clerk" : path.includes("/invoices") ? "Invoices" : "Sale day")
+    : path.startsWith("/herd/import") ? "Load herd data" : path === "/descriptions" ? "Bull descriptions" : path === "/visitors" ? "Website visitors" : current?.label ?? "";
 
   return (
     <>
       <header className="no-print sticky top-0 z-30 border-b border-stone-200/70 bg-white/85 backdrop-blur-xl" style={{ paddingTop: "env(safe-area-inset-top)" }}>
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4">
           <button onClick={() => setMenu(true)} aria-label="Open menu" className="-ml-2 hidden rounded-xl p-2.5 text-stone-700 transition hover:bg-stone-100 md:block"><Menu className="h-6 w-6" /></button>
-          <Link href="/" className="flex shrink-0 items-center gap-2.5">
+          <Link href="/" className="shrink-0" aria-label="High Point Genetics">
             <img src="/icon-192.png" alt="" className="h-9 w-9 rounded-[10px] shadow-sm" />
-            <span className="leading-tight">
-              <span className="block text-[15px] font-bold tracking-tight">High Point</span>
-              <span className="block text-[11px] font-medium uppercase tracking-[0.18em] text-stone-500">Genetics</span>
-            </span>
           </Link>
-          {current && current.href !== "/" && <span className="hidden items-center gap-3 text-[15px] font-semibold text-stone-700 md:flex"><span className="h-6 w-px bg-stone-200" />{current.label}</span>}
+          <span className="truncate text-xl font-bold tracking-tight text-stone-900">{title}</span>
         </div>
       </header>
 
@@ -109,7 +109,7 @@ export default function Nav() {
           <div className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-white p-4 pb-24 shadow-2xl" style={{ paddingBottom: "calc(96px + env(safe-area-inset-bottom))" }} onClick={(e) => e.stopPropagation()}>
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-stone-200" />
             <div className="grid grid-cols-3 gap-2">
-              {[...PRIMARY, ...tools].filter((i) => !TABS.some((t) => t.href === i.href)).map((l) => {
+              {SHEET_ORDER.map((h) => [...PRIMARY, ...tools].find((i) => i.href === h)).filter((i): i is Item => !!i).map((l) => {
                 const I = l.icon;
                 return (
                   <Link key={l.href} href={l.href} className={`flex flex-col items-center gap-2 rounded-2xl p-3 text-center text-sm font-medium ${isOn(path, l.href) ? "bg-brand-50 text-brand-700" : "text-stone-700 active:bg-stone-100"}`}>

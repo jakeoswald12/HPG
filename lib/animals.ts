@@ -28,8 +28,8 @@ export async function breedRef(category = "non_parent_bulls"): Promise<Record<st
 /* ---------- Herd list cache: instant Herd tab ----------
    Loaded once in the background when the app opens, kept in memory, and saved on the device
    so even a fresh app launch shows the herd immediately (then refreshes quietly). */
-export type HerdRow = Pick<AnimalRow, "id" | "reg_no" | "name" | "tattoo" | "sex" | "birth_date" | "status" | "sire_name" | "sire_label" | "eval">;
-const HERD_KEY = "hpg_herd_v1";
+export type HerdRow = Pick<AnimalRow, "id" | "reg_no" | "name" | "tattoo" | "sex" | "birth_date" | "status" | "sire_name" | "sire_label" | "eval"> & { current?: boolean };
+const HERD_KEY = "hpg_herd_v2";
 let herdMem: HerdRow[] | null = null;
 let herdLoading: Promise<HerdRow[]> | null = null;
 const herdListeners = new Set<(rows: HerdRow[]) => void>();

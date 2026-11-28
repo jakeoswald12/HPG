@@ -32,7 +32,7 @@ export default function SaleIndex() {
   return (
     <div className="mx-auto max-w-5xl space-y-8 px-4 py-6 md:py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="h1">Sale day</h1>
+        <h1 className="h1 page-title">Sale day</h1>
         <div className="flex flex-wrap gap-2">
           <Link className="btn-ghost" href="/private-treaty"><Handshake className="h-4 w-4" />Private treaty sale</Link>
           {!has && <button className="btn" onClick={create} disabled={busy}><Plus className="h-4 w-4" />Set up the {nextYear} sale</button>}

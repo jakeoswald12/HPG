@@ -168,14 +168,14 @@ export function YGrid({ s, x0, x1, fmt = (v) => fmtNum(v), label, n }: { s: Scal
 export function RangeSlider({ min, max, value, onChange, step = 1, label }: { min: number; max: number; value: [number, number]; onChange: (v: [number, number]) => void; step?: number; label?: string }) {
   const [a, b] = value;
   return (
-    <div className="flex items-center gap-2 text-sm">
+    <div className="flex w-full min-w-0 items-center gap-2 text-sm sm:w-auto">
       {label && <span className="text-xs font-semibold uppercase tracking-wide text-stone-500">{label}</span>}
-      <input type="number" className="w-20 rounded-md border px-2 py-1" value={a} min={min} max={b} step={step} onChange={(e) => onChange([Math.min(+e.target.value, b), b])} />
-      <div className="relative h-6 w-40">
+      <input type="number" inputMode="numeric" className="w-[4.5rem] shrink-0 rounded-md border px-2 py-1" value={a} min={min} max={b} step={step} onChange={(e) => onChange([Math.min(+e.target.value, b), b])} />
+      <div className="relative h-6 min-w-0 flex-1 sm:w-40 sm:flex-none">
         <input type="range" className="range-thumb absolute inset-0 w-full" min={min} max={max} step={step} value={a} onChange={(e) => onChange([Math.min(+e.target.value, b), b])} />
         <input type="range" className="range-thumb absolute inset-0 w-full" min={min} max={max} step={step} value={b} onChange={(e) => onChange([a, Math.max(+e.target.value, a)])} />
       </div>
-      <input type="number" className="w-20 rounded-md border px-2 py-1" value={b} min={a} max={max} step={step} onChange={(e) => onChange([a, Math.max(+e.target.value, a)])} />
+      <input type="number" inputMode="numeric" className="w-[4.5rem] shrink-0 rounded-md border px-2 py-1" value={b} min={a} max={max} step={step} onChange={(e) => onChange([a, Math.max(+e.target.value, a)])} />
     </div>
   );
 }

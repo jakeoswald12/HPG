@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useState } from "react";
 import PersonPicker from "@/components/PersonPicker";
 import { Plus } from "lucide-react";
@@ -14,9 +13,8 @@ export default function People() {
   return (
     <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 md:py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="h1">People</h1>
+        <h1 className="h1 page-title">People</h1>
         <div className="flex gap-2">
-          <Link className="btn-ghost" href="/reports">Lists & reports</Link>
           <button className="btn" onClick={() => setAdding(!adding)}><Plus className="h-4 w-4" />Add person</button>
         </div>
       </div>

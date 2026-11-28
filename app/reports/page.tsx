@@ -51,8 +51,8 @@ export default function Reports() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 md:py-8">
-      <h1 className="h1">Reports</h1>
-      <div className="grid gap-3 md:grid-cols-4">
+      <h1 className="h1 page-title">Reports</h1>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <div className="card"><div className="label">Customers</div><div className="text-2xl font-bold">{cust.filter((c) => c.head > 0).length}</div><div className="text-sm text-stone-500">have bought at least one animal</div></div>
         <div className="card"><div className="label">Prospects</div><div className="text-2xl font-bold">{cust.filter((c) => c.head === 0).length}</div><div className="text-sm text-stone-500">on the list, no purchase yet</div></div>
         <div className="card"><div className="label">Buyers by state</div><div className="text-sm">{byState.slice(0, 6).map(([s, c]) => `${s} ${c}`).join(" · ")}</div></div>
@@ -69,8 +69,8 @@ export default function Reports() {
       <div className="card space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           {([["repeat", "Repeat buyers"], ["lapsed", "Haven't been back"], ["top", "Top buyers"], ["prospects", "Prospects"], ["state", "Everyone by state"]] as const).map(([k, l]) =>
-            <button key={k} className={report === k ? "btn" : "btn-ghost"} onClick={() => setReport(k)}>{l}</button>)}
-          <div className="ml-auto flex items-center gap-2 text-sm">
+            <button key={k} className={`chip ${report === k ? "chip-on" : ""}`} onClick={() => setReport(k)}>{l}</button>)}
+          <div className="flex w-full flex-wrap items-center gap-2 text-sm md:ml-auto md:w-auto">
             {(report === "repeat" || report === "lapsed") && <>Since <input className="input w-24" type="number" value={since} onChange={(e) => setSince(Number(e.target.value))} /></>}
             {report === "repeat" && <>in ≥ <input className="input w-16" type="number" value={n} onChange={(e) => setN(Number(e.target.value))} /> sales</>}
             <button className="btn-ghost" onClick={() => csv(list as never, `hpg-${report}.csv`)}>Export CSV</button>
