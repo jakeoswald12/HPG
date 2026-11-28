@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  BarChart3, Dna, Globe, Menu, FileText, Gavel, HandCoins, Handshake, History, LayoutGrid, MessageCircle,
+  BarChart3, BookOpen, Dna, Menu, FileText, Gavel, HandCoins, Handshake, History, LayoutGrid, MessageCircle,
   PenLine, Settings, Users, Wheat, X, type LucideIcon,
 } from "lucide-react";
 
@@ -17,9 +17,9 @@ const PRIMARY: Item[] = [
   { href: "/herd", label: "Herd", icon: Wheat, hint: "Every animal, EPDs and pedigree" },
   { href: "/history", label: "Sales history", icon: History, hint: "Every lot, buyer and price" },
   { href: "/descriptions", label: "Descriptions", icon: PenLine, hint: "Sale book write-ups" },
+  { href: "/catalogs", label: "Sale books", icon: BookOpen, hint: "Flip through past sale catalogs" },
 ];
 const MORE: Item[] = [
-  { href: "/visitors", label: "Website visitors", icon: Globe, hint: "Who's been looking at highpointbulls.com" },
   { href: "/analytics", label: "Analytics", icon: BarChart3, hint: "Herd trends and charts" },
   { href: "/genetics", label: "Genetics", icon: Dna, hint: "Report card, sire lines, matings" },
   { href: "/reports", label: "Reports", icon: FileText, hint: "Balances due, buyer lists" },
