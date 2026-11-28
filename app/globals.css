@@ -21,3 +21,9 @@ table.grid-t td { @apply border-b border-neutral-100 px-2 py-1.5 align-middle; }
   body { background: white; }
   .print-page { box-shadow: none !important; border: none !important; margin: 0 !important; padding: 0 !important; }
 }
+
+/* dual-thumb range: let both thumbs receive input while tracks overlap */
+.range-thumb { pointer-events: none; appearance: none; background: transparent; }
+.range-thumb::-webkit-slider-thumb { pointer-events: auto; appearance: none; height: 16px; width: 16px; border-radius: 9999px; background: #111; border: 2px solid #fff; box-shadow: 0 0 0 1px #111; cursor: pointer; }
+.range-thumb::-moz-range-thumb { pointer-events: auto; height: 14px; width: 14px; border-radius: 9999px; background: #111; border: 2px solid #fff; cursor: pointer; }
+.range-thumb::-webkit-slider-runnable-track { height: 4px; background: #e5e5e5; border-radius: 9999px; }
