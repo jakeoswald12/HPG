@@ -69,7 +69,7 @@ export default function Ask({ name }: { name?: string | null }) {
           </div>
         </div>
       )}
-      <div className="flex-1 space-y-4 py-4">
+      <div className={`space-y-4 py-4 ${msgs.length ? "flex-1" : ""}`}>
         {msgs.map((m, i) => (
           <div key={i} className={m.role === "user" ? "text-right" : ""}>
             <div className={`inline-block max-w-full rounded-2xl px-4 py-3 text-lg ${m.role === "user" ? "bg-stone-900 text-white" : "border border-stone-200 bg-white"}`}>{m.content}</div>
@@ -87,7 +87,7 @@ export default function Ask({ name }: { name?: string | null }) {
         {busy && <div className="text-lg text-stone-500">Looking that up…</div>}
         <div ref={bottom} />
       </div>
-      <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] space-y-3 bg-[var(--bg)] pb-4 pt-2 md:bottom-0">
+      <div className={`space-y-3 bg-[var(--bg)] pb-4 pt-2 ${msgs.length ? "sticky bottom-[calc(64px+env(safe-area-inset-bottom))] md:bottom-0" : ""}`}>
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
           <input className="input py-4 text-lg" placeholder="Or type a question" value={text} onChange={(e) => setText(e.target.value)} />
         </form>

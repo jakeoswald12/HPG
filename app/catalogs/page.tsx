@@ -18,11 +18,11 @@ export default function Catalogs() {
   const book = BOOKS.find((b) => b.year === year) ?? BOOKS[0];
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 md:h-[calc(100dvh-64px)] md:py-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h1 className="h1">Sale books</h1>
         <a className="btn-ghost" href={url(book.slug)} target="_blank" rel="noopener"><ExternalLink className="h-4 w-4" />Open full screen</a>
       </div>
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex shrink-0 gap-2 overflow-x-auto pb-1">
         {BOOKS.map((b) => (
           <button key={b.year} onClick={() => { setYear(b.year); window.history.replaceState(null, "", `?year=${b.year}`); }}
             className={`flex shrink-0 items-center gap-2 rounded-xl border px-4 py-2.5 text-left transition ${b.year === year ? "border-stone-900 bg-stone-900 text-white" : "border-stone-200 bg-white hover:bg-stone-50"}`}>
@@ -34,7 +34,7 @@ export default function Catalogs() {
       <div className="min-h-[70dvh] flex-1 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
         <iframe key={book.slug} src={url(book.slug)} title={`${book.year} sale book`} className="h-full min-h-[70dvh] w-full" allowFullScreen />
       </div>
-      <p className="text-xs text-stone-500">Books before 2022 aren&apos;t online yet. Once we have the PDFs for earlier years they&apos;ll be added here.</p>
+      <p className="shrink-0 text-xs text-stone-500">Books before 2022 aren&apos;t online yet. Once we have the PDFs for earlier years they&apos;ll be added here.</p>
     </div>
   );
 }
