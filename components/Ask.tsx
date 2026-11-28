@@ -81,16 +81,32 @@ export default function Ask({ name }: { name?: string | null }) {
         {busy && <div className="text-lg text-stone-500">Looking that up…</div>}
         <div ref={bottom} />
       </div>
-      <div className={`space-y-3 bg-[var(--bg)] pb-4 pt-2 ${msgs.length ? "sticky bottom-[calc(64px+env(safe-area-inset-bottom))] md:bottom-0" : ""}`}>
-        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-          <input className="input py-4 text-lg" placeholder="Or type a question" value={text} onChange={(e) => setText(e.target.value)} />
-        </form>
-        <button onClick={mic} disabled={busy}
-          className={`flex h-20 w-full items-center justify-center gap-3 rounded-2xl text-xl font-semibold text-white shadow-lg transition ${listening ? "animate-pulse bg-red-600 shadow-red-600/30" : "bg-brand-600 shadow-brand-600/25 hover:bg-brand-700"}`}>
-          <Mic className="h-7 w-7" />{listening ? "Listening… tap to stop" : "Tap and ask"}
-        </button>
-        <label className="flex items-center justify-center gap-2 text-stone-600"><input type="checkbox" checked={speak} onChange={(e) => setSpeak(e.target.checked)} /> Read answers out loud</label>
-      </div>
+      {msgs.length === 0 ? (
+        <div className="space-y-3 pb-4 pt-2">
+          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
+            <input className="input py-4 text-lg" placeholder="Or type a question" value={text} onChange={(e) => setText(e.target.value)} />
+          </form>
+          <button onClick={mic} disabled={busy}
+            className={`flex h-20 w-full items-center justify-center gap-3 rounded-2xl text-xl font-semibold text-white shadow-lg transition ${listening ? "animate-pulse bg-red-600 shadow-red-600/30" : "bg-brand-600 shadow-brand-600/25 hover:bg-brand-700"}`}>
+            <Mic className="h-7 w-7" />{listening ? "Listening… tap to stop" : "Tap and ask"}
+          </button>
+          <label className="flex items-center justify-center gap-2 text-stone-600"><input type="checkbox" checked={speak} onChange={(e) => setSpeak(e.target.checked)} /> Read answers out loud</label>
+        </div>
+      ) : (
+        <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] -mx-4 border-t border-stone-200/70 bg-[var(--bg)]/95 px-4 pb-3 pt-3 backdrop-blur md:bottom-0">
+          <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
+            <input className="input min-h-14 flex-1 rounded-full px-5 text-lg" placeholder={listening ? "Listening…" : "Ask a follow-up"} value={text} onChange={(e) => setText(e.target.value)} />
+            <button type="button" onClick={mic} disabled={busy} aria-label={listening ? "Stop listening" : "Tap and ask"}
+              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-white shadow-lg transition ${listening ? "animate-pulse bg-red-600" : "bg-brand-600 hover:bg-brand-700"}`}>
+              <Mic className="h-6 w-6" />
+            </button>
+          </form>
+          <div className="mt-2 flex items-center justify-between text-sm text-stone-500">
+            <label className="flex items-center gap-2"><input type="checkbox" checked={speak} onChange={(e) => setSpeak(e.target.checked)} /> Read answers out loud</label>
+            <button type="button" className="font-medium underline" onClick={() => { setMsgs([]); window.speechSynthesis?.cancel(); window.scrollTo(0, 0); }}>Start over</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
