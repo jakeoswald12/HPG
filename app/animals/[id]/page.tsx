@@ -14,7 +14,7 @@ export default function AnimalPage({ params }: { params: Promise<{ id: string }>
   const [a, setA] = useState<AnimalRow | null>(null);
   const [tree, setTree] = useState<Record<string, Node>>({});
   const [kids, setKids] = useState<(AnimalRow & { price?: number })[]>([]);
-  const [sales, setSales] = useState<{ year: number; lot_number: string | null; lot_code: string | null; price: number; channel: string; buyers: { person_id: string | null }[] | null }[]>([]);
+  const [sales, setSales] = useState<{ year: number; lot_number: string | null; lot_code: string | null; interest_label: string | null; price: number; channel: string; buyers: { person_id: string | null }[] | null }[]>([]);
   const [buyerNames, setBuyerNames] = useState<Record<string, string>>({});
   const [hist, setHist] = useState<{ as_of: string; data: Eval }[]>([]);
   const [ref, setRef] = useState<Record<string, number>>({});
@@ -42,7 +42,7 @@ export default function AnimalPage({ params }: { params: Promise<{ id: string }>
       const { data: ks } = await sb.from("v_animal_sales").select("animal_id,price").in("animal_id", (k ?? []).map((x: AnimalRow) => x.id));
       const px = new Map((ks ?? []).map((x: { animal_id: string; price: number }) => [x.animal_id, x.price]));
       setKids((k ?? []).map((x: AnimalRow) => ({ ...x, price: px.get(x.id) as number | undefined })));
-      const { data: s } = await sb.from("v_animal_sales").select("year,lot_number,lot_code,price,channel,buyers").eq("animal_id", id);
+      const { data: s } = await sb.from("v_animal_sales").select("year,lot_number,lot_code,interest_label,price,channel,buyers").eq("animal_id", id);
       setSales(s ?? []);
       const pids = (s ?? []).flatMap((x: { buyers: { person_id: string | null }[] | null }) => (x.buyers ?? []).map((b) => b.person_id)).filter(Boolean) as string[];
       if (pids.length) { const { data: ps } = await sb.from("people").select("id,first_name,last_name").in("id", pids); setBuyerNames(Object.fromEntries((ps ?? []).map((p: { id: string; first_name: string; last_name: string }) => [p.id, `${p.first_name} ${p.last_name}`]))); }
@@ -82,7 +82,7 @@ export default function AnimalPage({ params }: { params: Promise<{ id: string }>
         <div className="card space-y-2">
           <h2 className="h2">Sale record</h2>
           {sales.length === 0 ? <p className="text-neutral-500">Not sold, or the sale isn&apos;t linked yet.</p> : sales.map((x, i) => (
-            <div key={i} className="text-sm"><b>{money(x.price)}</b> · {x.year} {x.channel === "private_treaty" ? "private treaty" : `lot ${x.lot_code ?? x.lot_number}`}<br />
+            <div key={i} className="text-sm"><b>{money(x.price)}</b> · {x.year} {x.channel === "private_treaty" ? "private treaty" : `lot ${x.lot_code ?? x.lot_number}`}{x.interest_label ? ` · ${x.interest_label} sold` : ""}<br />
               {(x.buyers ?? []).map((b, j) => b.person_id && <Link key={j} className="underline" href={`/people/${b.person_id}`}>{buyerNames[b.person_id] ?? "buyer"}</Link>)}</div>))}
           {descs.length > 0 && <>
             <h2 className="h2 pt-2">Sale book description{descs.length > 1 ? "s" : ""}</h2>

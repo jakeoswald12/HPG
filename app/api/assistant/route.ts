@@ -43,7 +43,7 @@ export async function POST(req: Request) {
       execute: async ({ person_id }) => {
         const [p, pu, inv, cr, act] = await Promise.all([
           sb.from("people").select("first_name,last_name,notes,contact_points(kind,value,label),addresses(line1,city,state,zip,is_primary),person_ranch(ranches(name))").eq("id", person_id).single(),
-          sb.from("v_purchases").select("year,channel,lot_number,breed,amount,share_pct").eq("person_id", person_id).order("year"),
+          sb.from("v_purchases").select("year,channel,lot_number,breed,amount,share_pct,interest_label").eq("person_id", person_id).order("year"),
           sb.from("invoices").select("total,amount_paid,amount_due,status,sale_events(year)").eq("person_id", person_id),
           sb.from("credits").select("amount,reason,status").eq("person_id", person_id),
           sb.from("activities").select("kind,details,occurred_at").eq("person_id", person_id).order("occurred_at", { ascending: false }).limit(20),
@@ -74,7 +74,7 @@ export async function POST(req: Request) {
       description: "Lots sold in a given year (auction and private treaty): lot code (e.g. 26-10 = 2026 lot 10), the bull (name, tattoo, reg #), breed, buyer, price. Optionally one breed, a minimum price, or one lot number.",
       inputSchema: z.object({ year: z.number(), breed: z.string().optional(), min_price: z.number().optional(), lot: z.string().optional() }),
       execute: async ({ year, breed, min_price, lot }) => {
-        let q = sb.from("v_purchases").select("lot_code,lot_number,animal_id,animal_name,animal_tattoo,animal_reg_no,breed,amount,channel,person_id,ranch_id").eq("year", year);
+        let q = sb.from("v_purchases").select("lot_code,lot_number,animal_id,animal_name,animal_tattoo,animal_reg_no,breed,amount,channel,person_id,ranch_id,interest_label").eq("year", year);
         if (lot) q = q.eq("lot_number", lot.replace(/^\d{2}-/, "").replace(/^0+/, ""));
         if (breed) q = q.ilike("breed", breed);
         if (min_price) q = q.gte("amount", min_price);
@@ -101,7 +101,7 @@ export async function POST(req: Request) {
         const { data } = await sb.from("v_animal_latest").select("id,name,reg_no,tattoo,birth_date,sex,breed,sire_label,sire_name,dam_label,eval,eval_as_of")
           .or(`name.ilike.%${q}%,reg_no.eq.${q},tattoo.ilike.${q},sire_name.ilike.%${q}%`).limit(12);
         const ids = (data ?? []).map((a: { id: string }) => a.id);
-        const { data: s } = ids.length ? await sb.from("v_animal_sales").select("animal_id,year,lot_code,lot_number,price,channel,buyers").in("animal_id", ids) : { data: [] };
+        const { data: s } = ids.length ? await sb.from("v_animal_sales").select("animal_id,year,lot_code,lot_number,price,channel,buyers,interest_label").in("animal_id", ids) : { data: [] };
         (data ?? []).slice(0, 6).forEach((a: { id: string; name: string | null; reg_no: string | null }) => cards.push({ kind: "lot", href: `/animals/${a.id}`, title: a.name ?? a.reg_no ?? "Animal" }));
         return (data ?? []).map((a: { id: string; eval: { epd?: Record<string, number> } | null }) => ({ ...a, eval: a.eval?.epd, sales: (s ?? []).filter((x: { animal_id: string }) => x.animal_id === a.id) }));
       },

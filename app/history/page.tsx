@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { money } from "@/lib/format";
 
-type Row = { id: string; price: number; channel: string; description: string | null; rights: string; notes: string | null;
+type Row = { id: string; price: number; channel: string; description: string | null; rights: string; notes: string | null; interest_label: string | null;
   lots: { lot_number: string; lot_code: string | null; lot_key: number | null; breed: string | null; consignor: string; sale_order: number | null;
     animals: { id: string; name: string | null; tattoo: string | null; reg_no: string | null; association: string | null } | null } | null;
   sale_events: { year: number; kind: string } | null;
@@ -30,7 +30,7 @@ export default function History() {
       const sb = supabase();
       const { data: evs } = await sb.from("sale_events").select("id").eq("year", year);
       const ids = (evs ?? []).map((e: { id: string }) => e.id);
-      const { data } = await sb.from("sales").select("id,price,channel,description,rights,notes,lots(lot_number,lot_code,lot_key,breed,consignor,sale_order,animals(id,name,tattoo,reg_no,association)),sale_events(year,kind),sale_buyers(share_pct,people(id,first_name,last_name),ranches(name))").in("sale_event_id", ids);
+      const { data } = await sb.from("sales").select("id,price,channel,description,rights,notes,interest_label,lots(lot_number,lot_code,lot_key,breed,consignor,sale_order,animals(id,name,tattoo,reg_no,association)),sale_events(year,kind),sale_buyers(share_pct,people(id,first_name,last_name),ranches(name))").in("sale_event_id", ids);
       setRows((data ?? []) as unknown as Row[]);
       const { data: ns } = await sb.from("lots").select("lot_number,pass_bid,notes").in("sale_event_id", ids).eq("outcome", "no_sale");
       setNoSale(ns ?? []);
@@ -75,7 +75,7 @@ export default function History() {
                 {r.lots?.animals && <div className="text-xs text-neutral-500">{r.lots.animals.tattoo ? `Tattoo ${r.lots.animals.tattoo} · ` : ""}{r.lots.animals.association} {r.lots.animals.reg_no}</div>}</td>
               <td>{r.lots?.breed}{r.lots?.consignor && r.lots.consignor !== "HPG" ? ` · ${r.lots.consignor}` : ""}</td>
               <td>{r.sale_buyers.map((b, i) => <span key={i}>{i ? " & " : ""}{b.people ? <Link className="underline" href={`/people/${b.people.id}`}>{b.people.first_name} {b.people.last_name}</Link> : b.ranches?.name}</span>)}</td>
-              <td>{r.channel === "private_treaty" ? "Private treaty" : "Auction"}{r.rights !== "full" ? ` · ${r.rights}` : ""}</td>
+              <td>{r.channel === "private_treaty" ? "Private treaty" : "Auction"}{r.interest_label ? ` · ${r.interest_label}` : ""}{r.sale_buyers.length > 1 ? " · split" : ""}</td>
               <td className="text-right">{money(r.price)}</td>
               <td className="text-xs text-neutral-500">{r.description ?? r.notes}</td>
             </tr>))}</tbody>
