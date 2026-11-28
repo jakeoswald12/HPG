@@ -15,6 +15,7 @@ export default function Ask({ name }: { name?: string | null }) {
   const [text, setText] = useState("");
   const [listening, setListening] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [slow, setSlow] = useState(false);
   const [speak, setSpeak] = useState(true);
   const rec = useRef<SR | null>(null);
   const heard = useRef("");
@@ -22,16 +23,22 @@ export default function Ask({ name }: { name?: string | null }) {
   useEffect(() => { if (msgs.length) bottom.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs]);
 
   async function ask(q: string) {
-    if (!q.trim()) return;
+    if (!q.trim() || busy) return;
     const next: Msg[] = [...msgs, { role: "user", content: q.trim() }];
-    setMsgs(next); setText(""); setBusy(true);
+    setMsgs(next); setText(""); setBusy(true); setSlow(false);
+    const slowTimer = setTimeout(() => setSlow(true), 15000);
+    let answer: Msg;
     try {
-      const r = await fetch("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json" },
+      const r = await fetch("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(150000),
         body: JSON.stringify({ messages: next.map(({ role, content }) => ({ role, content })) }) });
-      const j = await r.json();
-      setMsgs([...next, { role: "assistant", content: j.text ?? j.error ?? "No answer", cards: j.cards, blocks: j.blocks }]);
-      if (speak && j.text && "speechSynthesis" in window) { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(j.text)); }
-    } finally { setBusy(false); }
+      const j = await r.json().catch(() => null);
+      answer = j?.text ? { role: "assistant", content: j.text, cards: j.cards, blocks: j.blocks }
+        : { role: "assistant", content: r.status === 504 ? "That one took too long. Try asking it a simpler way, or one part at a time." : "Sorry, something went wrong. Try asking again." };
+    } catch {
+      answer = { role: "assistant", content: "I couldn't get an answer just now. Check your connection and try again." };
+    } finally { clearTimeout(slowTimer); setBusy(false); setSlow(false); }
+    setMsgs([...next, answer]);
+    if (speak && answer.content && "speechSynthesis" in window) { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(answer.content)); }
   }
 
   function mic() {
@@ -78,7 +85,7 @@ export default function Ask({ name }: { name?: string | null }) {
             {m.cards && m.cards.length > 0 && <div className="mt-3 text-left"><AskCards cards={m.cards} /></div>}
           </div>
         ))}
-        {busy && <div className="text-lg text-stone-500">Looking that up…</div>}
+        {busy && <div className="flex items-center gap-3 text-lg text-stone-500"><span className="h-2.5 w-2.5 animate-pulse rounded-full bg-brand-600" />{slow ? "Still working on it. Bigger questions can take up to a minute…" : "Looking that up…"}</div>}
         <div ref={bottom} />
       </div>
       {msgs.length === 0 ? (

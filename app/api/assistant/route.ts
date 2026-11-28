@@ -2,7 +2,7 @@ import { generateText, tool, isStepCount } from "ai";
 import { z } from "zod";
 import { serverSupabase } from "@/lib/supabase/server";
 
-export const maxDuration = 60;
+export const maxDuration = 150;
 
 type Card = { kind: "person" | "lot" | "invoice" | "page"; href: string; title: string; subtitle?: string };
 type Block =
@@ -143,6 +143,15 @@ export async function POST(req: Request) {
         return data;
       },
     }),
+    epd_trend: tool({
+      description: "Genetic trend: average and median EPD (and average breed percentile, lower = better) by birth year, for one or more traits. Use for any question about how the herd's or the bulls' EPDs have changed over time. Run it once with every trait asked about; set sex 'bull' for bulls, 'female' for the cow herd, or leave it out for everything.",
+      inputSchema: z.object({ traits: z.array(z.string()).min(1).max(8), sex: z.enum(["bull", "female"]).optional(), year_from: z.number().optional(), year_to: z.number().optional() }),
+      execute: async ({ traits, sex, year_from, year_to }) => {
+        const { data, error } = await sb.rpc("epd_trend", { p_traits: traits, p_sex: sex ?? null, p_year_from: year_from ?? null, p_year_to: year_to ?? null, p_ours: true });
+        if (error) return { error: error.message };
+        return { note: "BW: lower is better (easier calving). Percentile: 1 = top 1% of the breed.", rows: data };
+      },
+    }),
     top_buyers: tool({
       description: "Rank buyers by total spent (and head bought) for one sale year or a range of years, auction and private treaty. Use for 'top buyers in 2026', 'biggest customers since 2020'.",
       inputSchema: z.object({ year_from: z.number(), year_to: z.number().optional(), limit: z.number().optional() }),
@@ -228,10 +237,13 @@ If you can't find something, say so and suggest how to ask differently.`,
       messages,
       tools,
       stopWhen: isStepCount(10),
+      abortSignal: AbortSignal.timeout(120_000),
     });
     return Response.json({ text: result.text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^\s*[-*]\s+/gm, ""), cards: cards.slice(0, 12), blocks });
   } catch (e: unknown) {
     const m = e instanceof Error ? e.message : String(e);
+    if (/abort|timeout/i.test(m) || (e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError")))
+      return Response.json({ text: "That one took me too long to work out. Try asking it a simpler way, or one part at a time.", cards, blocks }, { status: 200 });
     if (/credits|free tier|no_providers|RestrictedModels/i.test(m)) return Response.json({ text: "The assistant isn't switched on yet: its AI account needs credits added.", cards }, { status: 503 });
     return Response.json({ text: "Sorry, I couldn't reach the assistant just now.", error: e instanceof Error ? e.message : String(e), cards }, { status: 500 });
   }
