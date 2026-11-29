@@ -46,6 +46,7 @@ const DATA_BROKERS = ["-whitepages.com", "-spokeo.com", "-beenverified.com", "-t
 const BROKER_RE = /whitepages|spokeo|beenverified|truepeoplesearch|fastpeoplesearch|radaris|mylife|peoplefinders|intelius|thatsthem|411\.com|anywho|peoplelooker|instantcheckmate|truthfinder|ussearch|clustrmaps|nuwber|zabasearch|familytreenow/i;
 
 const deepSchema = schema.extend({
+  found: z.boolean().describe("true if you found contact details (from any allowed source) that clearly belong to this ranch in this town/state"),
   source_type: z.string().nullable().describe("Where the details came from, e.g. 'state Angus association directory', 'sale catalog', 'ranch Facebook page', 'ag newspaper ad', 'Secretary of State filing'"),
   confidence: z.enum(["high", "medium", "low"]).describe("high = published by or for the ranch and clearly matches town/state; medium = one credible source; low = uncertain match"),
 });
@@ -123,7 +124,7 @@ export async function POST(req: Request) {
     try {
       if (deep) {
         const r = await deepLookup(p);
-        const ok = r.found && !!(r.email || r.phone || r.mailing_address);
+        const ok = r.confidence !== "low" && !!(r.email || r.phone || r.mailing_address);
         const st = ok ? "found_other" : "not_found";
         await sb.from("breed_prospects").update({
           contact_name: r.contact_name, email: r.email, phone: r.phone, mailing_address: r.mailing_address, source_url: r.source_url,
