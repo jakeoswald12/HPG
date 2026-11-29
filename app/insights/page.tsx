@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Lightbulb } from "lucide-react";
 import { PAPERS } from "@/lib/insights/papers";
-import { shortDate } from "@/lib/format";
+
+const longDate = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
 export const metadata = { title: "Insights · High Point Genetics" };
 
@@ -18,10 +19,9 @@ export default function Insights() {
             <div className="flex items-start gap-4">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-700"><Lightbulb className="h-6 w-6" /></span>
               <div className="min-w-0">
-                <div className="text-xs font-semibold uppercase tracking-wider text-stone-400">White paper No. {p.no} · {shortDate(p.date)} · {p.minutes} min read</div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-stone-400">{longDate(p.date)}</div>
                 <div className="mt-0.5 text-xl font-bold tracking-tight text-stone-900">{p.title}</div>
                 <p className="mt-1 text-[15px] text-stone-600">{p.subtitle}</p>
-                <div className="mt-2 flex flex-wrap gap-1.5">{p.tags.map((t) => <span key={t} className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-600">{t}</span>)}</div>
               </div>
             </div>
           </Link>
