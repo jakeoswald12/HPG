@@ -107,13 +107,14 @@ export async function POST(req: Request) {
   const sb = await serverSupabase();
   const { data: auth } = await sb.auth.getUser();
   if (!auth.user) return Response.json({ error: "Sign in first" }, { status: 401 });
-  const { batch = 6, ids, mode = "website" } = (await req.json().catch(() => ({}))) as { batch?: number; ids?: number[]; mode?: "website" | "deep" };
+  const { batch = 6, ids, mode = "website", from = "top" } = (await req.json().catch(() => ({}))) as { batch?: number; ids?: number[]; mode?: "website" | "deep"; from?: "top" | "bottom" };
+  const asc = from === "bottom";
   const deep = mode === "deep";
 
   let q = sb.from("breed_prospects").select("id,name,city,state,website,lookup_note");
   q = ids?.length ? q.in("id", ids)
-    : deep ? q.in("lookup_status", ["no_website", "website_no_contact"]).order("priority", { ascending: false }).limit(Math.min(batch, 12))
-    : q.eq("lookup_status", "pending").order("priority", { ascending: false }).limit(Math.min(batch, 12));
+    : deep ? q.in("lookup_status", ["no_website", "website_no_contact"]).order("priority", { ascending: asc }).limit(Math.min(batch, 12))
+    : q.eq("lookup_status", "pending").order("priority", { ascending: asc }).limit(Math.min(batch, 12));
   const { data: rows, error } = await q;
   if (error) return Response.json({ error: error.message }, { status: 500 });
   const list = (rows ?? []) as (P & { lookup_note: string | null })[];
