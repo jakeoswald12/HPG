@@ -42,7 +42,14 @@ export function LineChart({ series, height = 300, xFmt = (v) => String(v), yFmt 
   const hx = hoverX;
   const maxLbl = Math.max(4, ...xs.map((v) => xFmt(v).length)) * 6.5 + 12;
   const every = Math.max(1, Math.ceil((xs.length * maxLbl) / Math.max(1, W - m.l - m.r)));
-  const xTicks = xs.length <= 40 ? xs.filter((_, i) => (xs.length - 1 - i) % every === 0) : undefined;
+  const xTicks = xs.length <= 40 ? (() => {
+    // keep the last year, then walk left keeping only labels with room between them
+    const picked: number[] = [];
+    for (const v of xs.filter((_, i) => (xs.length - 1 - i) % every === 0).reverse()) {
+      if (!picked.length || x(picked[picked.length - 1]) - x(v) >= maxLbl) picked.push(v);
+    }
+    return picked.reverse();
+  })() : undefined;
   return (
     <div ref={wrap} className="relative w-full select-none">
       <svg width={W} height={height} className="touch-none"
