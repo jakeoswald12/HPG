@@ -107,17 +107,20 @@ export async function POST(req: Request) {
   const sb = await serverSupabase();
   const { data: auth } = await sb.auth.getUser();
   if (!auth.user) return Response.json({ error: "Sign in first" }, { status: 401 });
-  const { batch = 6, ids, mode = "website", from = "top" } = (await req.json().catch(() => ({}))) as { batch?: number; ids?: number[]; mode?: "website" | "deep"; from?: "top" | "bottom" };
+  const { batch = 6, ids, mode = "website", from = "top", spread = false } = (await req.json().catch(() => ({}))) as { batch?: number; ids?: number[]; mode?: "website" | "deep"; from?: "top" | "bottom"; spread?: boolean };
+  const take = spread ? 80 : Math.min(batch, 12);
   const asc = from === "bottom";
   const deep = mode === "deep";
 
   let q = sb.from("breed_prospects").select("id,name,city,state,website,lookup_note");
   q = ids?.length ? q.in("id", ids)
-    : deep ? q.in("lookup_status", ["no_website", "website_no_contact"]).order("priority", { ascending: asc }).limit(Math.min(batch, 12))
-    : q.eq("lookup_status", "pending").order("priority", { ascending: asc }).limit(Math.min(batch, 12));
+    : deep ? q.in("lookup_status", ["no_website", "website_no_contact"]).order("priority", { ascending: asc }).limit(take)
+    : q.eq("lookup_status", "pending").order("priority", { ascending: asc }).limit(take);
   const { data: rows, error } = await q;
   if (error) return Response.json({ error: error.message }, { status: 500 });
-  const list = (rows ?? []) as (P & { lookup_note: string | null })[];
+  // spread: several workers share one queue by each taking a random handful from the next 80, so they rarely collide
+  let list = (rows ?? []) as (P & { lookup_note: string | null })[];
+  if (spread) list = list.map((r) => [Math.random(), r] as const).sort((a, b) => a[0] - b[0]).slice(0, Math.min(batch, 12)).map(([, r]) => r);
   if (list.length) await sb.from("breed_prospects").update({ lookup_status: deep ? "deep_working" : "working" }).in("id", list.map((r) => r.id));
 
   const results = await Promise.all(list.map(async (p) => {
