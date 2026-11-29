@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { money } from "@/lib/format";
+import { useSortable, SortTh } from "@/components/Sortable";
 
 type Cust = { person_id: string; first_name: string; last_name: string; first_year: number | null; last_year: number | null; head: number; total_spent: number; years_bought: number; city: string | null; state: string | null; phone: string | null; email: string | null };
 
@@ -41,6 +42,8 @@ export default function Reports() {
     if (report === "prospects") return cust.filter((c) => c.head === 0).sort((a, b) => a.last_name.localeCompare(b.last_name));
     return [...cust].sort((a, b) => (a.state ?? "zz").localeCompare(b.state ?? "zz") || a.last_name.localeCompare(b.last_name));
   }, [cust, report, n, since]);
+  const us = useSortable(unpaid, { year: (u) => u.sale_events.year, buyer: (u) => u.bill_to_name, total: (u) => Number(u.total), due: (u) => Number(u.amount_due) });
+  const ls = useSortable(list, { name: (c) => `${c.last_name} ${c.first_name}`, loc: (c) => [c.state, c.city].filter(Boolean).join(" "), phone: (c) => c.phone, first: (c) => c.first_year, last: (c) => c.last_year, sales: (c) => c.years_bought, head: (c) => c.head, spent: (c) => Number(c.total_spent) });
 
 
 
@@ -54,8 +57,8 @@ export default function Reports() {
       <div id="unpaid" className="card">
         <h2 className="h2 mb-2">Balances due ({unpaid.length})</h2>
         {unpaid.length === 0 ? <p className="text-stone-500">Nothing outstanding.</p> : (
-          <table className="grid-t"><thead><tr><th>Year</th><th>Buyer</th><th>Total</th><th>Due</th><th></th></tr></thead>
-            <tbody>{unpaid.map((u) => <tr key={u.id}><td>{u.sale_events.year}</td><td>{u.bill_to_name}{u.bidders ? ` (#${u.bidders.number})` : ""}</td><td>{money(u.total)}</td><td className="font-bold">{money(u.amount_due)}</td>
+          <table className="grid-t"><thead><tr><SortTh k="year" sort={us.sort} onSort={us.toggle}>Year</SortTh><SortTh k="buyer" sort={us.sort} onSort={us.toggle}>Buyer</SortTh><SortTh k="total" sort={us.sort} onSort={us.toggle}>Total</SortTh><SortTh k="due" sort={us.sort} onSort={us.toggle}>Due</SortTh><th></th></tr></thead>
+            <tbody>{us.sorted.map((u) => <tr key={u.id}><td>{u.sale_events.year}</td><td>{u.bill_to_name}{u.bidders ? ` (#${u.bidders.number})` : ""}</td><td>{money(u.total)}</td><td className="font-bold">{money(u.amount_due)}</td>
               <td>{u.bidders && <Link className="underline" href={`/sale/${u.sale_events.year}/invoices/${u.bidders.number}`}>Open</Link>}</td></tr>)}</tbody></table>
         )}
       </div>
@@ -71,8 +74,8 @@ export default function Reports() {
         </div>
         <div className="text-sm text-stone-500">{list.length} people</div>
         <div className="max-h-[60vh] overflow-auto">
-          <table className="grid-t"><thead><tr><th>Name</th><th>Location</th><th>Phone</th><th>First</th><th>Last</th><th>Sales attended</th><th>Head</th><th className="text-right">Spent</th></tr></thead>
-            <tbody>{list.map((c) => (
+          <table className="grid-t"><thead><tr>{([["name","Name"],["loc","Location"],["phone","Phone"],["first","First"],["last","Last"],["sales","Sales attended"],["head","Head"]] as const).map(([k,l]) => <SortTh key={k} k={k} sort={ls.sort} onSort={ls.toggle}>{l}</SortTh>)}<SortTh k="spent" sort={ls.sort} onSort={ls.toggle} right>Spent</SortTh></tr></thead>
+            <tbody>{ls.sorted.map((c) => (
               <tr key={c.person_id}><td><Link className="underline" href={`/people/${c.person_id}`}>{c.first_name} {c.last_name}</Link></td><td>{[c.city, c.state].filter(Boolean).join(", ")}</td><td>{c.phone}</td>
                 <td>{c.first_year}</td><td>{c.last_year}</td><td>{c.years_bought}</td><td>{c.head}</td><td className="text-right">{money(c.total_spent)}</td></tr>))}</tbody></table>
         </div>

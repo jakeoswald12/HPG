@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { loadHerd, type HA } from "@/lib/analytics";
+import { useSortable, SortTh } from "@/components/Sortable";
 
 type Desc = { id: string; animal_id: string | null; sale_year: number; lot_number: string | null; kind: "catalog" | "ai_option" | "final"; option_no: number | null; angle: string | null; body: string; facts: { check?: string[] } | null; created_at: string };
 type Facts = Record<string, unknown> & { breed_standing_highlights?: string[] };
@@ -116,6 +117,8 @@ export default function Descriptions() {
   const openBull = (id: string) => { const i = bulls.findIndex((b) => b.id === id); if (i >= 0) setIdx(i); setView("review"); window.scrollTo(0, 0); };
 
   const shown = bulls.filter((b) => (show === "all" || status(b.id) === show) && (!q || [b.name, b.tattoo, b.reg_no, b.sire_label, catalogIds.get(b.id)].some((s) => (s ?? "").toLowerCase().includes(q.toLowerCase()))));
+  const SORDER: Record<Status, number> = { pending: 0, drafted: 1, approved: 2 };
+  const ds = useSortable(shown, { lot: (b) => { const v = catalogIds.get(b.id); return v == null ? bulls.indexOf(b) + 1 : (Number(v) || String(v)); }, tattoo: (b) => b.tattoo, name: (b) => b.name, sire: (b) => b.sire_label, status: (b) => SORDER[status(b.id)] });
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-5 px-4 py-6 md:py-8">
@@ -174,10 +177,10 @@ export default function Descriptions() {
           <div className="overflow-x-auto">
             <table className="grid-t">
               <thead><tr className="border-b text-left text-xs uppercase tracking-wide text-stone-500">
-                <th className="p-2">{catalogIds.size ? "Lot" : "#"}</th><th className="p-2">Tattoo</th><th className="p-2">Name</th><th className="p-2">Sire</th><th className="p-2">Description</th><th className="p-2">Status</th>
+                <SortTh k="lot" sort={ds.sort} onSort={ds.toggle} className="p-2">{catalogIds.size ? "Lot" : "#"}</SortTh><SortTh k="tattoo" sort={ds.sort} onSort={ds.toggle} className="p-2">Tattoo</SortTh><SortTh k="name" sort={ds.sort} onSort={ds.toggle} className="p-2">Name</SortTh><SortTh k="sire" sort={ds.sort} onSort={ds.toggle} className="p-2">Sire</SortTh><th className="p-2">Description</th><SortTh k="status" sort={ds.sort} onSort={ds.toggle} className="p-2">Status</SortTh>
               </tr></thead>
               <tbody>
-                {shown.map((b) => { const s = status(b.id); const f = descs.find((d) => d.animal_id === b.id && d.kind === "final"); return (
+                {ds.sorted.map((b) => { const s = status(b.id); const f = descs.find((d) => d.animal_id === b.id && d.kind === "final"); return (
                   <tr key={b.id} onClick={() => openBull(b.id)} className="cursor-pointer border-b align-top hover:bg-stone-50">
                     <td className="p-2 font-semibold">{catalogIds.get(b.id) ?? bulls.indexOf(b) + 1}</td>
                     <td className="p-2">{b.tattoo}</td>

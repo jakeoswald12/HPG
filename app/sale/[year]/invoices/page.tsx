@@ -4,6 +4,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase/client";
 import { useLive, useSaleEvent } from "@/lib/hooks";
 import { money } from "@/lib/format";
+import { useSortable, SortTh } from "@/components/Sortable";
 
 type Row = { number: number; name: string; lots: number; gross: number; status: string | null; total: number | null; due: number | null };
 
@@ -31,6 +32,7 @@ export default function Invoices({ params }: { params: Promise<{ year: string }>
     setRows(out.sort((a, b) => a.number - b.number));
   }, "inv-" + (ev?.id ?? ""));
   const shown = rows.filter((r) => !q || String(r.number).startsWith(q) || r.name.toLowerCase().includes(q.toLowerCase()));
+  const st = useSortable(shown, { number: (r) => r.number, name: (r) => r.name, lots: (r) => r.lots, gross: (r) => r.gross, status: (r) => r.status, total: (r) => r.total == null ? null : Number(r.total), due: (r) => r.due == null ? null : Number(r.due) });
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 md:py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -39,9 +41,9 @@ export default function Invoices({ params }: { params: Promise<{ year: string }>
       </div>
       <div className="table-wrap">
         <table className="grid-t">
-          <thead><tr><th>Buyer #</th><th>Name</th><th>Lots</th><th>Gross</th><th>Invoice</th><th>Total</th><th>Due</th><th></th></tr></thead>
+          <thead><tr>{([["number","Buyer #"],["name","Name"],["lots","Lots"],["gross","Gross"],["status","Invoice"],["total","Total"],["due","Due"]] as const).map(([k,l]) => <SortTh key={k} k={k} sort={st.sort} onSort={st.toggle}>{l}</SortTh>)}<th></th></tr></thead>
           <tbody>
-            {shown.map((r) => (
+            {st.sorted.map((r) => (
               <tr key={r.number}>
                 <td className="font-mono font-bold">{r.number}</td><td>{r.name}</td><td>{r.lots}</td><td>{money(r.gross)}</td>
                 <td>{r.status ? <span className={`rounded px-2 py-0.5 text-xs font-semibold ${r.status === "paid" ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>{r.status}</span> : <span className="text-xs text-stone-400">not started</span>}</td>

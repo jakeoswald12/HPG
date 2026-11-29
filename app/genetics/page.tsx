@@ -1,11 +1,13 @@
 "use client";
 import Link from "next/link";
+import { LineChart } from "@/components/viz/LineChart";
+import { SortTh, useSortable } from "@/components/Sortable";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { breedRef, loadAll, type AnimalRow } from "@/lib/animals";
 import { KEY_TRAITS, TRAIT, TRAITS, epd, fmt, type Eval } from "@/lib/traits";
 import { calfEpds, cosine, goalScore, inbreeding, mean, priceDrivers, profile, reportCard, traitStats, type Ped } from "@/lib/genetics";
-import { Diverging, Spark } from "@/components/Bars";
+import { Diverging } from "@/components/Bars";
 import { money } from "@/lib/format";
 
 type SaleRow = { sale_id: string; year: number; channel: string; price: number; lot_number: string | null; animal_id: string; name: string | null; reg_no: string | null;
@@ -60,6 +62,8 @@ function ReportCard({ animals, refBulls, refDams }: { animals: AnimalRow[]; refB
   const cohort = animals.filter((a) => a.status !== "reference" && a.association !== "ASA" && (a.sex ?? "bull") === group && (year === "all" || a.birth_date?.startsWith(year)));
   const rows = reportCard(cohort.map((a) => a.eval!), group === "bull" ? refBulls : refDams).sort((a, b) => b.score - a.score);
   const scored = rows.filter((r) => r.trait.dir !== 0);
+  type RC = (typeof rows)[number];
+  const rc = useSortable<RC>(rows, { trait: (r) => r.trait.key, herd: (r) => r.herd, ref: (r) => r.ref, beat: (r) => (r.trait.dir === 0 ? null : r.pctBetter), score: (r) => (r.trait.dir === 0 ? null : r.score) });
   return (
     <div className="card space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -69,8 +73,8 @@ function ReportCard({ animals, refBulls, refDams }: { animals: AnimalRow[]; refB
       </div>
       {scored.length > 0 && <p className="text-sm"><b>Strongest:</b> {scored.slice(0, 3).map((r) => r.trait.label).join(", ")}. <b>Weakest:</b> {scored.slice(-3).reverse().map((r) => r.trait.label).join(", ")}.</p>}
       <table className="grid-t">
-        <thead><tr className="text-left text-xs uppercase text-stone-500"><th>Trait</th><th className="text-right">Herd avg</th><th className="text-right">Breed avg</th><th className="text-right">Beat breed avg</th><th className="w-1/3 px-2">Worse ← → Better</th></tr></thead>
-        <tbody>{rows.map((r) => (
+        <thead><tr><SortTh k="trait" sort={rc.sort} onSort={rc.toggle}>Trait</SortTh><SortTh k="herd" sort={rc.sort} onSort={rc.toggle} right>Herd avg</SortTh><SortTh k="ref" sort={rc.sort} onSort={rc.toggle} right>Breed avg</SortTh><SortTh k="beat" sort={rc.sort} onSort={rc.toggle} right>Beat breed avg</SortTh><SortTh k="score" sort={rc.sort} onSort={rc.toggle} className="w-1/3 px-2">Worse ← → Better</SortTh></tr></thead>
+        <tbody>{rc.sorted.map((r) => (
           <tr key={r.trait.key} className="border-b"><td className="py-1"><b>{r.trait.key}</b> <span className="text-stone-500">{r.trait.label}</span></td>
             <td className="text-right font-mono">{fmt(r.trait.key, r.herd)}</td><td className="text-right font-mono text-stone-500">{fmt(r.trait.key, r.ref)}</td>
             <td className="text-right">{r.trait.dir === 0 ? "—" : `${Math.round(r.pctBetter * 100)}%`}</td>
@@ -85,12 +89,27 @@ function Trends({ animals, refBulls }: { animals: AnimalRow[]; refBulls: Record<
   const own = animals.filter((a) => a.status !== "reference" && a.association !== "ASA");
   const byYear = new Map<string, number[]>();
   own.forEach((a) => { const y = a.birth_date?.slice(0, 4); const v = epd(a.eval, trait); if (y && v != null) byYear.set(y, [...(byYear.get(y) ?? []), v]); });
-  const pts = [...byYear].sort().map(([y, v]) => ({ x: y, y: mean(v) }));
+  const pts = [...byYear].sort().map(([y, v]) => ({ x: Number(y), y: mean(v), n: v.length }));
+  const f = (v: number) => fmt(trait, v);
+  const first = pts[0], last = pts[pts.length - 1];
   return (
     <div className="card space-y-3">
-      <div className="flex items-center gap-2"><select className="input w-64" value={trait} onChange={(e) => setTrait(e.target.value)}>{TRAITS.map((t) => <option key={t.key} value={t.key}>{t.key} · {t.label}</option>)}</select>
-        <span className="text-sm text-stone-500">Average by birth year · breed avg {fmt(trait, refBulls[trait])} · {TRAIT[trait].dir === -1 ? "lower is better" : TRAIT[trait].dir === 1 ? "higher is better" : "depends on your program"}</span></div>
-      <Spark points={pts} />
+      <select className="input w-full sm:w-72" value={trait} onChange={(e) => setTrait(e.target.value)}>{TRAITS.map((t) => <option key={t.key} value={t.key}>{t.key} · {t.label}</option>)}</select>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-stone-500">
+        <span>Herd average by birth year</span>
+        {refBulls[trait] != null && <span>Breed average {f(refBulls[trait])}</span>}
+        <span>{TRAIT[trait].dir === -1 ? "Lower is better" : TRAIT[trait].dir === 1 ? "Higher is better" : "Depends on your program"}</span>
+      </div>
+      {first && last && (
+        <div className="flex gap-6">
+          <div><div className="text-xs font-semibold uppercase tracking-wider text-stone-500">{first.x}</div><div className="text-xl font-bold tabular-nums">{f(first.y)}</div></div>
+          <div><div className="text-xs font-semibold uppercase tracking-wider text-stone-500">{last.x}</div><div className="text-xl font-bold tabular-nums">{f(last.y)}</div></div>
+        </div>
+      )}
+      <LineChart height={240} yFmt={f} xFmt={(v) => String(Math.round(v))}
+        refs={refBulls[trait] != null ? [{ y: refBulls[trait], label: "Breed avg" }] : []}
+        series={[{ key: trait, label: `${trait} herd average`, color: "#9b1d2e", fmt: f, points: pts }]} />
+      <p className="text-xs text-stone-400">Tap or hover the line to see each year&apos;s value.</p>
     </div>
   );
 }
@@ -104,12 +123,18 @@ function Sires({ animals, sales }: { animals: AnimalRow[]; sales: SaleRow[] }) {
   sales.forEach((s) => { if (s.sire_id) { const g = groups.get(s.sire_id) ?? { sire: s.sire_id, kids: [], sold: [] }; g.sold.push(s); groups.set(s.sire_id, g); } });
   const rows = [...groups.values()].map((g) => ({ ...g, name: byId.get(g.sire)?.name ?? g.sold[0]?.sire_name ?? "?", avg: g.sold.length ? mean(g.sold.map((s) => s.price)) : null,
     top: g.sold.length ? Math.max(...g.sold.map((s) => s.price)) : null, eB: mean(g.kids.map((k) => epd(k.eval, "$B")).filter((v): v is number => v != null)),
-    eM: mean(g.kids.map((k) => epd(k.eval, "$M")).filter((v): v is number => v != null)) })).sort((a, b) => (b.avg ?? 0) - (a.avg ?? 0));
+    eM: mean(g.kids.map((k) => epd(k.eval, "$M")).filter((v): v is number => v != null)) }));
+  type R = (typeof rows)[number];
+  const { sorted, sort, toggle } = useSortable<R>(rows, {
+    name: (r) => r.name, kids: (r) => r.kids.length, sold: (r) => r.sold.length, avg: (r) => r.avg, top: (r) => r.top,
+    eB: (r) => (Number.isFinite(r.eB) ? r.eB : null), eM: (r) => (Number.isFinite(r.eM) ? r.eM : null),
+  }, { key: "avg", dir: "desc" });
   return (
     <div className="card overflow-x-auto">
-      <p className="mb-2 text-sm text-stone-500">Every sire with sons or daughters in the herd, ranked by what his sons brought at auction.</p>
-      <table className="grid-t"><thead><tr><th>Sire</th><th className="text-right">Progeny</th><th className="text-right">Sold</th><th className="text-right">Avg price</th><th className="text-right">Top price</th><th className="text-right">Progeny avg $B</th><th className="text-right">Progeny avg $M</th></tr></thead>
-        <tbody>{rows.map((r) => <tr key={r.sire}><td><Link className="underline" href={`/animals/${r.sire}`}>{r.name}</Link></td><td className="text-right">{r.kids.length}</td><td className="text-right">{r.sold.length}</td>
+      <p className="mb-2 text-sm text-stone-500">Every sire with sons or daughters in the herd. Tap a column to sort by it.</p>
+      <table className="grid-t"><thead><tr><SortTh k="name" sort={sort} onSort={toggle}>Sire</SortTh><SortTh k="kids" sort={sort} onSort={toggle} right>Progeny</SortTh><SortTh k="sold" sort={sort} onSort={toggle} right>Sold</SortTh>
+        <SortTh k="avg" sort={sort} onSort={toggle} right>Avg price</SortTh><SortTh k="top" sort={sort} onSort={toggle} right>Top price</SortTh><SortTh k="eB" sort={sort} onSort={toggle} right>Progeny avg $B</SortTh><SortTh k="eM" sort={sort} onSort={toggle} right>Progeny avg $M</SortTh></tr></thead>
+        <tbody>{sorted.map((r) => <tr key={r.sire}><td><Link className="underline" href={`/animals/${r.sire}`}>{r.name}</Link></td><td className="text-right">{r.kids.length}</td><td className="text-right">{r.sold.length}</td>
           <td className="text-right">{r.avg ? money(r.avg) : "—"}</td><td className="text-right">{r.top ? money(r.top) : "—"}</td><td className="text-right">{fmt("$B", Number.isFinite(r.eB) ? r.eB : null)}</td><td className="text-right">{fmt("$M", Number.isFinite(r.eM) ? r.eM : null)}</td></tr>)}</tbody></table>
     </div>
   );
@@ -121,6 +146,10 @@ function Price({ sales, animals }: { sales: SaleRow[]; animals: AnimalRow[] }) {
   const pd = useMemo(() => priceDrivers(auction, picked), [auction, picked]);
   const soldIds = new Set(sales.map((s) => s.animal_id));
   const unsold = animals.filter((a) => a.sex === "bull" && a.status !== "reference" && !soldIds.has(a.id) && a.eval?.epd);
+  type E = NonNullable<typeof pd>["effects"][number];
+  const pe = useSortable<E>(pd?.effects ?? [], { trait: (e) => e.trait, perSd: (e) => e.perSd, perUnit: (e) => e.perUnit });
+  const guide = useMemo(() => (pd ? unsold.map((a) => ({ a, p: pd.predict(a.eval!) })) : []), [pd, unsold]);
+  const gp = useSortable(guide, { bull: (r) => r.a.name ?? r.a.reg_no, sire: (r) => r.a.sire_label ?? r.a.sire_name, p: (r) => r.p }, { key: "p", dir: "desc" });
   return (
     <div className="space-y-4">
       <div className="card space-y-2">
@@ -128,16 +157,16 @@ function Price({ sales, animals }: { sales: SaleRow[]; animals: AnimalRow[] }) {
           <label key={t.key} className="mr-3 inline-flex items-center gap-1"><input type="checkbox" checked={picked.includes(t.key)} onChange={(e) => setPicked(e.target.checked ? [...picked, t.key] : picked.filter((x) => x !== t.key))} />{t.key}</label>))}</div>
         {!pd ? <p className="text-stone-500">Need at least {picked.length + 5} sold Angus bulls with EPDs linked to their lots. Load each sale year&apos;s catalog data to unlock this.</p> : (<>
           <p className="text-sm">Based on <b>{pd.n}</b> bulls sold at auction. The model explains <b>{Math.round(pd.r2 * 100)}%</b> of the swing in price{pd.r2 < 0.3 ? " (the rest is looks, phenotype, lot order and the room on the day)" : ""}. Prices are compared within each sale year, so a strong year doesn&apos;t skew it.</p>
-          <table className="grid-t"><thead><tr><th>Trait</th><th className="text-right">One breed-typical step more</th><th className="text-right">Per 1 unit of EPD</th><th>Reading</th></tr></thead>
-            <tbody>{pd.effects.map((e) => <tr key={e.trait}><td><b>{e.trait}</b> {TRAIT[e.trait].label}</td><td className="text-right">{e.perSd >= 0 ? "+" : ""}{money(e.perSd)}</td><td className="text-right">{e.perUnit >= 0 ? "+" : ""}{money(e.perUnit)}</td>
+          <table className="grid-t"><thead><tr><SortTh k="trait" sort={pe.sort} onSort={pe.toggle}>Trait</SortTh><SortTh k="perSd" sort={pe.sort} onSort={pe.toggle} right>One breed-typical step more</SortTh><SortTh k="perUnit" sort={pe.sort} onSort={pe.toggle} right>Per 1 unit of EPD</SortTh><th>Reading</th></tr></thead>
+            <tbody>{pe.sorted.map((e) => <tr key={e.trait}><td><b>{e.trait}</b> {TRAIT[e.trait].label}</td><td className="text-right">{e.perSd >= 0 ? "+" : ""}{money(e.perSd)}</td><td className="text-right">{e.perUnit >= 0 ? "+" : ""}{money(e.perUnit)}</td>
               <td className="text-xs text-stone-500">{Math.abs(e.perSd) < 150 ? "little effect" : e.perSd > 0 ? "buyers pay up for more" : "buyers pay less for more"}</td></tr>)}</tbody></table>
           <p className="text-xs text-stone-500">Traits move together (WW and YW, $B and Marb), so read these as a group. Use it as a guide alongside your own eye.</p>
         </>)}
       </div>
       {pd && unsold.length > 0 && (
         <div className="card"><h2 className="h2 mb-2">Guide prices for bulls not yet sold</h2>
-          <table className="grid-t"><thead><tr><th>Bull</th><th>Sire</th><th className="text-right">Guide price</th></tr></thead>
-            <tbody>{unsold.map((a) => ({ a, p: pd.predict(a.eval!) })).sort((x, y) => y.p - x.p).map(({ a, p }) => <tr key={a.id}><td><Link className="underline" href={`/animals/${a.id}`}>{a.name ?? a.reg_no}</Link></td><td>{a.sire_label ?? a.sire_name}</td><td className="text-right">{money(Math.round(p / 250) * 250)}</td></tr>)}</tbody></table></div>
+          <table className="grid-t"><thead><tr><SortTh k="bull" sort={gp.sort} onSort={gp.toggle}>Bull</SortTh><SortTh k="sire" sort={gp.sort} onSort={gp.toggle}>Sire</SortTh><SortTh k="p" sort={gp.sort} onSort={gp.toggle} right>Guide price</SortTh></tr></thead>
+            <tbody>{gp.sorted.map(({ a, p }) => <tr key={a.id}><td><Link className="underline" href={`/animals/${a.id}`}>{a.name ?? a.reg_no}</Link></td><td>{a.sire_label ?? a.sire_name}</td><td className="text-right">{money(Math.round(p / 250) * 250)}</td></tr>)}</tbody></table></div>
       )}
     </div>
   );
@@ -153,6 +182,9 @@ function Mating({ animals, refDams }: { animals: AnimalRow[]; refDams: Record<st
   const dam = dams.find((d) => d.id === damId);
   const ranked = dam ? sires.map((s) => { const calf = calfEpds(s.eval, dam.eval); return { s, calf, F: inbreeding(s.id, dam.id, ped), score: goalScore(calf, goals, refDams) }; })
     .sort((a, b) => b.score - a.score) : [];
+  type MP = (typeof ranked)[number];
+  const top25 = ranked.slice(0, 25);
+  const mp = useSortable<MP>(top25, { name: (r) => r.s.name ?? r.s.reg_no, F: (r) => r.F, score: (r) => r.score, ...Object.fromEntries(KEY_TRAITS.slice(0, 8).map((k) => [k, (r: MP) => r.calf[k] ?? null])) });
   if (!dams.length) return <div className="card text-stone-500">Load the cow herd&apos;s AAA export (females with EPDs) to plan matings.</div>;
   return (
     <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
@@ -166,8 +198,8 @@ function Mating({ animals, refDams }: { animals: AnimalRow[]; refDams: Record<st
       </div>
       <div className="card overflow-x-auto">
         <h2 className="h2 mb-2">Best sires for {dam?.name ?? "this cow"}</h2>
-        <table className="grid-t"><thead><tr><th>Sire</th><th className="text-right">Inbreeding</th>{KEY_TRAITS.slice(0, 8).map((k) => <th key={k} className="text-right">{k}</th>)}<th className="text-right">Fit</th></tr></thead>
-          <tbody>{ranked.slice(0, 25).map(({ s, calf, F, score }) => <tr key={s.id} className={F >= 0.0625 ? "bg-red-50" : ""}><td><Link className="underline" href={`/animals/${s.id}`}>{s.name ?? s.reg_no}</Link></td>
+        <table className="grid-t"><thead><tr><SortTh k="name" sort={mp.sort} onSort={mp.toggle}>Sire</SortTh><SortTh k="F" sort={mp.sort} onSort={mp.toggle} right>Inbreeding</SortTh>{KEY_TRAITS.slice(0, 8).map((k) => <SortTh key={k} k={k} sort={mp.sort} onSort={mp.toggle} right>{k}</SortTh>)}<SortTh k="score" sort={mp.sort} onSort={mp.toggle} right>Fit</SortTh></tr></thead>
+          <tbody>{mp.sorted.map(({ s, calf, F, score }) => <tr key={s.id} className={F >= 0.0625 ? "bg-red-50" : ""}><td><Link className="underline" href={`/animals/${s.id}`}>{s.name ?? s.reg_no}</Link></td>
             <td className={`text-right ${F >= 0.0625 ? "font-bold text-red-700" : ""}`}>{(F * 100).toFixed(1)}%</td>
             {KEY_TRAITS.slice(0, 8).map((k) => <td key={k} className="text-right font-mono text-xs">{fmt(k, calf[k] ?? null)}</td>)}<td className="text-right">{score.toFixed(1)}</td></tr>)}</tbody></table>
         <p className="mt-2 text-xs text-stone-500">Calf EPDs are the average of sire and dam. Rows in red are 6.25% inbred or more (a half-sib mating is 12.5%). The inbreeding figure only sees ancestors that are loaded.</p>

@@ -6,6 +6,7 @@ import { HBars } from "@/components/viz/More";
 import { LineChart } from "@/components/viz/LineChart";
 import { SERIES } from "@/components/viz/core";
 import { money } from "@/lib/format";
+import { useSortable, SortTh } from "@/components/Sortable";
 
 export type Card = { kind: string; href: string; title: string; subtitle?: string };
 export type Block =
@@ -15,17 +16,20 @@ export type Block =
 const fmtVal = (v: string | number | null, f?: string) =>
   v == null || v === "" ? "—" : f === "money" ? money(Number(v)) : f === "number" && typeof v === "number" ? v.toLocaleString() : String(v);
 
+const asSortable = (v: unknown) => { if (typeof v === "string" && /^-?[\d,.$]+$/.test(v.trim()) && v.trim() !== "") { const n = Number(v.replace(/[$,]/g, "")); return Number.isFinite(n) ? n : v; } return v; };
+
 export function AskTable({ b }: { b: Extract<Block, { type: "table" }> }) {
   const router = useRouter();
+  const ts = useSortable(b.rows, Object.fromEntries(b.columns.map((c) => [c.key, (r: Record<string, string | number | null>) => asSortable(r[c.key])])));
   const href = (r: Record<string, string | number | null>) => r.person_id ? `/people/${r.person_id}` : r.animal_id ? `/animals/${r.animal_id}` : r.id && String(r.id).length > 30 ? `/animals/${r.id}` : null;
   return (
     <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
       <div className="border-b border-stone-100 px-4 py-3 text-[15px] font-semibold">{b.title}</div>
       <div className="max-h-[60vh] overflow-auto">
         <table className="grid-t">
-          <thead className="sticky top-0 bg-white"><tr>{b.columns.map((c) => <th key={c.key} className={c.align === "right" || c.format === "money" || c.format === "number" ? "text-right" : ""}>{c.label}</th>)}</tr></thead>
+          <thead className="sticky top-0 bg-white"><tr>{b.columns.map((c) => <SortTh key={c.key} k={c.key} sort={ts.sort} onSort={ts.toggle} right={c.align === "right" || c.format === "money" || c.format === "number"}>{c.label}</SortTh>)}</tr></thead>
           <tbody>
-            {b.rows.map((r, i) => { const h = href(r); return (
+            {ts.sorted.map((r, i) => { const h = href(r); return (
               <tr key={i} onClick={h ? () => router.push(h) : undefined} className={h ? "cursor-pointer" : ""}>
                 {b.columns.map((c, j) => (
                   <td key={c.key} className={`${c.align === "right" || c.format === "money" || c.format === "number" ? "text-right tabular-nums" : ""} ${j === 0 && h ? "font-medium text-brand-700" : ""}`}>{fmtVal(r[c.key], c.format)}</td>

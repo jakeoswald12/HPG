@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase/client";
 import { money } from "@/lib/format";
 import PersonForm, { draftFrom, savePerson, type PersonDraft } from "@/components/PersonForm";
 import type { PersonHit } from "@/components/PersonPicker";
+import { useSortable, SortTh } from "@/components/Sortable";
 
 type Purchase = { share_pct: number; sales: { id: string; price: number; channel: string; description: string | null; sold_on: string | null; rights: string; interest_label: string | null; lots: { lot_number: string; lot_code: string | null; breed: string | null; consignor: string; animals: { id: string; name: string | null; tattoo: string | null } | null } | null; sale_events: { year: number; kind: string } | null } };
 
@@ -43,6 +44,10 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
   }
   useEffect(() => { load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const ps = useSortable(purchases, {
+    year: (x) => x.sales.sale_events?.year, lot: (x) => x.sales.lots?.lot_code ?? x.sales.lots?.lot_number ?? x.sales.description,
+    breed: (x) => x.sales.lots?.breed, how: (x) => x.sales.channel, price: (x) => Number(x.sales.price) * Number(x.share_pct) / 100,
+  });
   if (!p) return <div className="p-6">Loading…</div>;
   const total = purchases.reduce((a, x) => a + Number(x.sales.price) * Number(x.share_pct) / 100, 0);
   const years = [...new Set(purchases.map((x) => x.sales.sale_events?.year))];
@@ -85,8 +90,8 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
           <div className="flex items-baseline justify-between"><h2 className="h2">Purchases</h2><div className="text-sm">{purchases.length} head · {money(total)}</div></div>
           {purchases.length === 0 ? <p className="text-stone-500">No purchases on record.</p> : (
             <table className="grid-t mt-2">
-              <thead><tr><th>Year</th><th>Lot</th><th>Breed</th><th>How</th><th className="text-right">Price</th></tr></thead>
-              <tbody>{purchases.map((x) => (
+              <thead><tr><SortTh k="year" sort={ps.sort} onSort={ps.toggle}>Year</SortTh><SortTh k="lot" sort={ps.sort} onSort={ps.toggle}>Lot</SortTh><SortTh k="breed" sort={ps.sort} onSort={ps.toggle}>Breed</SortTh><SortTh k="how" sort={ps.sort} onSort={ps.toggle}>How</SortTh><SortTh k="price" sort={ps.sort} onSort={ps.toggle} right>Price</SortTh></tr></thead>
+              <tbody>{ps.sorted.map((x) => (
                 <tr key={x.sales.id}><td>{x.sales.sale_events?.year}</td><td><span className="font-mono">{x.sales.lots?.lot_code ?? x.sales.lots?.lot_number ?? x.sales.description}</span>{x.sales.lots?.animals && <div className="text-xs"><a className="underline" href={`/animals/${x.sales.lots.animals.id}`}>{x.sales.lots.animals.name}</a></div>}</td><td>{x.sales.lots?.breed}</td>
                   <td>{x.sales.channel === "private_treaty" ? "Private treaty" : "Auction"}{x.sales.interest_label ? ` · ${x.sales.interest_label}` : ""}{Number(x.share_pct) < 100 ? ` · split ${x.share_pct}% with co-buyer` : ""}</td>
                   <td className="text-right">{money(Number(x.sales.price) * Number(x.share_pct) / 100)}</td></tr>

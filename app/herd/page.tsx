@@ -5,6 +5,7 @@ import { cachedHerd, onHerd, refreshHerd, type HerdRow } from "@/lib/animals";
 import { KEY_TRAITS, epd, fmt } from "@/lib/traits";
 import { shortDate } from "@/lib/format";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { SortTh, compareValues, type SortState } from "@/components/Sortable";
 
 const PAGE = 50;
 
@@ -22,7 +23,9 @@ export default function Herd() {
   const [origin, setOrigin] = useState<"all" | "ours" | "outside">("ours");
   const [sex, setSex] = useState<"all" | "bull" | "female">("all");
   const [when, setWhen] = useState<"all" | "current">("all");
-  const [sort, setSort] = useState("birth_date");
+  const [sort, setSortState] = useState<NonNullable<SortState>>({ key: "birth_date", dir: "desc" });
+  const textKeys = ["name", "reg_no", "tattoo", "sire"];
+  const toggle = (key: string) => setSortState((s) => s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: textKeys.includes(key) ? "asc" : "desc" });
   const [page, setPage] = useState(0);
   useEffect(() => { const c = cachedHerd(); if (c) setRows(c); const off = onHerd(setRows); refreshHerd().then(setRows); return off; }, []);
   useEffect(() => { setPage(0); }, [q, origin, sex, when, sort]);
@@ -35,7 +38,11 @@ export default function Herd() {
       (sex === "all" || a.sex === sex) &&
       (when === "all" || a.current) &&
       (!t || [a.name, a.reg_no, a.tattoo, a.sire_name, a.sire_label].some((x) => (x ?? "").toLowerCase().includes(t))))
-      .sort((a, b) => sort === "birth_date" ? (b.birth_date ?? "").localeCompare(a.birth_date ?? "") : (epd(b.eval, sort) ?? -1e9) - (epd(a.eval, sort) ?? -1e9));
+      .sort((a, b) => {
+        const get = (r: HerdRow): unknown => sort.key === "birth_date" ? r.birth_date : sort.key === "name" ? r.name : sort.key === "reg_no" ? r.reg_no : sort.key === "tattoo" ? r.tattoo
+          : sort.key === "sire" ? (r.sire_label ?? r.sire_name) : epd(r.eval, sort.key);
+        return compareValues(get(a), get(b), sort.dir);
+      });
   }, [rows, q, origin, sex, when, sort]);
   const pages = Math.max(1, Math.ceil(shown.length / PAGE));
   const slice = shown.slice(page * PAGE, page * PAGE + PAGE);
@@ -59,7 +66,7 @@ export default function Herd() {
           <Chips value={origin} onChange={setOrigin} options={[["all", "All"], ["ours", "Our animals"], ["outside", "Outside sires & dams"]] as const} />
           <Chips value={sex} onChange={setSex} options={[["all", "All"], ["bull", "Bulls"], ["female", "Females"]] as const} />
           <Chips value={when} onChange={setWhen} options={[["all", "All time"], ["current", "Current herd"]] as const} />
-          <select className="input w-auto min-w-48" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort">
+          <select className="input w-auto min-w-48" value={["name", "reg_no", "tattoo", "sire"].includes(sort.key) ? "birth_date" : sort.key} onChange={(e) => setSortState({ key: e.target.value, dir: "desc" })} aria-label="Sort">
             <option value="birth_date">Youngest first</option>{KEY_TRAITS.map((k) => <option key={k} value={k}>Highest {k}</option>)}
           </select>
           <div className="text-sm text-stone-500">
@@ -69,7 +76,7 @@ export default function Herd() {
         </div>
         <div className="table-wrap">
           <table className="grid-t">
-            <thead><tr><th>Name</th><th>Reg #</th><th>Tattoo</th><th>Born</th><th>Sire</th>{KEY_TRAITS.map((k) => <th key={k} className="text-right">{k}</th>)}</tr></thead>
+            <thead><tr><SortTh k="name" sort={sort} onSort={toggle}>Name</SortTh><SortTh k="reg_no" sort={sort} onSort={toggle}>Reg #</SortTh><SortTh k="tattoo" sort={sort} onSort={toggle}>Tattoo</SortTh><SortTh k="birth_date" sort={sort} onSort={toggle}>Born</SortTh><SortTh k="sire" sort={sort} onSort={toggle}>Sire</SortTh>{KEY_TRAITS.map((k) => <SortTh key={k} k={k} sort={sort} onSort={toggle} right>{k}</SortTh>)}</tr></thead>
             <tbody>{slice.map((a) => (
               <tr key={a.id}>
                 <td className="whitespace-nowrap"><Link className="font-medium underline" href={`/animals/${a.id}`}>{a.name ?? "(no name)"}</Link></td><td className="font-mono text-xs text-stone-500">{a.reg_no}</td><td>{a.tattoo}</td><td className="whitespace-nowrap text-stone-600">{shortDate(a.birth_date)}</td>
