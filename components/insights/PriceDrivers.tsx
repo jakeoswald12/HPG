@@ -399,9 +399,9 @@ function Calculator() {
   const S: [keyof typeof c.mean, string, number][] = [["AdjWW", "Adjusted weaning weight (lb)", 5], ["YW", "Yearling weight EPD", 1], ["CED", "Calving ease EPD", 1], ["Marb", "Marbling EPD", 0.05], ["Doc", "Docility EPD", 1]];
   return (
     <Section kicker="Play with it" title="What would this bull bring?">
-      <Figure title="Estimated 2026 price for an Angus bull" note={<>A rough guide built from the five sales. It explains about half the price spread, so real bids can land 25% either side.<Fn n={12} /></>}>
+      <Figure title="Estimated February 2027 sale price for an Angus bull" note={<>A rough guide built from the five sales, assuming the 2027 market holds at 2026 levels. It explains about half the price spread, so real bids can land 25% either side.<Fn n={12} /></>}>
         <div className="rounded-2xl bg-stone-900 p-4 text-center text-white">
-          <div className="text-xs font-semibold uppercase tracking-wider text-stone-400">Estimated price</div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-stone-400">Estimated 2027 price</div>
           <div className="text-[40px] font-extrabold tabular-nums leading-tight">{usd(Math.round(est / 250) * 250)}</div>
           <div className="text-xs text-stone-400">average bull: {usd(Math.round(c.base / 250) * 250)}</div>
         </div>
@@ -436,7 +436,7 @@ function Footnotes() {
     <>Trait × year interaction F-tests: none of the 31 traits changed significantly across years after correcting for multiple tests. Squares show Spearman correlations between the trait and price within each year (after removing the year&apos;s average price).</>,
     <>Sire premium = average of sons&apos; log-price residual from their sale-year mean (⅔-interest bulls excluded), shown as %. &ldquo;Clear difference&rdquo; = more than 1.96 standard errors from zero. Sire F-test p &lt; 0.001; sire explains 11% of variance beyond sale year. Part of a sire&apos;s premium comes through his sons&apos; own EPDs and lot placement.</>,
     <>⅔-interest prices are for the share sold. {PD.partial.n} bulls, {k$(PD.partial.rev)} total, median {(PD.partial.rel).toFixed(1)}× that year&apos;s median bull.</>,
-    <>Calculator: OLS on log(price) with sale-year effects plus adjusted WW, YW, CED, Marb, Doc and season (R² = {PD.calc.r2}), Angus bulls with EPDs, ⅔-interest bulls excluded; scaled so the model&apos;s 2026 median equals the actual 2026 Angus median. Sliders are limited to the range seen in the sale (2nd–98th percentile). Each lever is &ldquo;holding the others fixed,&rdquo; so the numbers are smaller than the one-at-a-time lifts above.</>,
+    <>Calculator: OLS on log(price) with sale-year effects plus adjusted WW, YW, CED, Marb, Doc and season (R² = {PD.calc.r2}), Angus bulls with EPDs, ⅔-interest bulls excluded; scaled so the model&apos;s median equals the actual 2026 Angus median, and used as the February 2027 estimate on the assumption that bull prices hold at 2026 levels (no market trend is projected; if cattle prices move, scale the estimate the same way). Sliders are limited to the range seen in the sale (2nd–98th percentile). Each lever is &ldquo;holding the others fixed,&rdquo; so the numbers are smaller than the one-at-a-time lifts above.</>,
   ];
   return (
     <section className="space-y-2 border-t border-stone-200 pt-6">
