@@ -46,7 +46,7 @@ export function LineChart({ series, height = 300, xFmt = (v) => String(v), yFmt 
     // keep the last year, then walk left keeping only labels with room between them
     const picked: number[] = [];
     for (const v of xs.filter((_, i) => (xs.length - 1 - i) % every === 0).reverse()) {
-      if (!picked.length || x(picked[picked.length - 1]) - x(v) >= maxLbl) picked.push(v);
+      if (!picked.length || x(picked[picked.length - 1]) - x(v) >= maxLbl * (picked.length === 1 ? 1.5 : 1)) picked.push(v); // the last label is right-aligned
     }
     return picked.reverse();
   })() : undefined;
