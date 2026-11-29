@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useMe } from "@/lib/hooks";
 import { refreshHerd } from "@/lib/animals";
 import {
-  BarChart3, BookOpen, Dna, Menu, FileText, Gavel, HandCoins, Handshake, History, LayoutGrid, MessageCircle,
+  BarChart3, BookOpen, Dna, Menu, FileText, Gavel, HandCoins, Handshake, History, LayoutGrid, Lightbulb, MessageCircle,
   PenLine, Settings, Users, Wheat, X, type LucideIcon,
 } from "lucide-react";
 
@@ -24,6 +24,7 @@ const PRIMARY: Item[] = [
 const MORE: Item[] = [
   { href: "/analytics", label: "Analytics", icon: BarChart3, hint: "Herd trends and charts" },
   { href: "/genetics", label: "Genetics", icon: Dna, hint: "Report card, sire lines, matings" },
+  { href: "/insights", label: "Insights", icon: Lightbulb, hint: "Research reports on sales and the herd" },
   { href: "/reports", label: "Reports", icon: FileText, hint: "Balances due, buyer lists" },
   { href: "/credits", label: "Credits", icon: HandCoins, hint: "Credits owed to customers" },
   { href: "/admin", label: "Admin", icon: Settings, hint: "Access and sale settings" },
@@ -33,8 +34,8 @@ const TABS: Item[] = [
   { href: "/people", label: "People", icon: Users },
   { href: "/herd", label: "Herd", icon: Wheat },
 ];
-// Phone "More" panel, three across: Analytics, Genetics, Sale books / Reports, Sales history, Credits / Descriptions, Admin, Sale day.
-const SHEET_ORDER = ["/analytics", "/genetics", "/catalogs", "/reports", "/history", "/credits", "/descriptions", "/admin", "/sale"];
+// Phone "More" panel, three across: Insights, Analytics, Genetics / Sale books, Reports, Sales history / Credits, Descriptions, Sale day / Admin.
+const SHEET_ORDER = ["/insights", "/analytics", "/genetics", "/catalogs", "/reports", "/history", "/credits", "/descriptions", "/sale", "/admin"];
 const ALL = [...PRIMARY, ...MORE, { href: "/private-treaty", label: "Private treaty", icon: Handshake }];
 
 const isOn = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
