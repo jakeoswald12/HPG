@@ -2,11 +2,11 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 
-type Part = { done: number; total: number; found?: number; lots?: number };
+type Part = { done: number; total: number; found?: number; lots?: number; label?: string; note?: string };
 type Prog = { at: string; reports: Part; salebooks: Part; websites: Part; deep: Part; recent: { name: string; state: string | null; lookup_status: string; updated_at: string }[] };
 
 const TASKS: { key: keyof Omit<Prog, "at" | "recent">; title: string; sub: (p: Part) => string }[] = [
-  { key: "reports", title: "2026 sale reports", sub: (p) => `${(p.lots ?? 0).toLocaleString()} top lots with buyers` },
+  { key: "reports", title: "Sale reports", sub: (p) => `${(p.lots ?? 0).toLocaleString()} top lots with buyers${p.note ? ` · ${p.note}` : ""}` },
   { key: "salebooks", title: "Sale-book contacts", sub: (p) => `${(p.found ?? 0).toLocaleString()} with owner name, email and phone` },
   { key: "websites", title: "Ranch website lookups", sub: (p) => `${(p.found ?? 0).toLocaleString()} found · ${p.done ? Math.round(((p.found ?? 0) / p.done) * 100) : 0}% hit rate` },
   { key: "deep", title: "Ranches without a website", sub: (p) => `${(p.found ?? 0).toLocaleString()} found · ${p.done ? Math.round(((p.found ?? 0) / p.done) * 100) : 0}% hit rate · total grows as website lookups hand over` },
@@ -23,6 +23,12 @@ export default function Progress() {
     if (error) { setErr(error.message); return; }
     setErr(""); setP((cur) => { setPrev(cur); return data as Prog; }); setTick(30);
   }
+  // While this page is open it also re-merges the ranch list every 10 minutes, so newly pulled buyers join the lookup queue.
+  useEffect(() => {
+    const merge = () => supabase().rpc("refresh_breed_prospects_staff").then(() => load());
+    const m = setInterval(merge, 600000);
+    return () => clearInterval(m);
+  }, []);
   useEffect(() => {
     load();
     const a = setInterval(load, 30000);
@@ -48,7 +54,7 @@ export default function Progress() {
         return (
           <div key={t.key} className="card space-y-2">
             <div className="flex items-baseline justify-between gap-3">
-              <div className="font-semibold"><span className="mr-2 text-stone-400">{i + 1}</span>{t.title}</div>
+              <div className="font-semibold"><span className="mr-2 text-stone-400">{i + 1}</span>{x.label ?? t.title}</div>
               <div className="whitespace-nowrap text-right"><span className="text-2xl font-bold tabular-nums">{pct.toFixed(0)}%</span></div>
             </div>
             <div className="h-3 overflow-hidden rounded-full bg-stone-100"><div className="h-full rounded-full bg-brand-600 transition-all duration-700" style={{ width: `${pct}%` }} /></div>
