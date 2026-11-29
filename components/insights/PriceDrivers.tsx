@@ -40,7 +40,7 @@ export default function PriceDrivers() {
       <header className="space-y-4">
         <Link href="/insights" className="no-print inline-flex items-center gap-1.5 text-sm font-medium text-stone-500 hover:text-stone-800"><ArrowLeft className="h-4 w-4" />All insights</Link>
         <div>
-          <div className="text-xs font-bold uppercase tracking-[0.14em] text-brand-700">White paper No. 1 · November 29, 2026</div>
+          <div className="text-xs font-bold uppercase tracking-[0.14em] text-brand-700">November 29, 2026</div>
           <h1 className="mt-1 text-[34px] font-extrabold leading-[1.05] tracking-tight text-stone-900 md:text-[44px]">What Buyers Pay For</h1>
           <p className="mt-2 text-lg text-stone-600">Every bull sold at auction from 2022 to 2026 — {PD.n.total} of them — checked against what he brought. Here is what raises the price, what lowers it, and what buyers ignore.<Fn n={1} /></p>
         </div>
