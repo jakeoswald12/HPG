@@ -21,11 +21,16 @@ export default function History() {
   const [page, setPage] = useState(0);
   useEffect(() => { setPage(0); }, [q, sort, year]);
   useEffect(() => {
-    supabase().from("sale_events").select("year").eq("kind", "auction").order("year", { ascending: false }).then(({ data }: { data: { year: number }[] | null }) => {
-      const ys = (data ?? []).map((d) => d.year); setYears(ys);
+    (async () => {
+      const sb = supabase();
+      const { data } = await sb.from("sale_events").select("year").eq("kind", "auction").order("year", { ascending: false });
+      const ys = (data ?? []).map((d: { year: number }) => d.year); setYears(ys);
       const qy = Number(new URLSearchParams(window.location.search).get("year"));
-      setYear(ys.includes(qy) ? qy : ys[0] ?? null);
-    });
+      if (ys.includes(qy)) { setYear(qy); return; }
+      // Open on the most recent sale that actually has results (not next year's, still empty).
+      const { data: last } = await sb.from("v_purchases").select("year").order("year", { ascending: false }).limit(1);
+      setYear(last?.[0]?.year ?? ys[0] ?? null);
+    })();
   }, []);
   useEffect(() => {
     if (!year) return;
