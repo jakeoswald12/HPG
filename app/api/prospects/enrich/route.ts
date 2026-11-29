@@ -42,6 +42,47 @@ const readPage = tool({
   },
 });
 
+const DATA_BROKERS = ["-whitepages.com", "-spokeo.com", "-beenverified.com", "-truepeoplesearch.com", "-fastpeoplesearch.com", "-radaris.com", "-mylife.com", "-peoplefinders.com", "-intelius.com", "-thatsthem.com", "-411.com", "-anywho.com", "-peoplelooker.com", "-instantcheckmate.com", "-truthfinder.com", "-ussearch.com", "-clustrmaps.com", "-nuwber.com", "-zabasearch.com", "-familytreenow.com"];
+const BROKER_RE = /whitepages|spokeo|beenverified|truepeoplesearch|fastpeoplesearch|radaris|mylife|peoplefinders|intelius|thatsthem|411\.com|anywho|peoplelooker|instantcheckmate|truthfinder|ussearch|clustrmaps|nuwber|zabasearch|familytreenow/i;
+
+const deepSchema = schema.extend({
+  source_type: z.string().nullable().describe("Where the details came from, e.g. 'state Angus association directory', 'sale catalog', 'ranch Facebook page', 'ag newspaper ad', 'Secretary of State filing'"),
+  confidence: z.enum(["high", "medium", "low"]).describe("high = published by or for the ranch and clearly matches town/state; medium = one credible source; low = uncertain match"),
+});
+
+const readAnyPage = tool({
+  description: "Open a public web page and return its text, mailto/tel links and contact-page links.",
+  inputSchema: z.object({ url: z.string() }),
+  execute: async ({ url }) => {
+    try {
+      const u = new URL(url);
+      if (!/^https?:$/.test(u.protocol) || BROKER_RE.test(u.hostname)) return { error: "That site can't be used." };
+      const r = await fetch(u, { headers: { "user-agent": "Mozilla/5.0 (compatible; HPG contact lookup)" }, signal: AbortSignal.timeout(12000), redirect: "follow" });
+      if (!r.ok) return { error: `HTTP ${r.status}` };
+      return { url: r.url, ...pageText(await r.text()) };
+    } catch (e) { return { error: e instanceof Error ? e.message : String(e) }; }
+  },
+});
+
+async function deepLookup(p: P & { lookup_note?: string | null }) {
+  const { output } = await generateText({
+    model: MODEL,
+    tools: { search: gateway.tools.perplexitySearch({ maxResults: 8, maxTokensPerPage: 768, country: "US", searchDomainFilter: DATA_BROKERS }), read_page: readAnyPage },
+    stopWhen: isStepCount(9),
+    output: Output.object({ schema: deepSchema }),
+    system:
+      "You find the business contact details of a US cattle ranch that has no website of its own. Use whatever public business sources are most reliable: " +
+      "state or national breed association member directories, sale catalogs and sale-day ads, ag newspaper and magazine ads, the ranch's business Facebook page, " +
+      "extension or show listings, and state business filings (registered or mailing address). Prefer sources published by or for the ranch. " +
+      "Never use people-search or data-broker sites. Confirm the town and state match; a same-named ranch elsewhere is a different business. " +
+      "Never guess an email or phone; copy exactly as published. Prefer a ranch or P.O. box mailing address; leave fields null if not clearly published.",
+    prompt: `Ranch: ${p.name}\nLocation: ${[p.city, p.state].filter(Boolean).join(", ")}\n` +
+      (p.lookup_note ? `Earlier website search found: ${p.lookup_note}\n` : "") +
+      "Find the owner/contact name, email, phone and mailing address. Search several angles (ranch name + town, owner name + 'Angus', state Angus association directory, sale catalogs/ads), and open the most promising pages.",
+  });
+  return output;
+}
+
 type P = { id: number; name: string; city: string | null; state: string | null; website: string | null };
 
 async function lookup(p: P) {
@@ -65,17 +106,32 @@ export async function POST(req: Request) {
   const sb = await serverSupabase();
   const { data: auth } = await sb.auth.getUser();
   if (!auth.user) return Response.json({ error: "Sign in first" }, { status: 401 });
-  const { batch = 6, ids } = (await req.json().catch(() => ({}))) as { batch?: number; ids?: number[] };
+  const { batch = 6, ids, mode = "website" } = (await req.json().catch(() => ({}))) as { batch?: number; ids?: number[]; mode?: "website" | "deep" };
+  const deep = mode === "deep";
 
-  let q = sb.from("breed_prospects").select("id,name,city,state,website");
-  q = ids?.length ? q.in("id", ids) : q.eq("lookup_status", "pending").order("priority", { ascending: false }).limit(Math.min(batch, 12));
+  let q = sb.from("breed_prospects").select("id,name,city,state,website,lookup_note");
+  q = ids?.length ? q.in("id", ids)
+    : deep ? q.in("lookup_status", ["no_website", "website_no_contact"]).order("priority", { ascending: false }).limit(Math.min(batch, 12))
+    : q.eq("lookup_status", "pending").order("priority", { ascending: false }).limit(Math.min(batch, 12));
   const { data: rows, error } = await q;
   if (error) return Response.json({ error: error.message }, { status: 500 });
-  const list = (rows ?? []) as P[];
-  if (list.length) await sb.from("breed_prospects").update({ lookup_status: "working" }).in("id", list.map((r) => r.id));
+  const list = (rows ?? []) as (P & { lookup_note: string | null })[];
+  if (list.length) await sb.from("breed_prospects").update({ lookup_status: deep ? "deep_working" : "working" }).in("id", list.map((r) => r.id));
 
   const results = await Promise.all(list.map(async (p) => {
+    const before = deep ? (p.lookup_note ?? "") : "";
     try {
+      if (deep) {
+        const r = await deepLookup(p);
+        const ok = r.found && !!(r.email || r.phone || r.mailing_address);
+        const st = ok ? "found_other" : "not_found";
+        await sb.from("breed_prospects").update({
+          contact_name: r.contact_name, email: r.email, phone: r.phone, mailing_address: r.mailing_address, source_url: r.source_url,
+          lookup_note: [r.source_type && `Source: ${r.source_type} (${r.confidence} confidence)`, r.note, before && `Website search: ${before}`].filter(Boolean).join(" | ").slice(0, 1500),
+          lookup_status: st, updated_at: new Date().toISOString(),
+        }).eq("id", p.id);
+        return { id: p.id, status: st };
+      }
       const r = await lookup(p);
       const ok = r.found && !!(r.email || r.phone || r.mailing_address);
       await sb.from("breed_prospects").update({
@@ -85,7 +141,7 @@ export async function POST(req: Request) {
       return { id: p.id, status: ok ? "found" : r.found ? "website_no_contact" : "no_website" };
     } catch (e) {
       const m = e instanceof Error ? e.message : String(e);
-      await sb.from("breed_prospects").update({ lookup_status: "pending", lookup_note: "error: " + m.slice(0, 200) }).eq("id", p.id);
+      await sb.from("breed_prospects").update({ lookup_status: deep ? "no_website" : "pending", lookup_note: deep ? before : "error: " + m.slice(0, 200) }).eq("id", p.id);
       return { id: p.id, status: "error", error: m.slice(0, 300) };
     }
   }));
