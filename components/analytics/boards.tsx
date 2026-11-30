@@ -35,8 +35,7 @@ export const BOARDS: Record<string, Board> = {
   showcase: { title: "Buyer showcase", blurb: "The herd's story for buyers, printable", C: ShowcaseBoard, ownFilters: true },
 };
 export const SECTIONS: { label: string; boards: string[] }[] = [
-  { label: "Herd summary", boards: ["card", "sirelines", "price", "mating"] },
-  { label: "Sire Finder", boards: ["sirefinder"] },
+  { label: "Herd summary", boards: ["card", "sirelines", "price", "mating", "sirefinder"] },
   { label: "Herd over time", boards: ["trend", "spread", "standing", "pheno"] },
   { label: "Explore", boards: ["explorer", "corr", "dist", "benders"] },
   { label: "Cows & sires", boards: ["cows", "dams", "sireuse", "sireprog", "genomics"] },
