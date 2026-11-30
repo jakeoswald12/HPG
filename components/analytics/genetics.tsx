@@ -128,7 +128,7 @@ function Mating({ animals, refDams }: { animals: AnimalRow[]; refDams: Record<st
   return (
     <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
       <div className="card space-y-3">
-        <div><label className="label">Cow</label><select className="input" value={damId} onChange={(e) => setDamId(e.target.value)}>{dams.map((d) => <option key={d.id} value={d.id}>{d.name ?? d.reg_no} {d.tattoo ? `(${d.tattoo})` : ""}</option>)}</select></div>
+        <CowSearch dams={dams} value={dam} onPick={setDamId} />
         <div className="label">What matters for this mating</div>
         {Object.keys(goals).map((k) => (
           <div key={k} className="flex items-center gap-2 text-sm"><span className="w-12 font-semibold">{k}</span>
@@ -137,12 +137,49 @@ function Mating({ animals, refDams }: { animals: AnimalRow[]; refDams: Record<st
       </div>
       <div className="card overflow-x-auto">
         <h2 className="h2 mb-2">Best sires for {dam?.name ?? "this cow"}</h2>
-        <table className="grid-t"><thead><tr><SortTh k="name" sort={mp.sort} onSort={mp.toggle}>Sire</SortTh><SortTh k="F" sort={mp.sort} onSort={mp.toggle} right>Inbreeding</SortTh>{KEY_TRAITS.slice(0, 8).map((k) => <SortTh key={k} k={k} sort={mp.sort} onSort={mp.toggle} right>{k}</SortTh>)}<SortTh k="score" sort={mp.sort} onSort={mp.toggle} right>Fit</SortTh></tr></thead>
-          <tbody>{mp.sorted.map(({ s, calf, F, score }) => <tr key={s.id} className={F >= 0.0625 ? "bg-red-50" : ""}><td><Link className="underline" href={`/animals/${s.id}`}>{s.name ?? s.reg_no}</Link></td>
+        <table className="grid-t"><thead><tr><SortTh k="name" sort={mp.sort} onSort={mp.toggle}>Sire</SortTh><SortTh k="score" sort={mp.sort} onSort={mp.toggle} right>Fit</SortTh><SortTh k="F" sort={mp.sort} onSort={mp.toggle} right>Inbreeding</SortTh>{KEY_TRAITS.slice(0, 8).map((k) => <SortTh key={k} k={k} sort={mp.sort} onSort={mp.toggle} right>{k}</SortTh>)}</tr></thead>
+          <tbody>{mp.sorted.map(({ s, calf, F, score }) => <tr key={s.id} className={F >= 0.0625 ? "bg-red-50" : ""}><td><Link className="underline" href={`/animals/${s.id}`}>{s.name ?? s.reg_no}</Link></td><td className="text-right font-semibold tabular-nums">{score.toFixed(1)}</td>
             <td className={`text-right ${F >= 0.0625 ? "font-bold text-red-700" : ""}`}>{(F * 100).toFixed(1)}%</td>
-            {KEY_TRAITS.slice(0, 8).map((k) => <td key={k} className="text-right font-mono text-xs">{fmt(k, calf[k] ?? null)}</td>)}<td className="text-right">{score.toFixed(1)}</td></tr>)}</tbody></table>
+            {KEY_TRAITS.slice(0, 8).map((k) => <td key={k} className="text-right font-mono text-xs">{fmt(k, calf[k] ?? null)}</td>)}</tr>)}</tbody></table>
         <p className="mt-2 text-xs text-stone-500">Calf EPDs are the average of sire and dam. Rows in red are 6.25% inbred or more (a half-sib mating is 12.5%). The inbreeding figure only sees ancestors that are loaded.</p>
       </div>
+    </div>
+  );
+}
+
+/** Type-ahead cow finder: matches name, tattoo or registration number. The herd is too big for a dropdown. */
+function CowSearch({ dams, value, onPick }: { dams: AnimalRow[]; value: AnimalRow | undefined; onPick: (id: string) => void }) {
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const [hi, setHi] = useState(0);
+  const label = (d: AnimalRow) => `${d.name ?? d.reg_no ?? "Unnamed"}${d.tattoo ? ` (${d.tattoo})` : ""}`;
+  const hits = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    if (!t) return [];
+    const words = t.split(/\s+/);
+    return dams.filter((d) => { const hay = `${d.name ?? ""} ${d.tattoo ?? ""} ${d.reg_no ?? ""}`.toLowerCase(); return words.every((w) => hay.includes(w)); })
+      .sort((a, b) => Number((b.tattoo ?? "").toLowerCase() === t) - Number((a.tattoo ?? "").toLowerCase() === t)).slice(0, 12);
+  }, [q, dams]);
+  const pick = (d: AnimalRow) => { onPick(d.id); setQ(""); setOpen(false); setHi(0); };
+  return (
+    <div className="relative">
+      <label className="label" htmlFor="cow-search">Cow</label>
+      {value && <div className="mb-2 rounded-lg bg-stone-100 px-3 py-2 text-sm"><b>{label(value)}</b>{value.birth_date && <span className="text-stone-500"> · born {value.birth_date.slice(0, 4)}</span>}</div>}
+      <input id="cow-search" className="input" placeholder={`Search ${dams.length.toLocaleString()} cows by name, tattoo or reg #`} value={q} autoComplete="off"
+        onChange={(e) => { setQ(e.target.value); setOpen(true); setHi(0); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") { e.preventDefault(); setHi((h) => Math.min(h + 1, hits.length - 1)); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); setHi((h) => Math.max(h - 1, 0)); }
+          else if (e.key === "Enter" && hits[hi]) { e.preventDefault(); pick(hits[hi]); }
+          else if (e.key === "Escape") setOpen(false);
+        }} />
+      {open && q.trim() && (
+        <div className="absolute z-20 mt-1 max-h-80 w-full overflow-auto rounded-lg border border-stone-200 bg-white shadow-lg">
+          {hits.length === 0 ? <div className="px-3 py-2 text-sm text-stone-500">No cow matches &ldquo;{q}&rdquo;.</div> : hits.map((d, i) => (
+            <button key={d.id} type="button" onMouseDown={(e) => { e.preventDefault(); pick(d); }} onMouseEnter={() => setHi(i)}
+              className={`block w-full px-3 py-2 text-left text-sm ${i === hi ? "bg-stone-100" : ""}`}>
+              {label(d)}<span className="text-xs text-stone-500">{d.birth_date ? ` · ${d.birth_date.slice(0, 4)}` : ""}{d.reg_no && d.name ? ` · ${d.reg_no}` : ""}</span></button>))}
+        </div>)}
     </div>
   );
 }
