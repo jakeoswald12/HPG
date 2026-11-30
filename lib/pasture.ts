@@ -205,7 +205,7 @@ export async function cutOutParcel(parent: Pasture, cut: Shape, name: string, us
 
 /* ---------- Gates ---------- */
 
-export const GATE_M = 10; // how much of the edge a gate covers on the map (meters)
+export const GATE_M = 5; // how much of the edge a gate covers on the map (meters)
 const SNAP_M = 60;      // a tap farther than this from the parcel's edge doesn't place a gate
 
 /** Every edge of a parcel (outer edges and the edges of any holes) as separate lines. */
