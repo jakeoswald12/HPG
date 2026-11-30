@@ -13,8 +13,8 @@ import type { Feature, Geometry, MultiPolygon, Polygon } from "geojson";
    every change is logged in pasture_moves, which is what the grazed-days numbers come from. */
 
 export type Shape = Polygon | MultiPolygon;
-export type Tenure = "owned" | "rented";
-export type PastureUse = "graze" | "not_grazed" | "rented_out";
+export type Tenure = "owned" | "rented" | "previously_owned" | "previously_rented";
+export type PastureUse = "pasture" | "timber" | "row_crop";
 
 export type Tract = { id: string; name: string; tenure: Tenure; county: string | null; notes: string | null; source: string; shape: Shape | null; acres: number | null; sort_order: number };
 export type Parcel = { id: string; tract_id: string; county: string | null; parcel_no: string | null; deed_holder: string | null; class: string | null; acres: number | null; shape: Shape | null };
@@ -26,10 +26,17 @@ export type PastureStats = {
 export type LandData = { tracts: Tract[]; parcels: Parcel[]; pastures: Pasture[]; stats: Map<string, PastureStats> };
 
 export const USES: { key: PastureUse; label: string; hint: string }[] = [
-  { key: "graze", label: "Grazed", hint: "Cattle graze it" },
-  { key: "not_grazed", label: "Not grazed", hint: "Timber, pond, yard, lots" },
-  { key: "rented_out", label: "Rented out (crops)", hint: "Row crop someone else farms" },
+  { key: "pasture", label: "Pasture", hint: "Cattle graze it" },
+  { key: "timber", label: "Timber", hint: "Not grazed" },
+  { key: "row_crop", label: "Row crop", hint: "Not grazed" },
 ];
+export const TENURES: { key: Tenure; label: string }[] = [
+  { key: "owned", label: "Owned" }, { key: "rented", label: "Rented" },
+  { key: "previously_owned", label: "Previously owned" }, { key: "previously_rented", label: "Previously rented" },
+];
+export const tenureLabel = (t: string) => TENURES.find((x) => x.key === t)?.label ?? t;
+/** Ground Brian has now (owned or rented), as opposed to ground he used to have. */
+export const isCurrent = (t: { tenure: Tenure }) => t.tenure === "owned" || t.tenure === "rented";
 export const usageLabel = (u: string) => USES.find((x) => x.key === u)?.label ?? u;
 
 const KEY = "land";
@@ -78,15 +85,15 @@ function minus(g: Shape, cut: Shape | null): Shape | null {
   return r?.geometry ?? null;
 }
 
-/** Grazeable acres for every grazed pasture on one piece of ground: its drawn area minus any
-    not-grazed or rented-out areas drawn inside it. Saves the ones that changed. */
+/** Grazeable acres for every pasture on one piece of ground: its drawn area minus any
+    timber or row-crop areas drawn inside it. Saves the ones that changed. */
 export async function recomputeAcres(tractId: string, pastures: Pasture[]) {
   const mine = pastures.filter((p) => p.tract_id === tractId);
-  const cut = unionAll(mine.filter((p) => p.use !== "graze" && p.shape).map((p) => p.shape!));
+  const cut = unionAll(mine.filter((p) => p.use !== "pasture" && p.shape).map((p) => p.shape!));
   const sb = supabase();
   for (const p of mine) {
     if (!p.shape) continue;
-    const a = round1(acresOf(p.use === "graze" ? minus(p.shape, cut) : p.shape));
+    const a = round1(acresOf(p.use === "pasture" ? minus(p.shape, cut) : p.shape));
     if (a !== p.acres) await sb.from("pastures").update({ acres: a }).eq("id", p.id);
   }
 }
@@ -126,7 +133,7 @@ export async function addTract(t: { name: string; tenure: Tenure; county?: strin
     if (e2) throw e2;
   }
   // Start with the whole piece as one pasture so animals can go on it right away; Brian splits it up later.
-  await sb.from("pastures").insert({ tract_id: data.id, name: "Whole farm", use: "graze", shape: t.shape ?? null, acres });
+  await sb.from("pastures").insert({ tract_id: data.id, name: "Whole farm", use: "pasture", shape: t.shape ?? null, acres });
   return data.id as string;
 }
 
@@ -148,7 +155,7 @@ export async function addPasture(p: { tract_id: string; name: string; use: Pastu
   if (error) throw error;
   const mine = all.pastures.filter((x) => x.tract_id === p.tract_id);
   const placeholder = mine.length === 1 && mine[0].name === "Whole farm" ? mine[0] : null;
-  if (placeholder && p.use === "graze") {
+  if (placeholder && p.use === "pasture") {
     const s = all.stats.get(placeholder.id);
     if (!s || (s.head === 0 && s.calves === 0 && s.days_total === 0)) await sb.from("pastures").delete().eq("id", placeholder.id);
   }

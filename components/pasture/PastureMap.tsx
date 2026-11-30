@@ -14,7 +14,7 @@ export type Sel = { kind: "tract" | "pasture"; id: string } | null;
 export type Mode = "view" | "pick" | "draw" | "edit";
 export type EditApi = { shape: () => Shape | null };
 
-const COLORS = { owned: "#facc15", rented: "#38bdf8", graze: "#22c55e", not_grazed: "#a8a29e", rented_out: "#f59e0b", picked: "#e879f9" };
+const COLORS = { owned: "#facc15", rented: "#38bdf8", former: "#d6d3d1", pasture: "#22c55e", timber: "#7c2d12", row_crop: "#f59e0b", picked: "#e879f9" };
 
 export default function PastureMap({ land, sel, onSelect, mode, picked, draft, onPick, onDrawn, edit, editApi, focus }: {
   land: LandData; sel: Sel; onSelect: (s: Sel) => void; mode: Mode;
@@ -69,21 +69,23 @@ export default function PastureMap({ land, sel, onSelect, mode, picked, draft, o
       if (!t.shape) continue;
       const hasPastureShapes = land.pastures.some((p) => p.tract_id === t.id && p.shape);
       const on = sel?.kind === "tract" && sel.id === t.id;
-      const lyr = L.geoJSON(t.shape as never, { style: { color: t.tenure === "owned" ? COLORS.owned : COLORS.rented, weight: on ? 5 : 3, dashArray: t.tenure === "rented" ? "8 6" : undefined, fill: !hasPastureShapes, fillOpacity: 0.12 }, interactive: !hasPastureShapes });
+      const former = t.tenure === "previously_owned" || t.tenure === "previously_rented";
+      const lyr = L.geoJSON(t.shape as never, { style: { color: former ? COLORS.former : t.tenure === "owned" ? COLORS.owned : COLORS.rented, weight: on ? 5 : former ? 2 : 3, dashArray: t.tenure === "owned" ? undefined : former ? "3 6" : "8 6", fill: !hasPastureShapes, fillOpacity: 0.12 }, interactive: !hasPastureShapes });
       lyr.on("click", (e) => { if (cb.current.mode !== "view") return; L.DomEvent.stopPropagation(e); cb.current.onSelect({ kind: "tract", id: t.id }); });
       lyr.eachLayer((l) => byId.current.set(`tract:${t.id}`, l as L.Polygon));
       g.addLayer(lyr);
     }
-    // Grazed pastures first, then not-grazed/rented-out areas on top of them.
-    const order = [...land.pastures].sort((a, b) => (a.use === "graze" ? 0 : 1) - (b.use === "graze" ? 0 : 1));
+    // Pastures first, then timber and row-crop areas on top of them.
+    const order = [...land.pastures].sort((a, b) => (a.use === "pasture" ? 0 : 1) - (b.use === "pasture" ? 0 : 1));
     for (const p of order) {
       if (!p.shape) continue;
       const on = sel?.kind === "pasture" && sel.id === p.id;
-      const c = COLORS[p.use];
-      const lyr = L.geoJSON(p.shape as never, { style: { color: on ? "#ffffff" : c, weight: on ? 4 : 1.5, fillColor: c, fillOpacity: on ? 0.4 : p.use === "graze" ? 0.18 : 0.38 } });
-      const s = land.stats.get(p.id);
       const t = land.tracts.find((x) => x.id === p.tract_id);
-      lyr.bindTooltip(`<b>${esc(p.name === "Whole farm" ? t?.name ?? p.name : p.name)}</b>${p.use === "graze" && s && (s.head || s.calves) ? `<br>${s.head} hd${s.calves ? ` + ${s.calves} calves` : ""}` : p.use !== "graze" ? `<br>${p.use === "rented_out" ? "rented out" : "not grazed"}` : ""}`,
+      const gone = !!t && t.tenure !== "owned" && t.tenure !== "rented";
+      const c = gone ? COLORS.former : COLORS[p.use] ?? COLORS.pasture;
+      const lyr = L.geoJSON(p.shape as never, { style: { color: on ? "#ffffff" : c, weight: on ? 4 : 1.5, fillColor: c, fillOpacity: on ? 0.4 : gone ? 0.08 : p.use === "pasture" ? 0.18 : 0.38 } });
+      const s = land.stats.get(p.id);
+      lyr.bindTooltip(`<b>${esc(p.name === "Whole farm" ? t?.name ?? p.name : p.name)}</b>${gone ? "<br>former ground" : p.use === "pasture" && s && (s.head || s.calves) ? `<br>${s.head} hd${s.calves ? ` + ${s.calves} calves` : ""}` : p.use !== "pasture" ? `<br>${p.use === "row_crop" ? "row crop" : "timber"}` : ""}`,
         { permanent: true, direction: "center", className: "pasture-label" });
       lyr.on("click", (e) => { if (cb.current.mode !== "view") return; L.DomEvent.stopPropagation(e); cb.current.onSelect({ kind: "pasture", id: p.id }); });
       lyr.eachLayer((l) => byId.current.set(`pasture:${p.id}`, l as L.Polygon));
@@ -137,7 +139,7 @@ export default function PastureMap({ land, sel, onSelect, mode, picked, draft, o
       <div ref={box} className="h-full w-full" />
       <div className="pointer-events-none absolute bottom-6 left-2 z-[500] grid grid-cols-2 gap-x-3 rounded-lg bg-white/90 px-2 py-1 text-[10px] leading-4 text-stone-700 shadow md:block md:px-2.5 md:py-1.5 md:text-[11px] md:leading-5">
         <Key c={COLORS.owned} line>Owned</Key><Key c={COLORS.rented} line dashed>Rented</Key>
-        <Key c={COLORS.graze}>Grazed</Key><Key c={COLORS.not_grazed}>Not grazed</Key><Key c={COLORS.rented_out}>Rented out</Key>
+        <Key c={COLORS.pasture}>Pasture</Key><Key c={COLORS.timber}>Timber</Key><Key c={COLORS.row_crop}>Row crop</Key><Key c={COLORS.former} line dashed>Former ground</Key>
       </div>
     </div>
   );
