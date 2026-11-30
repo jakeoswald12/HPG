@@ -84,11 +84,11 @@ export async function stGenetics(): Promise<AiRow[]> {
   const out: AiRow[] = [];
   for (const r of rows) {
     if (r === head || r.length < head.length - 2) continue;
-    const code = r[idx("Naab Code")] ?? r[1], name = r[idx("Name")];
+    const code = r[idx("Naab Code")] ?? r[1], name = r[idx("Reg Name")] || r[idx("Short Name")];
     if (!name || !/AN/i.test(code ?? "")) continue;
     const e = ev();
     head.forEach((h, i) => { if (/acc/i.test(h)) return; const t = traitKey(h); const n = num(r[i]); if (t && n != null) e.epd[t] = n; });
-    out.push({ kind: "ai", stud: "ST Genetics", name, reg_no: r[idx("Reg")] || null, lot: code, breed: "Angus", sire_name: r[idx("Sire Name")] || null, mgs_name: null, birth_date: null, eval: e, price: null, price_unit: "straw",
+    out.push({ kind: "ai", stud: "ST Genetics", name, reg_no: (r[idx("Reg No")] ?? "").replace(/^[A-Z]+0*/, "") || null, lot: code, breed: "Angus", sire_name: r[idx("Sire Name")] || null, mgs_name: null, birth_date: null, eval: e, price: null, price_unit: "straw",
       url: "https://www.stgen.com/sire-directory/beef-proof.aspx?proof=anlist&code=angus&language=english&title=beef-cattle", notes: null });
   }
   return out;
