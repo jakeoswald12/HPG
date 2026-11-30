@@ -89,8 +89,8 @@ export default function BuyerMatch({ personId }: { personId: string }) {
         <span className="text-sm text-stone-500">From {m.mine} bull{m.mine === 1 ? "" : "s"} with EPDs · most in one year: {m.most}</span>
       </div>
       {m.mine === 0 ? <p className="text-stone-500">None of the bulls this buyer has bought have EPDs loaded, so there&apos;s nothing to match on yet.</p> : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <div>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div className="min-w-0">
             <h3 className="mb-1 font-semibold">Leans toward</h3>
             <p className="mb-2 text-xs text-stone-500">The bulls they&apos;ve picked, against the average High Point bull.{m.mine < 3 && " Based on only a few bulls, so read it loosely."}</p>
             <table className="grid-t"><tbody>{m.leans.map(({ t, z }) => { const l = lean(z); const good = TRAIT[t]?.dir ? (TRAIT[t].dir * z > 0 ? "better" : "worse") : null; return (
@@ -98,7 +98,7 @@ export default function BuyerMatch({ personId }: { personId: string }) {
                 <td className={`text-sm whitespace-nowrap ${l.tone}`} title={good && Math.abs(z) >= 0.25 ? `${good} than the average HPG bull` : undefined}>{l.word}</td>
                 <td className="w-2/5 px-2"><Diverging value={z} max={1.5} /></td></tr>); })}</tbody></table>
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 className="mb-1 font-semibold">Best-fit lots, {WEB_CATALOG_YEAR} catalog</h3>
             <p className="mb-2 text-xs text-stone-500">Top {m.count}: at least 4, or the most bulls they&apos;ve bought in one year. Match is how closely the lot&apos;s EPDs line up with what they lean toward.</p>
             {m.best.length === 0 ? <p className="text-stone-500">No catalog lots with EPDs loaded yet.</p> : (

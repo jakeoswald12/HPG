@@ -78,11 +78,11 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
   return (
     <div className="mx-auto w-full max-w-[1800px] space-y-5 px-4 md:px-5 py-6 md:py-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
           <div className="text-sm font-semibold uppercase tracking-wide text-stone-500">{years.length ? `Bought in ${years.join(", ")}` : "No purchases yet"}</div>
           <div className="flex flex-wrap">
-            <Inline className="w-auto text-3xl font-bold [field-sizing:content]" size={Math.max(4, draft.first_name.length)} value={draft.first_name} onChange={set("first_name")} placeholder="First name" aria-label="First name" />
-            <Inline className="w-auto text-3xl font-bold [field-sizing:content]" style={{ marginLeft: "0.3rem" }} size={Math.max(4, draft.last_name.length)} value={draft.last_name} onChange={set("last_name")} placeholder="Last name" aria-label="Last name" />
+            <Inline className="w-auto text-3xl font-bold [field-sizing:content]" size={Math.max(4, draft.first_name.length + 1)} value={draft.first_name} onChange={set("first_name")} placeholder="First name" aria-label="First name" />
+            <Inline className="w-auto text-3xl font-bold [field-sizing:content]" style={{ marginLeft: "0.3rem" }} size={Math.max(4, draft.last_name.length + 1)} value={draft.last_name} onChange={set("last_name")} placeholder="Last name" aria-label="Last name" />
           </div>
           <Inline className="max-w-md text-lg" value={draft.ranch} onChange={set("ranch")} placeholder="Add ranch or company" aria-label="Ranch or company" />
           {rels.length > 0 && <div className="text-sm text-stone-600">Household: {rels.map((r, i) => <span key={r.id}>{i ? ", " : ""}<Link className="underline" href={`/people/${r.id}`}>{r.first_name} {r.last_name}</Link></span>)}</div>}
@@ -97,13 +97,13 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
             )}
           </div>
         </div>
-        <div className={`flex items-center gap-2 transition-opacity ${dirty || saving ? "opacity-100" : "pointer-events-none opacity-0"}`} aria-hidden={!dirty && !saving}>
+        <div className={`flex items-center gap-2 transition-opacity ${dirty || saving ? "opacity-100" : "pointer-events-none opacity-0 max-sm:hidden"}`} aria-hidden={!dirty && !saving}>
           {saveErr && <span className="text-sm text-red-700">{saveErr}</span>}
           <button className="btn-ghost" disabled={saving} onClick={() => setDraft(saved)}>Discard</button>
           <button className="btn" disabled={saving} onClick={save}>{saving ? "Saving…" : "Save changes"}</button>
         </div>
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="card space-y-2">
           <h2 className="h2">Contact</h2>
           <Field label="Phone" action={draft.phone && <a className="text-stone-400 hover:text-stone-800" href={`tel:${draft.phone}`} aria-label="Call"><Phone className="h-4 w-4" /></a>}>

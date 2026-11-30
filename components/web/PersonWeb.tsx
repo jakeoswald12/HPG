@@ -94,7 +94,7 @@ export default function PersonWeb({ personId }: { personId: string }) {
         </div>
       )}
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-3">
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-3 [&>*]:min-w-0">
         <div>
           <div className="label flex items-center gap-1.5"><Heart className="h-3.5 w-3.5" /> Their favorites ({favs.length})</div>
           {favs.length === 0 ? <p className="text-sm text-stone-500">None saved yet.</p> : (
