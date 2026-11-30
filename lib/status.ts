@@ -1,8 +1,8 @@
 /* Contact statuses — the funnel a person moves through, left to right.
 
    Worked out automatically (in the v_customer_summary view, column auto_status):
-   - Customer: bought at one of the last two sales held (or private treaty since then).
-   - Cold customer: has bought before, but not in the last two sales.
+   - Customer: has bought, and bought or attended at one of the last two sales held (or bought private treaty since).
+   - Cold customer: has bought before, but neither bought nor attended at either of the last two sales.
    - Warm prospect: never bought, but has attended a sale (ever) or requested a catalog in the last two years.
    - Cold lead: everyone else.
    Brian can also pick a status by hand (the person's `statuses` column). A hand pick sticks, with one exception:
