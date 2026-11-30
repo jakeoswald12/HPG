@@ -134,8 +134,7 @@ export default function BullDetail({ bull, all }: { bull: Bull; all: Bull[] }) {
             {bull.tags && <span className="rounded-full bg-bone px-3 py-1 text-[13px] font-semibold text-soil">{bull.tags}</span>}
             <TagBadge tag={bull.tag} />
           </div>
-          {bull.tag === "sleeper" && <p className="mt-3 text-[13.5px] text-soil">💎 <b>Sleeper:</b> his genetics rank near the top of this sale, but he hasn&apos;t drawn much attention yet.</p>}
-          {bull.tag === "crowd" && <p className="mt-3 text-[13.5px] text-soil">🔥 <b>Crowd Favorite:</b> one of the most-saved bulls in the offering.</p>}
+
           <h1 className="mt-4 font-display text-[40px] leading-[1.02] tracking-tight sm:text-[52px]">{bull.name}</h1>
           <dl className="mt-5 grid grid-cols-3 gap-4 border-y border-ink/[0.08] py-5 text-[14px]">
             <div><dt className="text-dust">Born</dt><dd className="mt-0.5 font-semibold">{ageLabel(bull.birth)}</dd></div>

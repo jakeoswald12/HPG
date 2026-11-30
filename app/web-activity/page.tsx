@@ -46,6 +46,9 @@ export default function WebActivity() {
   const [lots, setLots] = useState<Map<string, Lot>>(new Map());
   const [names, setNames] = useState<Map<string, string>>(new Map());
   const [showMailed, setShowMailed] = useState(false);
+  const [mailer, setMailer] = useState<{ codes: number; scans: number; books: number } | null>(null);
+  const [mailerBusy, setMailerBusy] = useState(false);
+  const CAMPAIGN = "2027-save-the-date";
 
   async function load() {
     const sb = supabase();
@@ -66,6 +69,12 @@ export default function WebActivity() {
       all.push(...((data ?? []) as Ev[])); if (!data || data.length < 1000) break;
     }
     setEvents(all);
+    const [{ count: codes }, { count: scans }, { count: books }] = await Promise.all([
+      sb.from("mail_codes").select("code", { count: "exact", head: true }).eq("campaign", CAMPAIGN),
+      sb.from("mail_codes").select("code", { count: "exact", head: true }).eq("campaign", CAMPAIGN).not("first_scan_at", "is", null),
+      sb.from("mail_codes").select("code", { count: "exact", head: true }).eq("campaign", CAMPAIGN).not("book_requested_at", "is", null),
+    ]);
+    setMailer({ codes: codes ?? 0, scans: scans ?? 0, books: books ?? 0 });
     const pids = [...new Set(((v ?? []) as Visitor[]).map((x) => x.person_id).filter(Boolean))] as string[];
     if (pids.length) {
       const { data: ps } = await sb.from("people").select("id,first_name,last_name").in("id", pids.slice(0, 500));
@@ -139,6 +148,24 @@ export default function WebActivity() {
       ...rows.map((r) => [r.first_name, r.last_name, r.address1, r.city, r.state, r.zip, r.email, r.phone, r.created_at.slice(0, 10)]),
     ]);
   };
+
+  async function makeCodes() {
+    setMailerBusy(true);
+    const { data, error } = await supabase().rpc("mailer_generate", { p_campaign: CAMPAIGN });
+    setMailerBusy(false);
+    if (error) return alert(error.message);
+    alert(`${data} new mailer codes created.`); load();
+  }
+  async function mailMerge() {
+    const rows: (string | number | null)[][] = [["Name", "First Name", "Address", "City", "State", "ZIP", "Code", "QR: Mail me the sale book", "QR: Browse the bulls online", "Is customer"]];
+    for (let from = 0; from < 20000; from += 1000) {
+      const { data } = await supabase().from("mail_codes").select("code,name,first_name,line1,city,state,zip,person_id,prospect_id").eq("campaign", CAMPAIGN).order("state").range(from, from + 999);
+      (data ?? []).forEach((m: { code: string; name: string | null; first_name: string | null; line1: string | null; city: string | null; state: string | null; zip: string | null; person_id: string | null; prospect_id: number | null }) =>
+        rows.push([m.name, m.first_name, m.line1, m.city, m.state, m.zip, m.code, `${WEBSITE_URL}/m/${m.code}/book`, `${WEBSITE_URL}/m/${m.code}`, m.prospect_id ? "no" : "yes"]));
+      if (!data || data.length < 1000) break;
+    }
+    csvDownload(`mailer-${CAMPAIGN}-mail-merge.csv`, rows);
+  }
 
   if (!vis) return <div className="p-6">Loading website activity…</div>;
   const unmailed = reqs.filter((r) => r.kind === "mail" && !r.mailed_at);
@@ -222,6 +249,26 @@ export default function WebActivity() {
               </tr>
             ))}</tbody>
           </table>
+        )}
+      </section>
+
+      <section className="card">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="h2">Save-the-date mailer · personal QR codes</h2>
+            <p className="text-sm text-stone-500">Every card gets two QR codes unique to that person: one mails them a sale book with a single tap, one opens the bulls online. Either scan ties all their website activity to their name.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-ghost" onClick={makeCodes} disabled={mailerBusy}>{mailerBusy ? "Creating…" : "Create codes for the mailing list"}</button>
+            <button className="btn" onClick={mailMerge} disabled={!mailer?.codes}><Download className="h-4 w-4" /> Mail-merge CSV</button>
+          </div>
+        </div>
+        {mailer && (
+          <div className="mt-3 grid grid-cols-3 gap-3 sm:max-w-xl">
+            <Stat label="Cards with codes" value={mailer.codes.toLocaleString()} />
+            <Stat label="Scanned" value={mailer.scans} sub={pct(mailer.scans, mailer.codes)} />
+            <Stat label="Asked for a book" value={mailer.books} sub={pct(mailer.books, mailer.codes)} />
+          </div>
         )}
       </section>
 

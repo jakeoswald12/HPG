@@ -28,8 +28,8 @@ export type Bull = {
 };
 
 export const TAGS = {
-  crowd: { label: "Crowd Favorite", hint: "One of the most-saved bulls in the sale" },
-  sleeper: { label: "Sleeper", hint: "Top-end genetics that haven't drawn much attention yet" },
+  crowd: { label: "Hot", hint: "One of the most-saved bulls in the sale right now. Expect plenty of bidding on him." },
+  sleeper: { label: "Sleeper", hint: "His genetics rank near the top of this sale, but few buyers have looked at him yet. Worth a closer look." },
 } as const;
 
 /** The broad priorities a buyer picks from. Each maps to EPD percentile ranks (1 = best in the breed). */

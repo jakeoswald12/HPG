@@ -1,15 +1,19 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { Play } from "lucide-react";
+import { Diamond, Flame, Play } from "lucide-react";
 import HeartButton from "@/components/HeartButton";
 import { bullHref, keyStats, TAGS, topCalls, titleCase, type Bull } from "@/lib/bulls";
 
-export function TagBadge({ tag, className = "" }: { tag: Bull["tag"]; className?: string }) {
+export function TagBadge({ tag, className = "", tipAlign = "left" }: { tag: Bull["tag"]; className?: string; tipAlign?: "left" | "right" }) {
   if (!tag) return null;
   return (
-    <span title={TAGS[tag].hint} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-bold shadow-sm ${tag === "crowd" ? "bg-oxblood text-white" : "bg-wheat text-ink"} ${className}`}>
-      {tag === "crowd" ? "🔥" : "💎"} {TAGS[tag].label}
+    <span tabIndex={0} aria-label={`${TAGS[tag].label}: ${TAGS[tag].hint}`} className={`group/tag relative inline-flex cursor-help items-center gap-1 rounded-full bg-oxblood px-2.5 py-1 text-[11.5px] font-bold text-white shadow-sm outline-none ${className}`}
+      onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}>
+      {tag === "crowd" ? <Flame size={12} strokeWidth={2.5} fill="currentColor" /> : <Diamond size={11} strokeWidth={2.5} fill="currentColor" />} {TAGS[tag].label}
+      <span role="tooltip" className={`pointer-events-none absolute top-full z-20 mt-2 w-56 rounded-xl bg-ink px-3 py-2.5 text-[12.5px] font-medium leading-snug text-white opacity-0 shadow-xl transition duration-200 group-hover/tag:opacity-100 group-focus/tag:opacity-100 ${tipAlign === "right" ? "right-0" : "left-0"}`}>
+        <b className="block text-[12px] uppercase tracking-wider text-wheat">{TAGS[tag].label}</b>{TAGS[tag].hint}
+      </span>
     </span>
   );
 }
@@ -36,10 +40,10 @@ export default function BullCard({ bull, source, match, reason, compact = false,
   const calls = topCalls(bull, compact ? 1 : 2);
   return (
     <Link href={bullHref(bull)} data-track="bull_card" data-lot={bull.id} data-track-meta={JSON.stringify({ source, lot: bull.lot, position: index })}
-      className="group card relative flex flex-col overflow-hidden transition duration-500 ease-out-soft hover:-translate-y-1 hover:shadow-[0_24px_60px_-30px_rgba(28,26,22,.45)]">
+      className="group card relative flex flex-col transition hover:z-20 focus-within:z-20 duration-500 ease-out-soft hover:-translate-y-1 hover:shadow-[0_24px_60px_-30px_rgba(28,26,22,.45)]">
       <div className="relative">
-        <BullPhoto bull={bull} className={compact ? "aspect-[4/3]" : "aspect-[3/2]"} />
-        <div className="absolute left-3 top-3 flex gap-1.5">
+        <BullPhoto bull={bull} className={`rounded-t-3xl ${compact ? "aspect-[4/3]" : "aspect-[3/2]"}`} />
+        <div className="absolute left-3 top-3 z-10 flex flex-wrap gap-1.5">
           <span className="rounded-full bg-ink/80 px-2.5 py-1 text-[12px] font-bold text-white backdrop-blur">Lot {bull.lot}</span>
           {bull.video && <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-1 text-[11px] font-bold text-ink"><Play size={11} fill="currentColor" /> Video</span>}
           <TagBadge tag={bull.tag} />
