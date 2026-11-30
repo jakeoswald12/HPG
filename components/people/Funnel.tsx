@@ -54,6 +54,7 @@ export default function Funnel({ rows, onError }: { rows: PersonRow[]; onError: 
                   onDragEnd={() => { setDragging(null); setOver(null); }}
                   className={`cursor-grab rounded-lg border border-stone-200 bg-white p-3 shadow-[0_1px_2px_rgba(28,25,23,0.05)] transition hover:border-stone-300 hover:shadow-sm active:cursor-grabbing ${dragging === p.person_id ? "opacity-40" : ""}`}>
                   <Link href={`/people/${p.person_id}`} draggable={false} className="block truncate font-medium text-stone-900 hover:underline">{p.first_name} {p.last_name}</Link>
+                  {p.ranch && p.last_name.trim() && <div className="truncate text-sm text-stone-700">{p.ranch}</div>}
                   <div className="truncate text-sm text-stone-500">{[p.city, p.state].filter(Boolean).join(", ") || "No location"}</div>
                   <div className="mt-2 flex items-center justify-between gap-2">
                     <StatusSelect p={p} onError={onError} />

@@ -19,7 +19,7 @@ type Person = PersonRow;
 const TEXT_KEYS = ["name", "ranch", "loc", "phone", "email"];
 
 const get = (p: Person, key: string): unknown =>
-  key === "name" ? `${p.last_name} ${p.first_name}` : key === "ranch" ? p.ranch : key === "loc" ? [p.state, p.city].filter(Boolean).join(" ")
+  key === "name" ? `${p.last_name.trim() || p.first_name} ${p.first_name}` : key === "ranch" ? p.ranch : key === "loc" ? [p.state, p.city].filter(Boolean).join(" ")
   : key === "phone" ? p.phone : key === "email" ? p.email : key === "status" ? STATUSES.findIndex((s) => s.key === currentStatus(p)) : key === "head" ? p.head
   : key === "spent" ? Number(p.total_spent) : key === "sales" ? p.years_bought : key === "first" ? p.first_year : key === "last" ? p.last_year : null;
 
