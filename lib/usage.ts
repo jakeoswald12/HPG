@@ -35,7 +35,7 @@ const LABELS: [RegExp, string][] = [
   [/^\/reports/, "Reports"],
   [/^\/credits/, "Credits"],
   [/^\/insights/, "Insights"],
-  [/^\/web-activity/, "Web Analytics"],
+  [/^\/web-activity/, "Analytics"],
   [/^\/visitors/, "Website visitors"],
   [/^\/brian/, "Brian page"],
   [/^\/admin/, "Admin"],

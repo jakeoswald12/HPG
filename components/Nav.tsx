@@ -29,7 +29,7 @@ const MORE: Item[] = [
   { href: "/reports", label: "Reports", icon: FileText, hint: "Balances due, buyer lists" },
   { href: "/credits", label: "Credits", icon: HandCoins, hint: "Credits owed to customers" },
   { href: "/insights", label: "Insights", icon: Lightbulb, hint: "Research reports on sales and the herd" },
-  { href: "/web-activity", label: "Web Analytics", icon: BarChart3, hint: "Website visitors, catalog requests and bull interest" },
+  { href: "/web-activity", label: "Analytics", icon: BarChart3, hint: "Website visitors, catalog requests and bull interest" },
   { href: "/admin", label: "Admin", icon: Settings, hint: "Access and sale settings" },
 ];
 const TABS: Item[] = [
