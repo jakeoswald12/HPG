@@ -8,8 +8,9 @@ import { refreshPeople } from "@/lib/people";
 import { preloadAll } from "@/lib/preload";
 import {
   BarChart3, BookOpen, Dna, FileText, Gavel, HandCoins, Handshake, History, LayoutGrid, Lightbulb, Mic,
-  ListOrdered, Map as MapIcon, PenLine, Settings, Tag, Users, type LucideIcon,
+  ListOrdered, Map as MapIcon, PenLine, Settings, Users, type LucideIcon,
 } from "lucide-react";
+import EarTag from "@/components/icons/EarTag";
 
 type Item = { href: string; label: string; icon: LucideIcon; hint?: string };
 
@@ -17,7 +18,7 @@ type Item = { href: string; label: string; icon: LucideIcon; hint?: string };
 const PRIMARY: Item[] = [
   { href: "/", label: "Voice", icon: Mic, hint: "Ask questions or make changes by voice or text" },
   { href: "/people", label: "People", icon: Users, hint: "Customers and prospects" },
-  { href: "/herd", label: "Herd", icon: Tag, hint: "Every animal, EPDs and pedigree" },
+  { href: "/herd", label: "Herd", icon: EarTag, hint: "Every animal, EPDs and pedigree" },
   { href: "/pasture", label: "Farms", icon: MapIcon, hint: "Farms, pastures and who's on them" },
   { href: "/sale", label: "Sale Day", icon: Gavel, hint: "Check-in, clerking, invoices, private treaty" },
   { href: "/history", label: "Sales History", icon: History, hint: "Every lot, buyer and price" },
@@ -35,7 +36,7 @@ const MORE: Item[] = [
 const TABS: Item[] = [
   { href: "/", label: "Voice", icon: Mic },
   { href: "/people", label: "People", icon: Users },
-  { href: "/herd", label: "Herd", icon: Tag },
+  { href: "/herd", label: "Herd", icon: EarTag },
 ];
 // Phone "More" panel, three across: Farms, Genetics, Sale Books / Reports, Sales History, Credits / Insights, Descriptions, Sale Order / Sale Day, Admin.
 const SHEET_ORDER = ["/pasture", "/analytics", "/catalogs", "/reports", "/history", "/credits", "/insights", "/web-activity", "/descriptions", "/sale-order", "/sale", "/admin"];
