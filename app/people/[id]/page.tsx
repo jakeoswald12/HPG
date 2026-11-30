@@ -143,7 +143,6 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
           {credits.length > 0 && <h3 className="mt-3 font-semibold">Credits</h3>}
           {credits.map((c) => <div key={c.id} className="text-sm">{money(c.amount)} · {c.status} {c.reason ? `· ${c.reason}` : ""}</div>)}
         </div>
-        <PersonWeb personId={id} />
         <div className="card md:col-span-2">
           <h2 className="h2 mb-2">History & notes</h2>
           {/* Notes can be typed or spoken, then edited or deleted. Other history (check-ins, sales…) is shown as-is. */}
@@ -157,6 +156,7 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
             onEdit={async (aid, body) => { await supabase().from("activities").update({ details: body, updated_at: new Date().toISOString() }).eq("id", aid); await load(); }}
             onDelete={async (aid) => { await supabase().from("activities").delete().eq("id", aid); await load(); }} />
         </div>
+        <PersonWeb personId={id} />
       </div>
     </div>
   );
