@@ -29,6 +29,8 @@ export function SireFinderBoard() {
   const [f, setF] = useState<Filters>(emptyFilters);
   const [sync, setSync] = useState<string | null>(null);
   const [saveName, setSaveName] = useState<string | null>(null);
+  // Sale-book bulls come without EPD values; Angus Media's own search applies the EPD filters and returns who matches.
+  const [match, setMatch] = useState<{ key: string; regs: Set<string> | null; error?: string } | null>(null);
 
   async function load() {
     const sb = supabase();
@@ -42,11 +44,15 @@ export function SireFinderBoard() {
   }
   useEffect(() => { load(); geneticsData().then((d) => setG(d as unknown as G)); }, []);
 
-  async function refreshCalendar() {
-    setSync("Reading the Angus sale calendar…");
-    const res = await fetch("/api/sire-finder/calendar", { method: "POST" });
+  async function refreshAll() {
+    setSync("Pulling the AAA sale calendar, the studs' Angus lineups and the Angus sale books…");
+    const res = await fetch("/api/sire-finder/sync", { method: "POST" });
     const j = await res.json().catch(() => ({}));
-    setSync(res.ok ? `Calendar updated: ${j.sales} sales in the next 12 months, ${j.linked} at ranches on your list, ${j.withBooks} with a sale book posted.` : `Couldn't update: ${j.error ?? res.status}`);
+    if (!res.ok) { setSync(`Couldn't update: ${j.error ?? res.status}`); return; }
+    const ai = Object.entries((j.ai ?? {}) as Record<string, { sires: number } | string>).map(([k, v]) => (typeof v === "string" ? `${k} ${v}` : `${k} ${v.sires}`)).join(", ");
+    const sb = typeof j.saleBooks === "string" ? `sale books ${j.saleBooks}` : `${j.saleBooks?.bulls ?? 0} sale-book bulls in ${j.saleBooks?.books ?? 0} catalogs`;
+    const cal = j.calendar?.error ? `calendar ${j.calendar.error}` : `${j.calendar?.sales ?? 0} sales on the calendar`;
+    setSync(`Updated: ${sb} · AI sires: ${ai} · ${cal}.`);
     load();
   }
 
@@ -57,6 +63,21 @@ export function SireFinderBoard() {
     const pd = priceDrivers(auction, ["CED", "BW", "WW", "YW", "Marb", "RE", "$M", "$B"]);
     return { pd, avg: mean(auction.map((s) => s.price)) };
   }, [g]);
+  const epdQuery = useMemo(() => Object.entries(f.epds).filter(([, x]) => x.on && (f.mode === "pct" ? x.top < 100 : x.min !== "" || x.max !== ""))
+    .map(([trait, x]) => ({ trait, mode: f.mode, top: x.top, min: x.min === "" ? null : Number(x.min), max: x.max === "" ? null : Number(x.max) })), [f.epds, f.mode]);
+  const epdKey = JSON.stringify(epdQuery);
+  const needsMatch = epdQuery.length > 0 && f.kind !== "ai" && offers.some((o) => o.kind === "pasture" && !o.eval);
+  useEffect(() => {
+    if (!needsMatch) return;
+    setMatch({ key: epdKey, regs: null });
+    const t = setTimeout(async () => {
+      const res = await fetch("/api/sire-finder/match", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ filters: epdQuery }) });
+      const j = await res.json().catch(() => ({}));
+      setMatch((m) => (m?.key === epdKey ? { key: epdKey, regs: res.ok ? new Set<string>(j.regs ?? []) : new Set(), error: res.ok ? undefined : j.error ?? String(res.status) } : m));
+    }, 700);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [epdKey, needsMatch]);
   const saleById = useMemo(() => new Map(sales.map((s) => [s.id, s])), [sales]);
   const ranchById = useMemo(() => new Map(ranches.map((r) => [r.id, r])), [ranches]);
 
@@ -67,7 +88,7 @@ export function SireFinderBoard() {
     if (o.kind === "pasture" && model.pd && Number.isFinite(model.avg) && o.eval) {
       const rel = model.pd.predict(o.eval) / model.avg;
       est = Math.round(((ranch?.avg_bull_price ?? model.avg) * Math.max(0.5, Math.min(2, rel))) / 250) * 250;
-    }
+    } else if (o.kind === "pasture" && ranch?.avg_bull_price) est = ranch.avg_bull_price;
     return { o, sale, ranch, est, date: sale?.start_date ?? null };
   }), [offers, saleById, ranchById, model]);
 
@@ -81,8 +102,9 @@ export function SireFinderBoard() {
       if (f.priceMax !== "" && (est == null || est > Number(f.priceMax))) return false;
     }
     if (f.q) { const hay = `${o.name ?? ""} ${o.reg_no ?? ""} ${o.sire_name ?? ""} ${o.mgs_name ?? ""} ${o.stud ?? ""} ${ranch?.name ?? ""} ${sale?.name ?? ""}`.toLowerCase(); if (!f.q.toLowerCase().split(/\s+/).every((w) => hay.includes(w))) return false; }
+    if (o.kind === "pasture" && !o.eval && epdQuery.length) return !!(match?.key === epdKey && match.regs && o.reg_no && match.regs.has(o.reg_no));
     return passesEpds(o.eval, f, pct);
-  }), [priced, f, pct]);
+  }), [priced, f, pct, match, epdKey, epdQuery.length]);
 
   type R = (typeof results)[number];
   const sortCols: Record<string, (r: R) => string | number | null> = { kind: (r) => r.o.kind, name: (r) => r.o.name ?? r.o.reg_no, src: (r) => r.ranch?.name ?? r.sale?.name ?? r.o.stud, date: (r) => r.date, price: (r) => r.est ?? r.o.price };
@@ -106,9 +128,9 @@ export function SireFinderBoard() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-stone-200 bg-white p-3 text-sm">
-        <span><b>{nPasture}</b> sale bulls · <b>{nAi}</b> AI sires · <b>{sales.length}</b> Angus sales on the calendar</span>
+        <span><b>{nPasture}</b> sale bulls · <b>{nAi}</b> AI sires · <b>{sales.length}</b> Angus sales on the calendar <span className="text-xs text-stone-500">· updates itself every Saturday morning, after AAA&apos;s Friday EPD run</span></span>
         <div className="ml-auto flex flex-wrap gap-2">
-          <button type="button" className="btn-ghost inline-flex items-center gap-1.5" onClick={refreshCalendar} disabled={!!sync?.endsWith("…")}><RefreshCw className={`h-4 w-4 ${sync?.endsWith("…") ? "animate-spin" : ""}`} /> Refresh sale calendar</button>
+          <button type="button" className="btn-ghost inline-flex items-center gap-1.5" onClick={refreshAll} disabled={!!sync?.endsWith("…")}><RefreshCw className={`h-4 w-4 ${sync?.endsWith("…") ? "animate-spin" : ""}`} /> Refresh now</button>
           <Link className="btn-ghost inline-flex items-center gap-1.5" href="/sire-finder/import"><Upload className="h-4 w-4" /> Import a catalog or AI list</Link>
           <Link className="btn-ghost inline-flex items-center gap-1.5" href="/sire-finder/import#ranches">Ranch list</Link>
         </div>
@@ -182,13 +204,13 @@ export function SireFinderBoard() {
         <div className="min-w-0 space-y-4">
           <div className="card overflow-x-auto">
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="font-semibold">{results.length} match{results.length === 1 ? "" : "es"}</h3>
+              <h3 className="font-semibold">{results.length} match{results.length === 1 ? "" : "es"}{needsMatch && match?.key === epdKey && !match.regs && <span className="ml-2 text-xs font-normal text-stone-500">checking sale-book EPDs…</span>}{needsMatch && match?.error && <span className="ml-2 text-xs font-normal text-amber-700">sale-book EPD check failed: {match.error}</span>}</h3>
               <div className="flex items-center gap-3 text-xs text-stone-500"><KindBadge kind="pasture" /> bull you can buy at a sale <KindBadge kind="ai" /> semen from a stud</div>
             </div>
             {offers.length === 0 ? (
               <div className="space-y-2 py-6 text-center text-sm text-stone-500">
-                <p>No bulls loaded yet. Sale catalogs post a few weeks before each sale.</p>
-                <p>On <a className="underline" href="https://www.angus.org/angus-media/buyers/sale-books" target="_blank" rel="noreferrer">Angus sale books</a>, run an EPD search across all sale books, download the Excel file, then <Link className="underline" href="/sire-finder/import">import it here</Link>. AI stud sire lists import the same way.</p>
+                <p>Nothing loaded yet. Tap <b>Refresh now</b> to pull the AI studs&apos; Angus lineups and every bull in the posted Angus sale books.</p>
+                <p>After that it refreshes itself every Saturday morning. Other studs or catalogs can be <Link className="underline" href="/sire-finder/import">imported from a spreadsheet</Link>.</p>
               </div>
             ) : (
               <table className="grid-t">
@@ -201,12 +223,12 @@ export function SireFinderBoard() {
                     <td className="min-w-[10rem] text-sm">{o.kind === "ai" ? o.stud : ranch?.name ?? sale?.name ?? "—"}{sale && <div className="text-xs text-stone-500">{[sale.city, sale.state].filter(Boolean).join(", ")}</div>}</td>
                     <td className="whitespace-nowrap text-sm">{o.kind === "ai" ? "Semen available" : sale?.start_date ?? "—"}</td>
                     <td className="whitespace-nowrap text-right text-sm">{o.kind === "ai" ? (o.price != null ? `${money(o.price)}/straw` : "—") : est != null ? <span title={ranch?.avg_bull_price ? `Based on ${ranch.name}'s typical bull price, adjusted for EPDs` : "Based on High Point's own sale averages, adjusted for EPDs. Add this ranch's typical price on the ranch list for a better estimate."}>~{money(est)}{!ranch?.avg_bull_price && <sup className="text-stone-400">*</sup>}</span> : "—"}</td>
-                    {SF_SHOW.map((k) => { const v = epd(o.eval, k), p = pct(o.eval, k); return <td key={k} className="whitespace-nowrap text-right font-mono text-xs">{fmt(k, v)}{p != null && <div className={`text-[10px] ${p <= 10 ? "font-bold text-emerald-700" : "text-stone-400"}`}>{p}%</div>}</td>; })}
+                    {!o.eval ? <td colSpan={SF_SHOW.length} className="text-center text-xs text-stone-400">EPDs in the sale book{epdQuery.length ? " · meets your EPD filters" : ""}</td> : SF_SHOW.map((k) => { const v = epd(o.eval, k), p = pct(o.eval, k); return <td key={k} className="whitespace-nowrap text-right font-mono text-xs">{fmt(k, v)}{p != null && <div className={`text-[10px] ${p <= 10 ? "font-bold text-emerald-700" : "text-stone-400"}`}>{p}%</div>}</td>; })}
                     <td className="whitespace-nowrap">{(o.url || sale?.book_url) && <a className="inline-flex items-center gap-1 text-xs underline" href={o.url ?? sale!.book_url!} target="_blank" rel="noreferrer"><BookOpen className="h-3.5 w-3.5" /> {o.kind === "ai" ? "Stud page" : "Sale book"}</a>}</td>
                   </tr>))}</tbody>
               </table>)}
             {results.length > 500 && <p className="mt-2 text-xs text-stone-500">Showing the first 500. Narrow the filters to see the rest.</p>}
-            {results.some((r) => r.o.kind === "pasture") && <p className="mt-2 text-xs text-stone-500">Predicted prices are a rough guide: a ranch&apos;s typical bull price (or High Point&apos;s, marked *) scaled by what buyers pay for these EPDs at High Point. Percentiles under each EPD are breed ranks; green is top 10%.</p>}
+            {results.some((r) => r.o.kind === "pasture") && <p className="mt-2 text-xs text-stone-500">Sale-book bulls are matched to your EPD filters by Angus Media&apos;s own search on this week&apos;s EPDs; open the sale book for the numbers. Predicted prices are a rough guide: a ranch&apos;s typical bull price (or High Point&apos;s, marked *) scaled by what buyers pay for these EPDs at High Point. Percentiles under each EPD are breed ranks; green is top 10%.</p>}
           </div>
 
           <div className="card overflow-x-auto">
