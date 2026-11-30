@@ -4,7 +4,7 @@ import L from "leaflet";
 import "@geoman-io/leaflet-geoman-free";
 import "leaflet/dist/leaflet.css";
 import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
-import type { CountyParcel, LandData, Shape } from "@/lib/pasture";
+import { cleanShape, type CountyParcel, type LandData, type Shape } from "@/lib/pasture";
 
 /* The map on the Pasture tab. Aerial photo (or USGS topo) underneath; Brian's ground outlined
    (yellow = owned, blue dashed = rented); pastures filled by use. Extra layers: soil types (USDA),
@@ -46,12 +46,14 @@ export default function PastureMap({ land, sel, onSelect, mode, picked, draft, o
     L.control.layers({ "Aerial photo": aerial, "Topo map": topo }, { "Soil types": soils, "Ponds & streams": water, "County parcel lines": parcels }, { position: "topright" }).addTo(m);
     shapes.current = L.featureGroup().addTo(m);
     pickLayer.current = L.featureGroup().addTo(m);
-    m.pm.setGlobalOptions({ snappable: true, snapDistance: 15, allowSelfIntersection: false });
+    // Lines may cross while drawing (snapping to an existing corner can look like a crossing and lock up the tool);
+    // the finished shape is cleaned up afterwards (cleanShape).
+    m.pm.setGlobalOptions({ snappable: true, snapDistance: 15, allowSelfIntersection: true });
     m.on("click", (e: L.LeafletMouseEvent) => { if (cb.current.mode === "pick") cb.current.onPick?.(e.latlng.lat, e.latlng.lng); });
     m.on("pm:create", (e: { layer: L.Layer }) => {
-      const g = (e.layer as L.Polygon).toGeoJSON().geometry as Shape;
+      const g = cleanShape((e.layer as L.Polygon).toGeoJSON().geometry as Shape);
       m.removeLayer(e.layer);
-      cb.current.onDrawn?.(g);
+      if (g) cb.current.onDrawn?.(g);
     });
     // Pasture names show once you're zoomed in close enough to read them.
     const labels = () => box.current?.classList.toggle("show-labels", m.getZoom() >= 14);
@@ -121,13 +123,13 @@ export default function PastureMap({ land, sel, onSelect, mode, picked, draft, o
     const m = map.current;
     if (!m) return;
     box.current?.classList.toggle("cursor-crosshair", mode === "pick");
-    if (mode === "draw") m.pm.enableDraw("Polygon", { snappable: true, snapDistance: 15, finishOn: undefined, templineStyle: { color: "#fff" }, hintlineStyle: { color: "#fff", dashArray: [5, 5] }, pathOptions: { color: "#fff", fillOpacity: 0.2 } });
+    if (mode === "draw") m.pm.enableDraw("Polygon", { snappable: true, snapDistance: 15, allowSelfIntersection: true, finishOn: "dblclick", templineStyle: { color: "#fff" }, hintlineStyle: { color: "#fff", dashArray: [5, 5] }, pathOptions: { color: "#fff", fillOpacity: 0.2 } });
     else m.pm.disableDraw();
     if (mode === "edit" && edit) {
       const l = byId.current.get(`${edit.kind}:${edit.id}`);
       if (l) {
-        l.pm.enable({ allowSelfIntersection: false, snappable: true });
-        editApi?.({ shape: () => (l.toGeoJSON().geometry as Shape) ?? null });
+        l.pm.enable({ allowSelfIntersection: true, snappable: true });
+        editApi?.({ shape: () => cleanShape(l.toGeoJSON().geometry as Shape) });
         m.fitBounds(l.getBounds(), { padding: [30, 30], maxZoom: 17 });
       }
       return () => { l?.pm.disable(); editApi?.(null); };

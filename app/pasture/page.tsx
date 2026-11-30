@@ -33,6 +33,19 @@ export default function PasturePage() {
   const [herd, setHerd] = useState<HerdRow[] | null>(() => cachedHerd());
   useEffect(() => { const off = onHerd(setHerd); refreshHerd().then(setHerd); return off; }, []);
   useEffect(() => { if (!err) return; const t = setTimeout(() => setErr(null), 7000); return () => clearTimeout(t); }, [err]);
+  // Escape (or Cancel) drops whatever is being drawn or edited and goes back.
+  const cancelDraw = () => {
+    if (panel.k === "newPasture") go({ k: "tract", id: panel.tractId });
+    else if (panel.k === "add") { setPicked([]); go({ k: "list" }); }
+    else if (panel.k === "editShape") go(panel.target.kind === "tract" ? { k: "tract", id: panel.target.id } : { k: "pasture", id: panel.target.id });
+  };
+  const cancelRef = useRef(cancelDraw);
+  cancelRef.current = cancelDraw;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") cancelRef.current(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const reload = async () => { await reloadLand(); };
   const safe = async (f: () => Promise<unknown>) => { try { await f(); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } };
@@ -72,7 +85,7 @@ export default function PasturePage() {
           : <div className="h-full w-full animate-pulse bg-stone-200" />}
         {mode !== "view" && <div className="absolute inset-x-2 top-2 z-[600] mx-auto max-w-md rounded-xl bg-stone-900/90 px-3 py-2 text-center text-sm text-white shadow-lg md:right-14">
           {mode === "pick" ? "Tap each parcel to add it. Tap again to take it off."
-            : mode === "draw" ? "Tap around the edge to draw it. Tap the first point to finish."
+            : mode === "draw" ? "Tap around the edge to draw it. Tap the first point (or double-click) to finish. Esc cancels."
             : "Drag the corners to fix the shape, then press Save shape."}
         </div>}
       </div>
@@ -339,6 +352,7 @@ function AddGround({ land, panel, setPanel, picked, setPicked, go, reload, safe 
         <div className="flex gap-2">
           <button className="btn" disabled={!ready || busy} onClick={save}><Check className="h-4 w-4" />{busy ? "Saving…" : "Save farm"}</button>
           <button className="btn-ghost" onClick={() => { setPicked([]); setPanel({ k: "add", how: null }); }}>Back</button>
+          <button className="btn-ghost" onClick={cancel}>Cancel</button>
         </div>
       </div>}
       <p className="text-xs text-stone-400">{land.tracts.length} farms so far.</p>
@@ -368,7 +382,10 @@ function NewPasture({ land, panel, setPanel, go, reload, safe }: { land: LandDat
       <label className="block"><span className="label">What is it</span>
         <select className="input" value={use} onChange={(e) => setUse(e.target.value as PastureUse)}>{USES.map((u) => <option key={u.key} value={u.key}>{u.label}</option>)}</select></label>
       {noMap && <label className="block"><span className="label">Acres</span><input className="input" inputMode="decimal" value={acres} onChange={(e) => setAcres(e.target.value)} /></label>}
-      <button className="btn" disabled={busy || !name.trim() || (!noMap && !panel.shape)} onClick={save}><Check className="h-4 w-4" />{busy ? "Saving…" : "Save"}</button>
+      <div className="flex gap-2">
+        <button className="btn" disabled={busy || !name.trim() || (!noMap && !panel.shape)} onClick={save}><Check className="h-4 w-4" />{busy ? "Saving…" : "Save"}</button>
+        <button className="btn-ghost" onClick={() => go({ k: "tract", id: panel.tractId }, { kind: "tract", id: panel.tractId })}>Cancel</button>
+      </div>
     </>
   );
 }

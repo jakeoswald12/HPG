@@ -6,6 +6,7 @@ import turfIntersect from "@turf/intersect";
 import turfDifference from "@turf/difference";
 import turfUnion from "@turf/union";
 import { feature, featureCollection } from "@turf/helpers";
+import unkinkPolygon from "@turf/unkink-polygon";
 import type { Feature, Geometry, MultiPolygon, Polygon } from "geojson";
 
 /* Ground Brian owns or rents (land_tracts), the county parcels behind it (land_parcels),
@@ -69,7 +70,19 @@ const SQM_PER_ACRE = 4046.8564224;
 export const acresOf = (g: Shape | null | undefined) => (g ? turfArea(feature(g)) / SQM_PER_ACRE : 0);
 export const round1 = (n: number) => Math.round(n * 10) / 10;
 
-/** Keep a drawn shape inside the ground's outline. */
+/** Tidy a hand-drawn shape: if its edges cross or double back, split it at the crossings and merge
+    the pieces back into one clean shape. Returns null if nothing with area is left. */
+export function cleanShape(g: Shape | null | undefined): Shape | null {
+  if (!g) return null;
+  try {
+    const polys = g.type === "Polygon" ? [g] : g.coordinates.map((c) => ({ type: "Polygon", coordinates: c }) as Polygon);
+    const pieces: Shape[] = [];
+    for (const p of polys) for (const f of unkinkPolygon(feature(p) as never).features) if (turfArea(f) > 1) pieces.push(f.geometry as Shape);
+    return unionAll(pieces);
+  } catch { return g; }
+}
+
+/** Keep a drawn shape inside the farm's outline. */
 export function clipTo(g: Shape, outline: Shape | null): Shape | null {
   if (!outline) return g;
   const r = turfIntersect(featureCollection([feature(g), feature(outline)]) as never) as Feature<Shape> | null;
