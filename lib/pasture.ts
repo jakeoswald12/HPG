@@ -1,0 +1,203 @@
+"use client";
+import { supabase } from "@/lib/supabase/client";
+import { invalidate, load, peek } from "@/lib/cache";
+import turfArea from "@turf/area";
+import turfIntersect from "@turf/intersect";
+import turfDifference from "@turf/difference";
+import turfUnion from "@turf/union";
+import { feature, featureCollection } from "@turf/helpers";
+import type { Feature, Geometry, MultiPolygon, Polygon } from "geojson";
+
+/* Ground Brian owns or rents (land_tracts), the county parcels behind it (land_parcels),
+   and the pastures he draws inside it (pastures). Animals point at a pasture (animals.pasture_id);
+   every change is logged in pasture_moves, which is what the grazed-days numbers come from. */
+
+export type Shape = Polygon | MultiPolygon;
+export type Tenure = "owned" | "rented";
+export type PastureUse = "graze" | "not_grazed" | "rented_out";
+
+export type Tract = { id: string; name: string; tenure: Tenure; county: string | null; notes: string | null; source: string; shape: Shape | null; acres: number | null; sort_order: number };
+export type Parcel = { id: string; tract_id: string; county: string | null; parcel_no: string | null; deed_holder: string | null; class: string | null; acres: number | null; shape: Shape | null };
+export type Pasture = { id: string; tract_id: string; name: string; use: PastureUse; shape: Shape | null; acres: number | null; notes: string | null; sort_order: number };
+export type PastureStats = {
+  pasture_id: string; head: number; calves: number; cows: number; heifers: number; bulls: number; pairs: number;
+  avg_age_mo: number | null; days_total: number; days_year: number; tracked_since: string | null; last_move: string | null;
+};
+export type LandData = { tracts: Tract[]; parcels: Parcel[]; pastures: Pasture[]; stats: Map<string, PastureStats> };
+
+export const USES: { key: PastureUse; label: string; hint: string }[] = [
+  { key: "graze", label: "Grazed", hint: "Cattle graze it" },
+  { key: "not_grazed", label: "Not grazed", hint: "Timber, pond, yard, lots" },
+  { key: "rented_out", label: "Rented out (crops)", hint: "Row crop someone else farms" },
+];
+export const usageLabel = (u: string) => USES.find((x) => x.key === u)?.label ?? u;
+
+const KEY = "land";
+async function loadLand(): Promise<LandData> {
+  const sb = supabase();
+  const [t, pa, p, s] = await Promise.all([
+    sb.from("land_tracts").select("*").order("sort_order").order("name"),
+    sb.from("land_parcels").select("*").order("parcel_no"),
+    sb.from("pastures").select("*").order("sort_order").order("name"),
+    sb.rpc("pasture_stats"),
+  ]);
+  if (t.error) throw t.error;
+  const num = (v: unknown) => (v == null ? null : Number(v));
+  return {
+    tracts: (t.data ?? []).map((x: Tract) => ({ ...x, acres: num(x.acres) })),
+    parcels: (pa.data ?? []).map((x: Parcel) => ({ ...x, acres: num(x.acres) })),
+    pastures: (p.data ?? []).map((x: Pasture) => ({ ...x, acres: num(x.acres) })),
+    stats: new Map(((s.data ?? []) as PastureStats[]).map((x) => [x.pasture_id, x])),
+  };
+}
+export const landData = (force = false) => load<LandData>(KEY, loadLand, force);
+export const peekLand = () => peek<LandData>(KEY);
+export const reloadLand = () => { invalidate(KEY); return landData(true); };
+
+/* ---------- Geometry ---------- */
+
+const SQM_PER_ACRE = 4046.8564224;
+export const acresOf = (g: Shape | null | undefined) => (g ? turfArea(feature(g)) / SQM_PER_ACRE : 0);
+export const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Keep a drawn shape inside the ground's outline. */
+export function clipTo(g: Shape, outline: Shape | null): Shape | null {
+  if (!outline) return g;
+  const r = turfIntersect(featureCollection([feature(g), feature(outline)]) as never) as Feature<Shape> | null;
+  return r?.geometry ?? null;
+}
+export function unionAll(gs: Shape[]): Shape | null {
+  if (!gs.length) return null;
+  if (gs.length === 1) return gs[0];
+  const r = turfUnion(featureCollection(gs.map((g) => feature(g))) as never) as Feature<Shape> | null;
+  return r?.geometry ?? null;
+}
+function minus(g: Shape, cut: Shape | null): Shape | null {
+  if (!cut) return g;
+  const r = turfDifference(featureCollection([feature(g), feature(cut)]) as never) as Feature<Shape> | null;
+  return r?.geometry ?? null;
+}
+
+/** Grazeable acres for every grazed pasture on one piece of ground: its drawn area minus any
+    not-grazed or rented-out areas drawn inside it. Saves the ones that changed. */
+export async function recomputeAcres(tractId: string, pastures: Pasture[]) {
+  const mine = pastures.filter((p) => p.tract_id === tractId);
+  const cut = unionAll(mine.filter((p) => p.use !== "graze" && p.shape).map((p) => p.shape!));
+  const sb = supabase();
+  for (const p of mine) {
+    if (!p.shape) continue;
+    const a = round1(acresOf(p.use === "graze" ? minus(p.shape, cut) : p.shape));
+    if (a !== p.acres) await sb.from("pastures").update({ acres: a }).eq("id", p.id);
+  }
+}
+
+/* ---------- County parcels (tap the map to look one up) ----------
+   Iowa's statewide parcel file (University of Iowa, Nov 2017). Old, but the lines rarely move;
+   owner names may be out of date, so it's shown as "on record in 2017". */
+const STATE_PARCELS = "https://services3.arcgis.com/kd9gaiUExYqUbnoq/arcgis/rest/services/Iowa_Parcels_2017/FeatureServer/0/query";
+export type CountyParcel = { key: string; county: string; parcel_no: string; deed_holder: string; class: string; acres: number; shape: Shape };
+
+export async function parcelAt(lat: number, lng: number): Promise<CountyParcel | null> {
+  const q = new URLSearchParams({
+    geometry: `${lng},${lat}`, geometryType: "esriGeometryPoint", inSR: "4326", spatialRel: "esriSpatialRelIntersects",
+    outFields: "COUNTYNAME,PARCELNUMB,PARCELCLAS,DEEDHOLDER", returnGeometry: "true", outSR: "4326", f: "geojson",
+  });
+  const r = await fetch(`${STATE_PARCELS}?${q}`);
+  if (!r.ok) throw new Error("County parcel lookup didn't answer. Try again.");
+  const j = await r.json() as { features?: Feature<Geometry, Record<string, string>>[] };
+  const f = j.features?.[0];
+  if (!f || (f.geometry.type !== "Polygon" && f.geometry.type !== "MultiPolygon")) return null;
+  const p = f.properties;
+  const shape = f.geometry as Shape;
+  const county = titleCase(p.COUNTYNAME ?? "");
+  return { key: `${county}|${p.PARCELNUMB}`, county, parcel_no: p.PARCELNUMB ?? "", deed_holder: (p.DEEDHOLDER ?? "").replace(/\s+/g, " ").trim(), class: titleCase(p.PARCELCLAS ?? ""), acres: round1(acresOf(shape)), shape };
+}
+const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+
+/* ---------- Saving ---------- */
+
+export async function addTract(t: { name: string; tenure: Tenure; county?: string | null; acres?: number | null; shape?: Shape | null; source?: string; notes?: string | null; parcels?: CountyParcel[] }) {
+  const sb = supabase();
+  const acres = t.shape ? round1(acresOf(t.shape)) : t.acres ?? null;
+  const { data, error } = await sb.from("land_tracts").insert({ name: t.name, tenure: t.tenure, county: t.county ?? null, acres, shape: t.shape ?? null, source: t.source ?? "manual", notes: t.notes ?? null }).select("id").single();
+  if (error) throw error;
+  if (t.parcels?.length) {
+    const { error: e2 } = await sb.from("land_parcels").insert(t.parcels.map((p) => ({ tract_id: data.id, county: p.county, parcel_no: p.parcel_no, deed_holder: p.deed_holder, class: p.class, acres: p.acres, shape: p.shape, source: "Iowa statewide parcels 2017" })));
+    if (e2) throw e2;
+  }
+  // Start with the whole piece as one pasture so animals can go on it right away; Brian splits it up later.
+  await sb.from("pastures").insert({ tract_id: data.id, name: "Whole farm", use: "graze", shape: t.shape ?? null, acres });
+  return data.id as string;
+}
+
+export async function updateTract(id: string, patch: Partial<Pick<Tract, "name" | "tenure" | "notes" | "acres" | "shape">>) {
+  const { error } = await supabase().from("land_tracts").update(patch).eq("id", id);
+  if (error) throw error;
+}
+export async function deleteTract(id: string) {
+  const { error } = await supabase().from("land_tracts").delete().eq("id", id);
+  if (error) throw error;
+}
+
+/** Save a newly drawn pasture. If the ground still only has its starting "Whole farm" pasture and nothing has
+    ever grazed it, that placeholder is dropped once real pastures are drawn. */
+export async function addPasture(p: { tract_id: string; name: string; use: PastureUse; shape: Shape | null; acres?: number | null }, all: LandData) {
+  const sb = supabase();
+  const acres = p.shape ? round1(acresOf(p.shape)) : p.acres ?? null;
+  const { data, error } = await sb.from("pastures").insert({ tract_id: p.tract_id, name: p.name, use: p.use, shape: p.shape, acres }).select("*").single();
+  if (error) throw error;
+  const mine = all.pastures.filter((x) => x.tract_id === p.tract_id);
+  const placeholder = mine.length === 1 && mine[0].name === "Whole farm" ? mine[0] : null;
+  if (placeholder && p.use === "graze") {
+    const s = all.stats.get(placeholder.id);
+    if (!s || (s.head === 0 && s.calves === 0 && s.days_total === 0)) await sb.from("pastures").delete().eq("id", placeholder.id);
+  }
+  const fresh = (await sb.from("pastures").select("*").eq("tract_id", p.tract_id)).data as Pasture[] ?? [];
+  await recomputeAcres(p.tract_id, fresh.map((x) => ({ ...x, acres: x.acres == null ? null : Number(x.acres) })));
+  return data as Pasture;
+}
+
+export async function updatePasture(p: Pasture, patch: Partial<Pick<Pasture, "name" | "use" | "shape" | "acres" | "notes">>) {
+  const sb = supabase();
+  const next = { ...patch };
+  if (patch.shape) next.acres = round1(acresOf(patch.shape));
+  const { error } = await sb.from("pastures").update(next).eq("id", p.id);
+  if (error) throw error;
+  if (patch.shape || patch.use) {
+    const fresh = (await sb.from("pastures").select("*").eq("tract_id", p.tract_id)).data as Pasture[] ?? [];
+    await recomputeAcres(p.tract_id, fresh.map((x) => ({ ...x, acres: x.acres == null ? null : Number(x.acres) })));
+  }
+}
+export async function deletePasture(id: string) {
+  const { error } = await supabase().from("pastures").delete().eq("id", id);
+  if (error) throw error;
+}
+
+/** Move animals into a pasture (or off, with null) as of a date. Unweaned calves follow their mothers unless told not to. */
+export async function moveAnimals(ids: string[], pastureId: string | null, on: string, withCalves = true): Promise<number> {
+  const { data, error } = await supabase().rpc("move_animals", { p_ids: ids, p_pasture: pastureId, p_on: on, p_with_calves: withCalves });
+  if (error) throw error;
+  invalidate(KEY);
+  return Number(data ?? 0);
+}
+
+export const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+/** "Bell Farm · West 80" */
+export function pastureLabel(id: string | null | undefined, land: LandData | undefined) {
+  if (!id || !land) return "";
+  const p = land.pastures.find((x) => x.id === id);
+  if (!p) return "";
+  const t = land.tracts.find((x) => x.id === p.tract_id);
+  const mine = land.pastures.filter((x) => x.tract_id === p.tract_id);
+  return mine.length === 1 && p.name === "Whole farm" ? t?.name ?? p.name : `${t?.name ?? ""} · ${p.name}`;
+}
+
+export const ageText = (mo: number | null | undefined) => {
+  if (mo == null) return "—";
+  const y = Math.floor(mo / 12), m = Math.round(mo % 12);
+  return y ? `${y} yr${m ? ` ${m} mo` : ""}` : `${m} mo`;
+};

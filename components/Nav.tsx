@@ -8,7 +8,7 @@ import { refreshPeople } from "@/lib/people";
 import { preloadAll } from "@/lib/preload";
 import {
   BarChart3, BookOpen, Dna, FileText, Gavel, HandCoins, Handshake, History, LayoutGrid, Lightbulb, MessageCircle,
-  ListOrdered, PenLine, Settings, Users, Wheat, type LucideIcon,
+  Fence, ListOrdered, PenLine, Settings, Users, Wheat, type LucideIcon,
 } from "lucide-react";
 
 type Item = { href: string; label: string; icon: LucideIcon; hint?: string };
@@ -18,6 +18,7 @@ const PRIMARY: Item[] = [
   { href: "/", label: "Ask", icon: MessageCircle, hint: "Ask anything by voice or text" },
   { href: "/people", label: "People", icon: Users, hint: "Customers and prospects" },
   { href: "/herd", label: "Herd", icon: Wheat, hint: "Every animal, EPDs and pedigree" },
+  { href: "/pasture", label: "Pasture", icon: Fence, hint: "Ground, pastures and who's on them" },
   { href: "/sale", label: "Sale Day", icon: Gavel, hint: "Check-in, clerking, invoices, private treaty" },
   { href: "/history", label: "Sales History", icon: History, hint: "Every lot, buyer and price" },
   { href: "/descriptions", label: "Descriptions", icon: PenLine, hint: "Sale book write-ups" },
@@ -36,15 +37,15 @@ const TABS: Item[] = [
   { href: "/people", label: "People", icon: Users },
   { href: "/herd", label: "Herd", icon: Wheat },
 ];
-// Phone "More" panel, three across: Genetics, Sale Books / Reports, Sales History, Credits / Insights, Descriptions, Sale Order / Sale Day, Admin.
-const SHEET_ORDER = ["/analytics", "/catalogs", "/reports", "/history", "/credits", "/insights", "/web-activity", "/descriptions", "/sale-order", "/sale", "/admin"];
+// Phone "More" panel, three across: Pasture, Genetics, Sale Books / Reports, Sales History, Credits / Insights, Descriptions, Sale Order / Sale Day, Admin.
+const SHEET_ORDER = ["/pasture", "/analytics", "/catalogs", "/reports", "/history", "/credits", "/insights", "/web-activity", "/descriptions", "/sale-order", "/sale", "/admin"];
 const ORDER: Item = { href: "/sale-order", label: "Sale Order", icon: ListOrdered, hint: "Lot numbers for the next sale" };
 const ALL = [...PRIMARY, ...MORE, ORDER, { href: "/private-treaty", label: "Private Treaty", icon: Handshake }];
 
 // Desktop sidebar: grouped sections at the top, Admin on its own at the bottom.
 const byHref = (h: string) => ALL.find((i) => i.href === h)!;
 const GROUPS: { title: string; items: Item[] }[] = [
-  { title: "Main", items: ["/", "/people", "/herd"].map(byHref) },
+  { title: "Main", items: ["/", "/people", "/herd", "/pasture"].map(byHref) },
   { title: "Tools", items: ["/analytics", "/reports", "/insights", "/web-activity"].map(byHref) },
   { title: "Sale", items: ["/history", "/descriptions", "/sale-order", "/catalogs", "/credits", "/sale"].map(byHref) },
 ];

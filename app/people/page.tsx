@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { Plus, Search, X } from "lucide-react";
 import Funnel from "@/components/people/Funnel";
 import StatusSelect from "@/components/people/StatusSelect";
-import { cachedPeople, onPeople, refreshPeople, type PersonRow } from "@/lib/people";
+import { addNoteToMany, cachedPeople, onPeople, refreshPeople, setManyStatuses, type PersonRow } from "@/lib/people";
+import BulkBar, { AllBox, bulkBtn } from "@/components/BulkBar";
 import { money } from "@/lib/format";
 import PersonForm, { emptyDraft, savePerson, type PersonDraft } from "@/components/PersonForm";
 import { SortTh, compareValues, type SortState } from "@/components/Sortable";
 import { ListPage, PAGE_SIZE, Pager, Segmented, TableBox } from "@/components/DataTable";
 import MultiSelect from "@/components/MultiSelect";
-import { STATUSES, currentStatus } from "@/lib/status";
+import { STATUSES, currentStatus, type StatusKey } from "@/lib/status";
 
 type Person = PersonRow;
 
@@ -44,6 +45,12 @@ export default function People() {
 
   useEffect(() => { const c = cachedPeople(); if (c) setRows(c); const off = onPeople(setRows); refreshPeople().then(setRows); return off; }, []);
   useEffect(() => { setPage(0); }, [q, kind, recency, state, sort]);
+  const [picks, setPicks] = useState<Set<string>>(new Set());
+  const [bulk, setBulk] = useState<null | "status" | "note">(null);
+  const [bulkMsg, setBulkMsg] = useState<string | null>(null);
+  useEffect(() => { if (!bulkMsg) return; const t = setTimeout(() => setBulkMsg(null), 6000); return () => clearTimeout(t); }, [bulkMsg]);
+  const pick = (id: string) => setPicks((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const clearPicks = () => { setPicks(new Set()); setBulk(null); };
 
   const states = useMemo(() => [...new Set((rows ?? []).map((p) => p.state?.trim().toUpperCase()).filter((s): s is string => !!s))].sort(), [rows]);
 
@@ -101,6 +108,13 @@ export default function People() {
           </div>
         </div>
       </div>
+      <BulkBar count={picks.size} noun="person" plural="people" onClear={clearPicks}
+        panel={bulk === "status" ? <BulkStatus n={picks.size} onSave={async (to, reason) => { await setManyStatuses([...picks], to, reason); setBulkMsg(`Status changed for ${picks.size} ${picks.size === 1 ? "person" : "people"}.`); clearPicks(); }} />
+          : bulk === "note" ? <BulkNote n={picks.size} onSave={async (note) => { await addNoteToMany([...picks], note); setBulkMsg(`Note added to ${picks.size} ${picks.size === 1 ? "person" : "people"}.`); clearPicks(); }} /> : undefined}>
+        <button className={bulkBtn(bulk === "status")} onClick={() => setBulk(bulk === "status" ? null : "status")}>Change status</button>
+        <button className={bulkBtn(bulk === "note")} onClick={() => setBulk(bulk === "note" ? null : "note")}>Add a note</button>
+      </BulkBar>
+      {bulkMsg && <p className="shrink-0 text-sm text-stone-600">{bulkMsg}</p>}
       {view === "funnel" ? (<>
         {rows ? <Funnel rows={shown} onError={setMoveErr} /> : <div className="py-6 text-center text-stone-500">Loading…</div>}
         <div className="shrink-0 text-sm text-stone-500">{shown.length.toLocaleString()} people · drag a card to another column to change their status</div>
@@ -108,6 +122,7 @@ export default function People() {
       <TableBox resetKey={`${page}|${q}|${kind.join()}|${recency}|${state}|${sort.key}|${sort.dir}`}>
         <table className="grid-t">
           <thead><tr>
+            <th className="w-8"><AllBox total={shown.length} picked={shown.filter((p) => picks.has(p.person_id)).length} onAll={(on) => setPicks((cur) => { const n = new Set(cur); shown.forEach((p) => on ? n.add(p.person_id) : n.delete(p.person_id)); return n; })} /></th>
             <SortTh k="name" sort={sort} onSort={toggle}>Name</SortTh><SortTh k="ranch" sort={sort} onSort={toggle}>Ranch</SortTh><SortTh k="loc" sort={sort} onSort={toggle}>Location</SortTh>
             <SortTh k="phone" sort={sort} onSort={toggle}>Phone</SortTh><SortTh k="email" sort={sort} onSort={toggle}>Email</SortTh><SortTh k="status" sort={sort} onSort={toggle}>Status</SortTh>
             <SortTh k="head" sort={sort} onSort={toggle} right>Head</SortTh><SortTh k="spent" sort={sort} onSort={toggle} right>Spent</SortTh><SortTh k="sales" sort={sort} onSort={toggle} right>Sales</SortTh>
@@ -115,7 +130,8 @@ export default function People() {
           </tr></thead>
           <tbody>
             {slice.map((p) => (
-              <tr key={p.person_id}>
+              <tr key={p.person_id} className={picks.has(p.person_id) ? "bg-stone-50" : ""}>
+                <td><input type="checkbox" aria-label={`Select ${p.first_name} ${p.last_name}`} className="h-4 w-4 align-middle" checked={picks.has(p.person_id)} onChange={() => pick(p.person_id)} /></td>
                 <td className="whitespace-nowrap"><Link className="font-medium underline" href={`/people/${p.person_id}`}>{p.first_name} {p.last_name}</Link></td>
                 <td className="max-w-48 truncate text-stone-600" title={p.ranch ?? ""}>{p.ranch}</td>
                 <td className="whitespace-nowrap text-stone-600">{[p.city, p.state].filter(Boolean).join(", ")}</td>
@@ -129,13 +145,43 @@ export default function People() {
                 <td className="text-right tabular-nums text-stone-600">{p.last_year ?? ""}</td>
               </tr>
             ))}
-            {rows && !slice.length && <tr><td colSpan={11} className="py-6 text-center text-stone-500">No one matches.</td></tr>}
-            {!rows && <tr><td colSpan={11} className="py-6 text-center text-stone-500">Loading…</td></tr>}
+            {rows && !slice.length && <tr><td colSpan={12} className="py-6 text-center text-stone-500">No one matches.</td></tr>}
+            {!rows && <tr><td colSpan={12} className="py-6 text-center text-stone-500">Loading…</td></tr>}
           </tbody>
         </table>
       </TableBox>
       <Pager page={page} total={shown.length} onPage={go} noun="people" />
       </>)}
     </ListPage>
+  );
+}
+
+function BulkStatus({ n, onSave }: { n: number; onSave: (to: StatusKey, reason: string | null) => Promise<void> }) {
+  const [to, setTo] = useState<StatusKey>("warm");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <label className="w-56"><span className="label">New status</span>
+        <select className="input" value={to} onChange={(e) => setTo(e.target.value as StatusKey)}>{STATUSES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</select></label>
+      {to === "closed" && <label className="min-w-48 flex-1"><span className="label">Why closed</span><input className="input" placeholder="e.g. sold out, passed away" value={reason} onChange={(e) => setReason(e.target.value)} /></label>}
+      <button className="btn" disabled={busy} onClick={async () => { setBusy(true); setErr(null); try { await onSave(to, reason.trim() || null); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }}>{busy ? "Saving…" : `Set for ${n}`}</button>
+      {err && <p className="w-full text-sm text-red-700">{err}</p>}
+    </div>
+  );
+}
+
+function BulkNote({ n, onSave }: { n: number; onSave: (note: string) => Promise<void> }) {
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <div className="space-y-2">
+      <label className="block"><span className="label">Note for each of the {n}</span>
+        <textarea className="input min-h-20" placeholder="e.g. Mailed 2027 sale catalog" value={note} onChange={(e) => setNote(e.target.value)} /></label>
+      <button className="btn" disabled={busy || !note.trim()} onClick={async () => { setBusy(true); setErr(null); try { await onSave(note.trim()); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }}>{busy ? "Saving…" : "Add note"}</button>
+      {err && <p className="text-sm text-red-700">{err}</p>}
+    </div>
   );
 }

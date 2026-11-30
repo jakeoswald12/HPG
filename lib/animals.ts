@@ -28,8 +28,8 @@ export async function breedRef(category = "non_parent_bulls"): Promise<Record<st
 /* ---------- Herd list cache: instant Herd tab ----------
    Loaded once in the background when the app opens, kept in memory, and saved on the device
    so even a fresh app launch shows the herd immediately (then refreshes quietly). */
-export type HerdRow = Pick<AnimalRow, "id" | "reg_no" | "name" | "tattoo" | "sex" | "birth_date" | "status" | "sire_name" | "sire_label" | "eval"> & { current?: boolean };
-const HERD_KEY = "hpg_herd_v2";
+export type HerdRow = Pick<AnimalRow, "id" | "reg_no" | "name" | "tattoo" | "sex" | "birth_date" | "status" | "sire_name" | "sire_label" | "eval" | "dam_id"> & { current?: boolean; pasture_id?: string | null };
+const HERD_KEY = "hpg_herd_v3";
 let herdMem: HerdRow[] | null = null;
 let herdLoading: Promise<HerdRow[]> | null = null;
 const herdListeners = new Set<(rows: HerdRow[]) => void>();
@@ -39,8 +39,9 @@ export function cachedHerd(): HerdRow[] | null {
   try { const s = localStorage.getItem(HERD_KEY); if (s) herdMem = JSON.parse(s) as HerdRow[]; } catch { /* storage unavailable */ }
   return herdMem;
 }
-export function refreshHerd(): Promise<HerdRow[]> {
-  if (herdLoading) return herdLoading;
+/** `force` skips the one-minute reuse window (after an edit). */
+export function refreshHerd(force = false): Promise<HerdRow[]> {
+  if (herdLoading && !force) return herdLoading;
   herdLoading = (async () => {
     const { data, error } = await supabase().rpc("herd_list");
     if (error || !Array.isArray(data)) return herdMem ?? [];

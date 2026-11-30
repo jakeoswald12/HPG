@@ -89,3 +89,10 @@ a.underline:hover { text-decoration-color: currentColor; }
 .range-thumb::-webkit-slider-thumb { pointer-events: auto; appearance: none; height: 18px; width: 18px; border-radius: 9999px; background: #1c1917; border: 2px solid #fff; box-shadow: 0 0 0 1px #1c1917; cursor: pointer; }
 .range-thumb::-moz-range-thumb { pointer-events: auto; height: 16px; width: 16px; border-radius: 9999px; background: #1c1917; border: 2px solid #fff; cursor: pointer; }
 .range-thumb::-webkit-slider-runnable-track { height: 4px; background: #e7e5e4; border-radius: 9999px; }
+
+/* Pasture map: name labels sit on the shapes, only when zoomed in enough to read them */
+.leaflet-tooltip.pasture-label { background: transparent; border: 0; box-shadow: none; color: #fff; font-weight: 600; font-size: 12px; line-height: 1.2; text-align: center; text-shadow: 0 0 3px #000, 0 0 2px #000; display: none; padding: 0; }
+.leaflet-tooltip.pasture-label::before { display: none; }
+.show-labels .leaflet-tooltip.pasture-label { display: block; }
+.cursor-crosshair .leaflet-container, .cursor-crosshair.leaflet-container { cursor: crosshair; }
+.leaflet-container { font: inherit; z-index: 0; }

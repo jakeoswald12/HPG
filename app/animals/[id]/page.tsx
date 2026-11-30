@@ -1,5 +1,6 @@
 "use client";
 import AnimalNotes from "@/components/AnimalNotes";
+import AnimalPasture from "@/components/pasture/AnimalPasture";
 import BullWeb from "@/components/web/BullWeb";
 import { Segmented } from "@/components/DataTable";
 import Link from "next/link";
@@ -145,6 +146,7 @@ export default function AnimalPage({ params }: { params: Promise<{ id: string }>
             </div>}
             {a.sex === "bull" && <Link className="text-sm underline" href="/descriptions">Write or draft descriptions →</Link>}
           </div>
+          {a.status !== "reference" && <AnimalPasture animalId={id} sex={a.sex} />}
           <div className="card space-y-2">
             <h2 className="h2">Brian&apos;s notes</h2>
             <AnimalNotes animalId={id} />

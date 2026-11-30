@@ -63,6 +63,21 @@ export async function setInSale(animalId: string, inSale: boolean, year = SALE_Y
   return refresh(year);
 }
 
+/** Mark several bulls In or Out at once (Herd tab bulk edit). Same rules as setInSale, one save. */
+export async function setManyInSale(animalIds: string[], inSale: boolean, year = SALE_YEAR) {
+  if (!animalIds.length) return saleLineup(year);
+  const l = await saleLineup(year);
+  const moving = new Set(animalIds);
+  const all = lotOrder(l).filter((id) => l.get(id)?.lot_number != null);
+  const numbered = inSale ? all : all.filter((id) => !moving.has(id));
+  const { data: me } = await supabase().auth.getUser();
+  const at = new Date().toISOString();
+  const { error } = await supabase().from("sale_entries").upsert(animalIds.map((id) => ({ sale_year: year, animal_id: id, in_sale: inSale, lot_number: null, updated_at: at, updated_by: me.user?.email ?? null })));
+  if (error) throw error;
+  if (all.length) await saveOrder(inSale ? [...numbered, ...animalIds.filter((id) => !numbered.includes(id))] : numbered, year);
+  return refresh(year);
+}
+
 /* ---------- Suggested order ---------- */
 
 export const isSim = (a: { association?: string | null; breed?: string | null }) => a.association === "ASA" || /sim/i.test(a.breed ?? "");

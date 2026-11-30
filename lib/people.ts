@@ -68,3 +68,32 @@ export async function setPersonStatuses(personId: string, statuses: string[]): P
     throw new Error(error.message);
   }
 }
+
+/** Bulk status change from the People table. Picking someone's automatic status clears their hand pick
+    (same rule as one at a time), so this saves in two groups. */
+export async function setManyStatuses(ids: string[], to: import("@/lib/status").StatusKey, closedReason?: string | null): Promise<void> {
+  const want = new Set(ids);
+  const rows = (mem ?? []).filter((p) => want.has(p.person_id));
+  const clear = rows.filter((p) => p.auto_status === to && to !== "closed").map((p) => p.person_id);
+  const pin = ids.filter((id) => !clear.includes(id));
+  const before = mem;
+  const reason = to === "closed" ? (closedReason ?? null) : null;
+  if (mem) publish(mem.map((p) => !want.has(p.person_id) ? p : { ...p, statuses: clear.includes(p.person_id) ? [] : [to], closed_reason: reason }));
+  const sb = supabase();
+  for (const [group, statuses] of [[clear, [] as string[]], [pin, [to]]] as const) {
+    for (let i = 0; i < group.length; i += 200) {
+      const { error } = await sb.from("people").update({ statuses, closed_reason: reason }).in("id", group.slice(i, i + 200));
+      if (error) { if (before) publish(before); throw new Error(error.message); }
+    }
+  }
+}
+
+/** Add the same note to several people at once (e.g. "Mailed 2027 catalog"). */
+export async function addNoteToMany(ids: string[], note: string): Promise<void> {
+  const { data: me } = await supabase().auth.getUser();
+  const by = me.user?.email ?? null;
+  for (let i = 0; i < ids.length; i += 200) {
+    const { error } = await supabase().from("activities").insert(ids.slice(i, i + 200).map((person_id) => ({ person_id, kind: "note", details: note, created_by: by })));
+    if (error) throw new Error(error.message);
+  }
+}
