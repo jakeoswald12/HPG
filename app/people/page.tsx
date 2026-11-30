@@ -34,7 +34,7 @@ export default function People() {
   const [kind, setKind] = useState<string[]>([]);
   const [recency, setRecency] = useState<"any" | "recent" | "lapsed">("any");
   const [state, setState] = useState("");
-  const [sort, setSort] = useState<NonNullable<SortState>>({ key: "head", dir: "desc" });
+  const [sort, setSort] = useState<NonNullable<SortState>>({ key: "spent", dir: "desc" });
   const [page, setPage] = useState(0);
   const since = new Date().getFullYear() - 3;
   const [view, setViewState] = useState<"table" | "funnel">("table");
