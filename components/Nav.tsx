@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useMe } from "@/lib/hooks";
 import { refreshHerd } from "@/lib/animals";
 import { refreshPeople } from "@/lib/people";
@@ -86,16 +86,15 @@ export default function Nav() {
           <img src="/icon-192.png" alt="" className="h-10 w-10 rounded-[11px] shadow-sm" />
         </Link>
         <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1.5 pb-3">
+          {/* Items are spaced by flexible gaps that share the sidebar's height equally (so the menu fills it top to
+              bottom), each capped at 14px. On tall screens the leftover space collects above Admin instead. */}
           {GROUPS.map((g, gi) => (
-            <div key={g.title} className={gi ? "mt-2.5 border-t-[1.5px] border-stone-300 pt-2.5" : ""}>
-              <div className="space-y-0.5">{g.items.map((l) => <SideRow key={l.href} item={l} on={isOn(path, l.href)} />)}</div>
-            </div>
+            <Fragment key={g.title}>
+              {gi > 0 && <><Gap /><Divider /></>}
+              {g.items.map((l, i) => <Fragment key={l.href}>{(gi > 0 || i > 0) && <Gap />}<SideRow item={l} on={isOn(path, l.href)} /></Fragment>)}
+            </Fragment>
           ))}
-          {showAdmin && (
-            <div className="mt-auto pt-2.5">
-              <div className="border-t-[1.5px] border-stone-300 pt-2.5"><SideRow item={ADMIN} on={isOn(path, ADMIN.href)} /></div>
-            </div>
-          )}
+          {showAdmin && <><Gap fill /><Divider /><Gap /><SideRow item={ADMIN} on={isOn(path, ADMIN.href)} /></>}
         </nav>
       </aside>
 
@@ -148,6 +147,9 @@ function Tab({ item, on }: { item: Item; on: boolean }) {
     </Link>
   );
 }
+
+const Gap = ({ fill }: { fill?: boolean }) => <div aria-hidden className={`min-h-0.5 flex-1 basis-0 ${fill ? "" : "max-h-3.5"}`} />;
+const Divider = () => <div aria-hidden className="mx-1 h-[1.5px] shrink-0 bg-stone-300" />;
 
 function SideRow({ item, on }: { item: Item; on: boolean }) {
   const I = item.icon;
