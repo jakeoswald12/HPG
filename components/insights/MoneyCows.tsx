@@ -58,14 +58,6 @@ export default function MoneyCows() {
         <p className="text-sm text-stone-500">Dollar figures are in 2026 money: each son&apos;s price is scaled to the 2026 sale, where the median bull brought {usd(M)}.<Fn n={2} /></p>
       </Section>
 
-      <TopCows />
-      <Repeat />
-      <Genetics />
-      <Families />
-      <Timing />
-      <Fertility />
-      <Lists />
-
       <Section kicker="Looking ahead" title="What the cow-herd changes are worth: 2027–2030">
         <p className="text-[16px] text-stone-700">Two paths for the next four sales. <b>Gray:</b> keep running the cows the way you do now. <b>Red:</b> make the cow-herd changes from this paper. Sire and SimAngus changes are in the &ldquo;What Buyers Pay For&rdquo; paper.</p>
         <Projection levers={["earlier", "skippers", "threeYr", "heifers"]} fn={11} />
@@ -75,6 +67,14 @@ export default function MoneyCows() {
           <>The cow changes alone are worth roughly <b>$190,000 a year</b> once they&apos;re in place. Add better sires and fall SimAngus from the other paper and it&apos;s about $320,000.</>,
         ]} />
       </Section>
+
+      <TopCows />
+      <Repeat />
+      <Genetics />
+      <Families />
+      <Timing />
+      <Fertility />
+      <Lists />
 
       <Section kicker="What to do" title="How to run the cow herd for money">
         <div className="grid gap-3 sm:grid-cols-2">

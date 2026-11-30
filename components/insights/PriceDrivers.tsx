@@ -69,6 +69,16 @@ export default function PriceDrivers() {
         <p className="text-sm text-stone-500">All dollar figures are in 2026 money so years compare fairly: each bull&apos;s price is scaled to the 2026 sale, where the median bull brought {usd(MED)}.<Fn n={2} /></p>
       </Section>
 
+      <Section kicker="Looking ahead" title="What the changes are worth: 2027–2030">
+        <p className="text-[16px] text-stone-700">Two paths for the next four sales. <b>Gray:</b> keep doing what you&apos;re doing; your genetics keep pace with the breed and the price follows the market. <b>Red:</b> make the changes from this paper and the cow paper. Each change is priced with the numbers found above.</p>
+        <Projection levers={["sires", "earlier", "simFall", "skippers", "threeYr", "heifers"]} fn={13} />
+        <Bullets items={[
+          <><b>2027 should gross about $2.0 million</b> if the market holds — a bit under 2026&apos;s $2.14 million, because we don&apos;t count on another $130,000 bull.</>,
+          <><b>The two biggest levers are sires and calving date.</b> Both are decided this winter and spring, at AI time.</>,
+          <>Once in place, the changes are worth roughly <b>$320,000 a year</b> at today&apos;s prices, about a 16% raise on the same number of bulls. That gap keeps paying every sale after 2030.</>,
+        ]} />
+      </Section>
+
       <BigPicture />
       <Drivers />
       <Explorer />
@@ -81,16 +91,6 @@ export default function PriceDrivers() {
       <Sires />
       <Buyers />
       <Calculator />
-
-      <Section kicker="Looking ahead" title="What the changes are worth: 2027–2030">
-        <p className="text-[16px] text-stone-700">Two paths for the next four sales. <b>Gray:</b> keep doing what you&apos;re doing; your genetics keep pace with the breed and the price follows the market. <b>Red:</b> make the changes from this paper and the cow paper. Each change is priced with the numbers found above.</p>
-        <Projection levers={["sires", "earlier", "simFall", "skippers", "threeYr", "heifers"]} fn={13} />
-        <Bullets items={[
-          <><b>2027 should gross about $2.0 million</b> if the market holds — a bit under 2026&apos;s $2.14 million, because we don&apos;t count on another $130,000 bull.</>,
-          <><b>The two biggest levers are sires and calving date.</b> Both are decided this winter and spring, at AI time.</>,
-          <>Once in place, the changes are worth roughly <b>$320,000 a year</b> at today&apos;s prices, about a 16% raise on the same number of bulls. That gap keeps paying every sale after 2030.</>,
-        ]} />
-      </Section>
 
       <Section kicker="What to do" title="Where to focus the herd">
         <div className="grid gap-3 sm:grid-cols-2">
