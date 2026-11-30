@@ -5,7 +5,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase/client";
 import { money } from "@/lib/format";
 import { draftFrom, savePerson, type PersonDraft } from "@/components/PersonForm";
-import { STATUSES, currentStatus, statusesFor, statusLabel, type StatusKey } from "@/lib/status";
+import { STATUSES, currentStatus, statusesFor, type StatusKey } from "@/lib/status";
 import { refreshPeople } from "@/lib/people";
 import { Mail, Phone } from "lucide-react";
 import type { PersonHit } from "@/components/PersonPicker";
@@ -89,9 +89,8 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {interest && <InterestChip level={interest} className="!px-3 !py-1.5 !text-sm" />}
             <select className="input min-h-9 w-52 py-1.5 text-sm font-medium" aria-label="Status"
-              title={auto ? `Automatic status: ${statusLabel(auto)}` : undefined}
               value={shown[0]} onChange={(e) => setDraft((d) => d && { ...d, statuses: statusesFor(e.target.value as StatusKey, auto) })}>
-              {STATUSES.map((st) => <option key={st.key} value={st.key}>{st.label}{st.key === auto ? " (automatic)" : ""}</option>)}
+              {STATUSES.map((st) => <option key={st.key} value={st.key}>{st.label}</option>)}
             </select>
             {shown.includes("closed") && (
               <input className="input min-h-9 w-80 max-w-full py-1.5 text-sm" placeholder="Why closed? e.g. sold his herd" value={draft.closed_reason ?? ""} onChange={(e) => set("closed_reason")(e.target.value)} aria-label="Closed reason" />
