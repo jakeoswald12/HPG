@@ -85,7 +85,7 @@ export default function PastureMap({ land, sel, onSelect, mode, picked, draft, o
       const c = gone ? COLORS.former : COLORS[p.use] ?? COLORS.pasture;
       const lyr = L.geoJSON(p.shape as never, { style: { color: on ? "#ffffff" : c, weight: on ? 4 : 1.5, fillColor: c, fillOpacity: on ? 0.4 : gone ? 0.08 : p.use === "pasture" ? 0.18 : 0.38 } });
       const s = land.stats.get(p.id);
-      lyr.bindTooltip(`<b>${esc(land.pastures.filter((x) => x.tract_id === p.tract_id).length === 1 ? t?.name ?? p.name : p.name)}</b>${gone ? "<br>former ground" : p.use === "pasture" && s && (s.head || s.calves) ? `<br>${s.head} hd${s.calves ? ` + ${s.calves} calves` : ""}` : p.use !== "pasture" ? `<br>${p.use === "row_crop" ? "row crop" : "timber"}` : ""}`,
+      lyr.bindTooltip(`<b>${esc(land.pastures.filter((x) => x.tract_id === p.tract_id).length === 1 ? t?.name ?? p.name : p.name)}</b>${gone ? "<br>former farm" : p.use === "pasture" && s && (s.head || s.calves) ? `<br>${s.head} hd${s.calves ? ` + ${s.calves} calves` : ""}` : p.use !== "pasture" ? `<br>${p.use === "row_crop" ? "row crop" : "timber"}` : ""}`,
         { permanent: true, direction: "center", className: "pasture-label" });
       lyr.on("click", (e) => { if (cb.current.mode !== "view") return; L.DomEvent.stopPropagation(e); cb.current.onSelect({ kind: "pasture", id: p.id }); });
       lyr.eachLayer((l) => byId.current.set(`pasture:${p.id}`, l as L.Polygon));
@@ -139,7 +139,7 @@ export default function PastureMap({ land, sel, onSelect, mode, picked, draft, o
       <div ref={box} className="h-full w-full" />
       <div className="pointer-events-none absolute bottom-6 left-2 z-[500] grid grid-cols-2 gap-x-3 rounded-lg bg-white/90 px-2 py-1 text-[10px] leading-4 text-stone-700 shadow md:block md:px-2.5 md:py-1.5 md:text-[11px] md:leading-5">
         <Key c={COLORS.owned} line>Owned</Key><Key c={COLORS.rented} line dashed>Rented</Key>
-        <Key c={COLORS.pasture}>Pasture</Key><Key c={COLORS.timber}>Timber</Key><Key c={COLORS.row_crop}>Row crop</Key><Key c={COLORS.former} line dashed>Former ground</Key>
+        <Key c={COLORS.pasture}>Pasture</Key><Key c={COLORS.timber}>Timber</Key><Key c={COLORS.row_crop}>Row crop</Key><Key c={COLORS.former} line dashed>Former farm</Key>
       </div>
     </div>
   );

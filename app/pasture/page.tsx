@@ -53,7 +53,7 @@ export default function PasturePage() {
     if (panel.k === "newPasture") {
       const t = land?.tracts.find((x) => x.id === panel.tractId);
       const clipped = clipTo(g, t?.shape ?? null);
-      if (!clipped) { setErr("That shape is outside this ground. Draw it inside the yellow line."); return; }
+      if (!clipped) { setErr("That shape is outside this farm. Draw it inside the yellow line."); return; }
       setPanel({ ...panel, shape: clipped });
     }
   };
@@ -63,9 +63,9 @@ export default function PasturePage() {
       <div className="relative isolate h-[46vh] shrink-0 md:h-full md:min-w-0 md:flex-1">
         {land ? <PastureMap land={land} sel={sel} onSelect={(s) => {
             if (!s) return;
+            // Clicking anywhere on a farm opens the farm (its fields are listed there).
             const p = s.kind === "pasture" ? land.pastures.find((x) => x.id === s.id) : null;
-            const lone = p && land.pastures.filter((x) => x.tract_id === p.tract_id).length === 1;
-            go(s.kind === "tract" || lone ? { k: "tract", id: p?.tract_id ?? s.id } : { k: "pasture", id: s.id });
+            go({ k: "tract", id: p?.tract_id ?? s.id });
           }}
           mode={mode} picked={picked} draft={panel.k === "add" || panel.k === "newPasture" ? panel.shape ?? null : null} onPick={onPick} onDrawn={onDrawn} focus={focus}
           edit={panel.k === "editShape" ? panel.target : null} editApi={(a) => { editApi.current = a; }} />
@@ -110,7 +110,7 @@ function Overview({ land, herd, go }: { land: LandData; herd: HerdRow[] | null; 
     <>
       <div className="flex items-center justify-between gap-2">
         <h1 className="h1">Pasture</h1>
-        <button className="btn min-h-10 px-3 text-sm" onClick={() => go({ k: "add", how: null })}><Plus className="h-4 w-4" />Add ground</button>
+        <button className="btn min-h-10 px-3 text-sm" onClick={() => go({ k: "add", how: null })}><Plus className="h-4 w-4" />Add farm</button>
       </div>
       <div className="grid grid-cols-3 gap-2">
         <Stat label="Owned" value={`${Math.round(owned)} ac`} />
@@ -122,49 +122,51 @@ function Overview({ land, herd, go }: { land: LandData; herd: HerdRow[] | null; 
       </div>
       {unplaced > 0 && <p className="text-sm text-stone-500">{unplaced} animals in the current herd aren&apos;t on a pasture yet. <Link className="underline" href="/herd">Pick them on the Herd tab</Link> and use Move to pasture.</p>}
       <div className="space-y-2">
-        {land.tracts.filter(isCurrent).map((t) => <GroundCard key={t.id} t={t} land={land} go={go} />)}
-        {!land.tracts.length && <p className="text-stone-500">No ground yet. Press Add ground.</p>}
+        {land.tracts.filter(isCurrent).map((t) => <FarmCard key={t.id} t={t} land={land} go={go} />)}
+        {!land.tracts.length && <p className="text-stone-500">No farms yet. Press Add farm.</p>}
       </div>
       {former.length > 0 && <div className="space-y-2">
-        <h2 className="pt-2 text-xs font-semibold uppercase tracking-wider text-stone-500">Former ground</h2>
-        {former.map((t) => <GroundCard key={t.id} t={t} land={land} go={go} />)}
+        <h2 className="pt-2 text-xs font-semibold uppercase tracking-wider text-stone-500">Former farms</h2>
+        {former.map((t) => <FarmCard key={t.id} t={t} land={land} go={go} />)}
       </div>}
-      <p className="text-xs text-stone-400">Owned ground is what Clarke County lists under Brian &amp; Melinda Oswald&apos;s trust (checked Nov 2026). Clarke and the six counties around it were searched. Ground sold or no longer rented stays under Former ground with its grazing history.</p>
+      <p className="text-xs text-stone-400">Owned farms are what Clarke County lists under Brian &amp; Melinda Oswald&apos;s trust (checked Nov 2026). Clarke and the six counties around it were searched. Farms sold or no longer rented stay under Former farms with their grazing history.</p>
     </>
   );
 }
 
-/** One short row per piece of ground: name, owned/rented, acres, head. */
-function GroundCard({ t, land, go }: { t: Tract; land: LandData; go: Nav }) {
-  const head = land.pastures.filter((p) => p.tract_id === t.id).reduce((n, p) => n + (land.stats.get(p.id)?.head ?? 0), 0);
+/** A farm: one short row (name, owned/rented, acres, head). Once it's split into fields, each field is listed under it. */
+function FarmCard({ t, land, go }: { t: Tract; land: LandData; go: Nav }) {
+  const fields = land.pastures.filter((p) => p.tract_id === t.id);
+  const head = fields.reduce((n, p) => n + (land.stats.get(p.id)?.head ?? 0), 0);
   const now = isCurrent(t);
   return (
-    <button onClick={() => go({ k: "tract", id: t.id }, { kind: "tract", id: t.id })}
-      className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition ${now ? "border-stone-200 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04)] hover:border-stone-300" : "border-dashed border-stone-300 text-stone-500 hover:bg-white"}`}>
-      <span className={`min-w-0 flex-1 truncate font-semibold ${now ? "text-stone-900" : ""}`}>{t.name}</span>
-      <Tag tenure={t.tenure} />
-      <span className="w-16 shrink-0 text-right text-sm tabular-nums text-stone-600">{t.acres != null ? `${Math.round(t.acres)} ac` : "—"}</span>
-      {now && <span className="w-12 shrink-0 text-right text-sm tabular-nums"><b>{head}</b> <span className="text-stone-500">hd</span></span>}
-    </button>
+    <div className={`overflow-hidden rounded-xl border ${now ? "border-stone-200 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04)]" : "border-dashed border-stone-300 text-stone-500"}`}>
+      <button onClick={() => go({ k: "tract", id: t.id }, { kind: "tract", id: t.id })} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-stone-50">
+        <span className={`min-w-0 flex-1 truncate font-semibold ${now ? "text-stone-900" : ""}`}>{t.name}</span>
+        <Tag tenure={t.tenure} />
+        <span className="w-16 shrink-0 text-right text-sm tabular-nums text-stone-600">{t.acres != null ? `${Math.round(t.acres)} ac` : "—"}</span>
+        {now && <span className="w-12 shrink-0 text-right text-sm tabular-nums"><b>{head}</b> <span className="text-stone-500">hd</span></span>}
+      </button>
+      {fields.length > 1 && <div className="divide-y divide-stone-100 border-t border-stone-100 px-2 py-1">
+        {fields.map((p) => <PastureRow key={p.id} p={p} land={land} onClick={() => go({ k: "pasture", id: p.id }, { kind: "pasture", id: p.id })} />)}
+      </div>}
+    </div>
   );
 }
 
 function PastureRow({ p, land, onClick }: { p: Pasture; land: LandData; onClick: () => void }) {
   const s = land.stats.get(p.id);
   return (
-    <button onClick={onClick} className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left hover:bg-stone-50">
-      <span className="min-w-0">
-        <span className="block truncate font-medium text-stone-800">{p.name}</span>
-        <span className="block text-xs text-stone-500">{p.use === "pasture" ? `${p.acres != null ? `${round1(p.acres)} ac` : "no acres"}${s?.days_year ? ` · grazed ${s.days_year} days this year` : ""}` : usageLabel(p.use)}</span>
-      </span>
-      {p.use === "pasture" && <span className="shrink-0 text-right text-sm tabular-nums">
-        <b>{s?.head ?? 0}</b> <span className="text-stone-500">hd</span>{s?.calves ? <span className="block text-xs text-stone-500">+ {s.calves} calves</span> : null}
-      </span>}
+    <button onClick={onClick} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-sm hover:bg-stone-50">
+      <span className="min-w-0 flex-1 truncate text-stone-800">{p.name}</span>
+      <span className="shrink-0 text-xs text-stone-500">{usageLabel(p.use)}</span>
+      <span className="w-16 shrink-0 text-right tabular-nums text-stone-600">{p.acres != null ? `${Math.round(p.acres)} ac` : "—"}</span>
+      <span className="w-12 shrink-0 text-right tabular-nums">{p.use === "pasture" ? <><b>{s?.head ?? 0}</b> <span className="text-stone-500">hd</span></> : ""}</span>
     </button>
   );
 }
 
-/* ---------- One piece of ground ---------- */
+/* ---------- One farm ---------- */
 
 function TractPanel({ land, id, herd, go, reload, safe }: { land: LandData; id: string; herd: HerdRow[] | null; go: Nav; reload: () => Promise<unknown>; safe: Safe }) {
   const t = land.tracts.find((x) => x.id === id);
@@ -173,12 +175,10 @@ function TractPanel({ land, id, herd, go, reload, safe }: { land: LandData; id: 
   const [acres, setAcres] = useState(t?.acres != null ? String(t.acres) : "");
   if (!t) return <Back go={go} />;
   const ps = land.pastures.filter((p) => p.tract_id === t.id);
-  const parcels = land.parcels.filter((p) => p.tract_id === t.id);
-  const grazeAc = ps.filter((p) => p.use === "pasture").reduce((s, p) => s + (p.acres ?? 0), 0);
   const single = ps.length === 1 ? ps[0] : null;
   const save = (patch: Partial<Tract>) => safe(async () => {
     await updateTract(t.id, patch);
-    // Ground that's still one area: keep the area's name the same as the ground's.
+    // A farm that isn't split into fields yet: its one field goes by the farm's name.
     if (patch.name && single) await updatePasture(single, { name: patch.name });
     await reload();
   });
@@ -191,34 +191,47 @@ function TractPanel({ land, id, herd, go, reload, safe }: { land: LandData; id: 
       </select>
       {single ? <>
         <PasturePanel land={land} id={single.id} herd={herd} go={go} reload={reload} safe={safe} embedded />
-        {t.shape && <button className="btn-ghost min-h-9 px-3 text-sm" onClick={() => go({ k: "newPasture", tractId: t.id, shape: null }, { kind: "tract", id: t.id })}><Pencil className="h-4 w-4" />Split into pastures</button>}
+        {t.shape && <button className="btn-ghost min-h-9 px-3 text-sm" onClick={() => go({ k: "newPasture", tractId: t.id, shape: null }, { kind: "tract", id: t.id })}><Pencil className="h-4 w-4" />Split into fields</button>}
       </> : <>
         {!t.shape && <label className="block"><span className="label">Total acres</span>
           <input className="input" inputMode="decimal" value={acres} onChange={(e) => setAcres(e.target.value)} onBlur={() => { const n = Number(acres); if (Number.isFinite(n) && n !== t.acres) save({ acres: n || null }); }} /></label>}
+        <FarmStats t={t} fields={ps} land={land} />
         <div className="card space-y-1 p-3">
-          <div className="flex items-center justify-between px-1"><h2 className="h2">{round1(t.acres ?? 0)} ac · {round1(grazeAc)} ac pasture</h2>
-            <button className="btn-ghost min-h-9 px-3 text-sm" onClick={() => go({ k: "newPasture", tractId: t.id, shape: null }, { kind: "tract", id: t.id })}><Pencil className="h-4 w-4" />Draw one</button></div>
+          <div className="flex items-center justify-between px-1"><h2 className="h2">Fields</h2>
+            <button className="btn-ghost min-h-9 px-3 text-sm" onClick={() => go({ k: "newPasture", tractId: t.id, shape: null }, { kind: "tract", id: t.id })}><Pencil className="h-4 w-4" />Draw a field</button></div>
           {ps.map((p) => <PastureRow key={p.id} p={p} land={land} onClick={() => go({ k: "pasture", id: p.id }, { kind: "pasture", id: p.id })} />)}
-          <p className="px-1 pt-1 text-xs text-stone-500">Draw each pasture inside the yellow line. Draw timber and row-crop ground the same way; those acres come off the pasture they sit in.</p>
+          <p className="px-1 pt-1 text-xs text-stone-500">Draw each field inside the yellow line and mark it Pasture, Timber or Row crop. A timber or row-crop field drawn inside a pasture takes its acres out of that pasture.</p>
         </div>
       </>}
       <label className="block"><span className="label">Notes</span>
         <textarea className="input min-h-20" value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (t.notes ?? "") && save({ notes })} /></label>
-      {parcels.length > 0 && <details className="card p-3 text-sm">
-        <summary className="cursor-pointer font-semibold">County parcels ({parcels.length})</summary>
-        <table className="grid-t mt-2"><thead><tr><th>Parcel</th><th>Class</th><th className="text-right">Acres</th></tr></thead>
-          <tbody>{parcels.map((p) => <tr key={p.id}><td className="font-mono text-xs">{p.county} {p.parcel_no}</td><td>{p.class}</td><td className="text-right tabular-nums">{p.acres}</td></tr>)}</tbody></table>
-        <p className="mt-2 text-xs text-stone-500">Owner on record: {parcels[0].deed_holder}.</p>
-      </details>}
       <div className="flex flex-wrap gap-2">
         {t.shape && <button className="btn-ghost min-h-9 px-3 text-sm" onClick={() => go({ k: "editShape", target: { kind: "tract", id: t.id } })}><MapPin className="h-4 w-4" />Fix outline</button>}
-        <button className="btn-danger" onClick={() => { if (confirm(`Delete ${t.name} and its ${ps.length} pasture${ps.length === 1 ? "" : "s"}? Animals on it will show no pasture.`)) safe(async () => { await deleteTract(t.id); await reload(); go({ k: "list" }, "all"); }); }}><Trash2 className="h-4 w-4" />Delete ground</button>
+        <button className="btn-danger" onClick={() => { if (confirm(`Delete ${t.name}${ps.length > 1 ? ` and its ${ps.length} fields` : ""}? Animals on it will show no pasture.`)) safe(async () => { await deleteTract(t.id); await reload(); go({ k: "list" }, "all"); }); }}><Trash2 className="h-4 w-4" />Delete farm</button>
       </div>
     </>
   );
 }
 
-/* ---------- One pasture ---------- */
+/** Totals for a farm that's split into fields. */
+function FarmStats({ t, fields, land }: { t: Tract; fields: Pasture[]; land: LandData }) {
+  const st = fields.map((p) => land.stats.get(p.id)).filter((x): x is NonNullable<typeof x> => !!x);
+  const sum = (k: "head" | "calves" | "pairs") => st.reduce((n, x) => n + x[k], 0);
+  const pastureAc = fields.filter((p) => p.use === "pasture").reduce((n, p) => n + (p.acres ?? 0), 0);
+  const head = sum("head");
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      <Stat label="Total" value={`${round1(t.acres ?? 0)} ac`} />
+      <Stat label="Pasture" value={`${round1(pastureAc)} ac`} />
+      <Stat label="Fields" value={fields.length} />
+      <Stat label="Head" value={head} />
+      <Stat label="Calves" value={sum("calves") || "—"} sub={sum("pairs") ? `${sum("pairs")} pairs` : undefined} />
+      <Stat label="Head / acre" value={pastureAc && head ? (head / pastureAc).toFixed(2) : "—"} />
+    </div>
+  );
+}
+
+/* ---------- One field ---------- */
 
 function PasturePanel({ land, id, herd, go, reload, safe, embedded }: { land: LandData; id: string; herd: HerdRow[] | null; go: Nav; reload: () => Promise<unknown>; safe: Safe; embedded?: boolean }) {
   const p = land.pastures.find((x) => x.id === id);
@@ -235,7 +248,7 @@ function PasturePanel({ land, id, herd, go, reload, safe, embedded }: { land: La
   return (
     <>
       {!embedded && <><Back go={go} to={{ k: "tract", id: p.tract_id }} label={t?.name} />
-      <input className="inline-field text-2xl font-bold text-stone-900" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== p.name && save({ name: name.trim() })} aria-label="Pasture name" /></>}
+      <input className="inline-field text-2xl font-bold text-stone-900" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== p.name && save({ name: name.trim() })} aria-label="Field name" /></>}
       <select className="input" value={p.use} onChange={(e) => save({ use: e.target.value as PastureUse })} aria-label="Use">
         {USES.map((u) => <option key={u.key} value={u.key}>{u.label}</option>)}
       </select>
@@ -256,7 +269,7 @@ function PasturePanel({ land, id, herd, go, reload, safe, embedded }: { land: La
         <p className="text-xs text-stone-500">Head counts everything 8 months and older. Calves are counted on their own and don&apos;t count toward head per acre. A pair is a cow with her calf in this same pasture.</p>
         <div className="card space-y-2 p-3">
           <div className="flex items-center justify-between px-1">
-            <h2 className="h2">On this pasture ({animals.length})</h2>
+            <h2 className="h2">Cattle here ({animals.length})</h2>
             {animals.length > 0 && <button className="text-sm underline" onClick={() => setPicks(picks.size === animals.length ? new Set() : new Set(animals.map((a) => a.id)))}>{picks.size === animals.length ? "Clear" : "Select all"}</button>}
           </div>
           {picks.size > 0 && <div className="rounded-xl bg-stone-100 p-3">
@@ -306,7 +319,7 @@ function AddGround({ land, panel, setPanel, picked, setPicked, go, reload, safe 
   });
   return (
     <>
-      <div className="flex items-center justify-between"><h1 className="h1">Add ground</h1><button className="p-2 text-stone-500" onClick={cancel} aria-label="Cancel"><X className="h-5 w-5" /></button></div>
+      <div className="flex items-center justify-between"><h1 className="h1">Add farm</h1><button className="p-2 text-stone-500" onClick={cancel} aria-label="Cancel"><X className="h-5 w-5" /></button></div>
       {!panel.how && <div className="space-y-2">
         <Choice title="Tap it on the map" body="Find the field on the aerial photo and tap each county parcel. Fills in the lines and acres for you." onClick={() => setPanel({ k: "add", how: "pick" })} />
         <Choice title="Draw it" body="Trace the outline yourself on the photo." onClick={() => setPanel({ k: "add", how: "draw", shape: null })} />
@@ -324,11 +337,11 @@ function AddGround({ land, panel, setPanel, picked, setPicked, go, reload, safe 
           <select className="input" value={tenure} onChange={(e) => setTenure(e.target.value as Tenure)}>{TENURES.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}</select></label>
         {panel.how === "type" && <label className="block"><span className="label">Acres</span><input className="input" inputMode="decimal" value={acres} onChange={(e) => setAcres(e.target.value)} /></label>}
         <div className="flex gap-2">
-          <button className="btn" disabled={!ready || busy} onClick={save}><Check className="h-4 w-4" />{busy ? "Saving…" : "Save ground"}</button>
+          <button className="btn" disabled={!ready || busy} onClick={save}><Check className="h-4 w-4" />{busy ? "Saving…" : "Save farm"}</button>
           <button className="btn-ghost" onClick={() => { setPicked([]); setPanel({ k: "add", how: null }); }}>Back</button>
         </div>
       </div>}
-      <p className="text-xs text-stone-400">{land.tracts.length} pieces of ground so far.</p>
+      <p className="text-xs text-stone-400">{land.tracts.length} farms so far.</p>
     </>
   );
 }
@@ -349,7 +362,7 @@ function NewPasture({ land, panel, setPanel, go, reload, safe }: { land: LandDat
   return (
     <>
       <Back go={go} to={{ k: "tract", id: panel.tractId }} label={t?.name} />
-      <h1 className="h1">New pasture, timber or row crop</h1>
+      <h1 className="h1">New field</h1>
       {!noMap && <p className="text-sm text-stone-600">{panel.shape ? `Drawn: ${ac} acres.` : "Draw it on the map, inside the yellow line."} {panel.shape && <button className="underline" onClick={() => setPanel({ ...panel, shape: null })}>Draw again</button>}</p>}
       <label className="block"><span className="label">Name</span><input className="input" placeholder="e.g. West 80" value={name} onChange={(e) => setName(e.target.value)} /></label>
       <label className="block"><span className="label">What is it</span>
@@ -374,7 +387,7 @@ function EditShape({ land, target, go, reload, safe, editApi }: { land: LandData
       const p = land.pastures.find((x) => x.id === target.id)!;
       const t = land.tracts.find((x) => x.id === p.tract_id);
       const clipped = clipTo(g, t?.shape ?? null);
-      if (!clipped) throw new Error("The new shape ended up outside the ground.");
+      if (!clipped) throw new Error("The new shape ended up outside the farm.");
       await updatePasture(p, { shape: clipped });
     }
     await reload(); go(back);
@@ -403,7 +416,7 @@ function Tag({ tenure }: { tenure: Tenure }) {
   const tone = tenure === "owned" ? "bg-yellow-50 text-yellow-800 ring-yellow-200" : tenure === "rented" ? "bg-sky-50 text-sky-800 ring-sky-200" : "bg-stone-100 text-stone-500 ring-stone-200";
   return <span className={`whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${tone}`}>{tenureLabel(tenure)}</span>;
 }
-function Back({ go, to = { k: "list" }, label = "All ground" }: { go: Nav; to?: Panel; label?: string }) {
+function Back({ go, to = { k: "list" }, label = "All farms" }: { go: Nav; to?: Panel; label?: string }) {
   return <button className="inline-flex items-center gap-1 text-sm text-stone-500 hover:text-stone-900" onClick={() => go(to, to.k === "list" ? "all" : to.k === "tract" ? { kind: "tract", id: to.id } : undefined)}><ArrowLeft className="h-4 w-4" />{label}</button>;
 }
 function Choice({ title, body, onClick }: { title: string; body: string; onClick: () => void }) {

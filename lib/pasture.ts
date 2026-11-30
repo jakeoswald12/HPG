@@ -133,7 +133,7 @@ export async function addTract(t: { name: string; tenure: Tenure; county?: strin
     if (e2) throw e2;
   }
   // Start with the whole piece as one pasture so animals can go on it right away; Brian splits it up later.
-  await sb.from("pastures").insert({ tract_id: data.id, name: "Whole farm", use: "pasture", shape: t.shape ?? null, acres });
+  await sb.from("pastures").insert({ tract_id: data.id, name: t.name, use: "pasture", shape: t.shape ?? null, acres });
   return data.id as string;
 }
 
