@@ -16,7 +16,7 @@ export type Sel = { kind: "tract" | "pasture"; id: string } | null;
 export type Mode = "view" | "pick" | "draw" | "edit";
 export type EditApi = { shape: () => Shape | null };
 
-const COLORS = { owned: "#facc15", rented: "#38bdf8", former: "#d6d3d1", pasture: "#22c55e", timber: "#7c2d12", row_crop: "#f59e0b", lots: "#c084fc", misc: "#a8a29e", picked: "#e879f9" };
+const COLORS = { owned: "#facc15", rented: "#38bdf8", former: "#d6d3d1", pasture: "#22c55e", timber: "#78716c", row_crop: "#78716c", lots: "#78716c", misc: "#78716c", picked: "#e879f9" };
 
 export default function PastureMap({ land, sel, onSelect, mode, picked, draft, onPick, onDrawn, edit, editApi, focus }: {
   land: LandData; sel: Sel; onSelect: (s: Sel, direct?: boolean) => void; mode: Mode;
@@ -149,7 +149,7 @@ export default function PastureMap({ land, sel, onSelect, mode, picked, draft, o
       <div ref={box} className="h-full w-full" />
       <div className="pointer-events-none absolute bottom-6 left-2 z-[500] grid grid-cols-2 gap-x-3 rounded-lg bg-white/90 px-2 py-1 text-[10px] leading-4 text-stone-700 shadow md:block md:px-2.5 md:py-1.5 md:text-[11px] md:leading-5">
         <Key c={COLORS.owned} line>Owned</Key><Key c={COLORS.rented} line dashed>Rented</Key>
-        <Key c={COLORS.pasture}>Pasture</Key><Key c={COLORS.timber}>Timber/Ponds</Key><Key c={COLORS.row_crop}>Row crop</Key><Key c={COLORS.lots}>Lots</Key><Key c={COLORS.misc}>Misc</Key><Key c={COLORS.former} line dashed>Former farm</Key>
+        <Key c={COLORS.pasture}>Pasture</Key><Key c={COLORS.timber}>Not grazed</Key><Key c={COLORS.former} line dashed>Former farm</Key>
       </div>
     </div>
   );
