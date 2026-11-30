@@ -205,7 +205,6 @@ export function SireFinderBoard() {
           <div className="card overflow-x-auto">
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="font-semibold">{results.length} match{results.length === 1 ? "" : "es"}{needsMatch && match?.key === epdKey && !match.regs && <span className="ml-2 text-xs font-normal text-stone-500">checking sale-book EPDs…</span>}{needsMatch && match?.error && <span className="ml-2 text-xs font-normal text-amber-700">sale-book EPD check failed: {match.error}</span>}</h3>
-              <div className="flex items-center gap-3 text-xs text-stone-500"><KindBadge kind="pasture" /> bull you can buy at a sale <KindBadge kind="ai" /> semen from a stud</div>
             </div>
             {offers.length === 0 ? (
               <div className="space-y-2 py-6 text-center text-sm text-stone-500">
