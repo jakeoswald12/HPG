@@ -35,7 +35,7 @@ export function SireFinderBoard() {
     const [r, s, o, ss] = await Promise.all([
       sb.from("sf_ranches").select("id,name,match_terms,top_rank,avg_bull_price,price_note").order("top_rank", { nullsFirst: false }),
       sb.from("sf_sales").select("id,ranch_id,name,start_date,end_date,city,state,book_url,bull_sale").gte("start_date", new Date().toISOString().slice(0, 10)).order("start_date").limit(3000),
-      sb.from("sf_offers").select("id,kind,sale_id,ranch_id,stud,lot,name,reg_no,breed,birth_date,sire_name,mgs_name,eval,price,price_unit,url,imported_at").limit(10000),
+      sb.from("sf_offers").select("id,kind,sale_id,ranch_id,stud,lot,name,reg_no,breed,birth_date,sire_name,mgs_name,eval,price,price_unit,url,notes,imported_at").limit(10000),
       sb.from("sf_searches").select("id,name,filters,created_at").order("created_at", { ascending: false }),
     ]);
     setRanches((r.data ?? []) as Ranch[]); setSales((s.data ?? []) as Sale[]); setOffers((o.data ?? []) as Offer[]); setSaved((ss.data ?? []) as never);
@@ -59,10 +59,14 @@ export function SireFinderBoard() {
     if (!needsMatch) return;
     setMatch({ key: epdKey, regs: null });
     const t = setTimeout(async () => {
-      const res = await fetch("/api/sire-finder/match", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ filters: epdQuery }) });
-      const j = await res.json().catch(() => ({}));
-      setMatch((m) => (m?.key === epdKey ? { key: epdKey, regs: res.ok ? new Set<string>(j.regs ?? []) : new Set(), error: res.ok ? undefined : j.error ?? String(res.status) } : m));
-    }, 700);
+      let regs: Set<string> = new Set(), error: string | undefined;
+      try {
+        const res = await fetch("/api/sire-finder/match", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ filters: epdQuery }) });
+        const j = await res.json().catch(() => null);
+        if (!res.ok || !j || !Array.isArray(j.regs)) error = j?.error ?? `answered ${res.status}`; else regs = new Set<string>(j.regs);
+      } catch (e) { error = (e as Error).message; }
+      setMatch((m) => (m?.key === epdKey ? { key: epdKey, regs, error } : m));
+    }, 900);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [epdKey, needsMatch]);
@@ -77,29 +81,47 @@ export function SireFinderBoard() {
       const rel = model.pd.predict(o.eval) / model.avg;
       est = Math.round(((ranch?.avg_bull_price ?? model.avg) * Math.max(0.5, Math.min(2, rel))) / 250) * 250;
     } else if (o.kind === "pasture" && ranch?.avg_bull_price) est = ranch.avg_bull_price;
-    return { o, sale, ranch, est, date: sale?.start_date ?? null };
+    // Who sells him: the ranch on the list, else the ranch named in the sale book.
+    const seller = o.kind === "ai" ? o.stud ?? "" : ranch?.name ?? o.notes ?? sale?.name ?? "";
+    return { o, sale, ranch, est, date: sale?.start_date ?? null, seller };
   }), [offers, saleById, ranchById, model]);
 
-  const results = useMemo(() => priced.filter(({ o, sale, ranch, est, date }) => {
+  const results = useMemo(() => priced.filter(({ o, sale, ranch, est, date, seller }) => {
     if (f.kind !== "all" && o.kind !== f.kind) return false;
     if (o.kind === "pasture") {
-      if (f.ranches.length && !(ranch && f.ranches.includes(ranch.id))) return false;
+      if (f.ranches.length && !f.ranches.includes(seller)) return false;
       if (date && (date < f.from || date > f.to)) return false;
       if (!sale && f.from > new Date().toISOString().slice(0, 10)) return false;
-      if (f.priceMin !== "" && (est == null || est < Number(f.priceMin))) return false;
-      if (f.priceMax !== "" && (est == null || est > Number(f.priceMax))) return false;
+      // Bulls without a price estimate stay in; a price filter only drops bulls it can actually price.
+      if (f.priceMin !== "" && est != null && est < Number(f.priceMin)) return false;
+      if (f.priceMax !== "" && est != null && est > Number(f.priceMax)) return false;
     }
     if (f.q) { const hay = `${o.name ?? ""} ${o.reg_no ?? ""} ${o.sire_name ?? ""} ${o.mgs_name ?? ""} ${o.stud ?? ""} ${ranch?.name ?? ""} ${sale?.name ?? ""}`.toLowerCase(); if (!f.q.toLowerCase().split(/\s+/).every((w) => hay.includes(w))) return false; }
-    if (o.kind === "pasture" && !o.eval && epdQuery.length) return !!(match?.key === epdKey && match.regs && o.reg_no && match.regs.has(o.reg_no));
+    if (o.kind === "pasture" && !o.eval && epdQuery.length) {
+      if (match?.key !== epdKey || !match.regs) return false; // still checking: the table shows a "checking" note instead
+      return !!(o.reg_no && match.regs.has(o.reg_no));
+    }
     return passesEpds(o.eval, f, pct);
   }), [priced, f, pct, match, epdKey, epdQuery.length]);
+  const checking = needsMatch && (match?.key !== epdKey || !match?.regs);
+  const unpriced = f.priceMin !== "" || f.priceMax !== "" ? results.filter((r) => r.o.kind === "pasture" && r.est == null).length : 0;
+  const sellers = useMemo(() => {
+    const m = new Map<string, number>();
+    ranches.forEach((r) => m.set(r.name, 0));
+    priced.forEach((r) => r.o.kind === "pasture" && r.seller && m.set(r.seller, (m.get(r.seller) ?? 0) + 1));
+    return [...m].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  }, [priced, ranches]);
 
   type R = (typeof results)[number];
   const sortCols: Record<string, (r: R) => string | number | null> = { kind: (r) => r.o.kind, name: (r) => r.o.name ?? r.o.reg_no, src: (r) => r.ranch?.name ?? r.sale?.name ?? r.o.stud, date: (r) => r.date, price: (r) => r.est ?? r.o.price };
   SF_SHOW.forEach((k) => { sortCols[k] = (r) => { const v = epd(r.o.eval, k); return v == null ? null : (TRAIT[k]?.dir ?? 1) === -1 ? -v : v; }; });
   const ss = useSortable<R>(results, sortCols, { key: "date", dir: "asc" });
 
-  const upcoming = useMemo(() => sales.filter((s) => s.start_date >= f.from && s.start_date <= f.to && (f.ranches.length ? s.ranch_id && f.ranches.includes(s.ranch_id) : s.ranch_id)), [sales, f]);
+  const upcoming = useMemo(() => sales.filter((s) => {
+    if (s.start_date < f.from || s.start_date > f.to) return false;
+    const rn = ranchById.get(s.ranch_id ?? "")?.name;
+    return f.ranches.length ? f.ranches.some((n) => n === rn || s.name.toLowerCase().includes(n.toLowerCase())) : !!s.ranch_id;
+  }), [sales, f, ranchById]);
   const imported = useMemo(() => { const m = new Map<string, number>(); offers.forEach((o) => o.sale_id && m.set(o.sale_id, (m.get(o.sale_id) ?? 0) + 1)); return m; }, [offers]);
   const nPasture = offers.filter((o) => o.kind === "pasture").length, nAi = offers.length - nPasture;
   const activeEpds = Object.values(f.epds).filter((x) => x.on).length;
@@ -130,7 +152,7 @@ export function SireFinderBoard() {
             <input className="input" placeholder="Search name, reg #, sire, ranch, stud" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
             <div className={f.kind === "ai" ? "pointer-events-none opacity-40" : ""}>
               <label className="label">Ranches (sale bulls)</label>
-              <RanchPicker ranches={ranches} value={f.ranches} onChange={(v) => setF({ ...f, ranches: v })} />
+              <RanchPicker options={sellers} value={f.ranches} onChange={(v) => setF({ ...f, ranches: v })} />
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <div><label className="label">Sale from</label><input type="date" className="input" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></div>
                 <div><label className="label">to</label><input type="date" className="input" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></div>
@@ -186,7 +208,7 @@ export function SireFinderBoard() {
         <div className="min-w-0 space-y-4">
           <div className="card overflow-x-auto">
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="font-semibold">{results.length} match{results.length === 1 ? "" : "es"}{needsMatch && match?.key === epdKey && !match.regs && <span className="ml-2 text-xs font-normal text-stone-500">checking sale-book EPDs…</span>}{needsMatch && match?.error && <span className="ml-2 text-xs font-normal text-amber-700">sale-book EPD check failed: {match.error}</span>}</h3>
+              <h3 className="font-semibold">{results.length} match{results.length === 1 ? "" : "es"}{checking && <span className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-stone-500"><span className="h-3 w-3 animate-spin rounded-full border-2 border-stone-300 border-t-stone-700" /> checking sale bulls against your EPD filters with Angus Media (about 10 seconds)…</span>}{unpriced > 0 && <span className="ml-2 text-xs font-normal text-stone-500">· {unpriced} sale bulls have no price estimate and are kept in</span>}{needsMatch && match?.error && <span className="ml-2 text-xs font-normal text-amber-700">sale-book EPD check failed: {match.error}</span>}</h3>
             </div>
             {offers.length === 0 ? (
               <div className="space-y-2 py-6 text-center text-sm text-stone-500">
@@ -225,23 +247,23 @@ export function SireFinderBoard() {
   );
 }
 
-function RanchPicker({ ranches, value, onChange }: { ranches: Ranch[]; value: string[]; onChange: (v: string[]) => void }) {
+function RanchPicker({ options, value, onChange }: { options: { name: string; n: number }[]; value: string[]; onChange: (v: string[]) => void }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
-  const shown = ranches.filter((r) => r.name.toLowerCase().includes(q.toLowerCase()));
-  const label = value.length === 0 ? "Any ranch" : value.length === 1 ? ranches.find((r) => r.id === value[0])?.name ?? "1 ranch" : `${value.length} ranches`;
+  const shown = options.filter((r) => r.name.toLowerCase().includes(q.toLowerCase()));
+  const label = value.length === 0 ? "Any ranch" : value.length === 1 ? value[0] : `${value.length} ranches`;
   return (
     <div className="relative">
       <button type="button" className="input flex items-center justify-between text-left" onClick={() => setOpen(!open)} aria-expanded={open}><span className="truncate">{label}</span><ChevronDown className="h-4 w-4 shrink-0 text-stone-400" /></button>
       {open && (
         <div className="absolute z-20 mt-1 w-full rounded-lg border border-stone-200 bg-white p-2 shadow-lg">
           <input autoFocus className="input mb-2 !py-1.5 text-sm" placeholder="Search ranches" value={q} onChange={(e) => setQ(e.target.value)} />
-          <div className="mb-1 flex justify-between text-xs"><button type="button" className="underline" onClick={() => onChange(ranches.map((r) => r.id))}>All {ranches.length}</button><button type="button" className="underline" onClick={() => onChange([])}>None</button><button type="button" className="underline" onClick={() => setOpen(false)}>Done</button></div>
+          <div className="mb-1 flex justify-between text-xs"><button type="button" className="underline" onClick={() => onChange([])}>Clear</button><button type="button" className="underline" onClick={() => setOpen(false)}>Done</button></div>
           <div className="max-h-72 overflow-auto">
             {shown.map((r) => (
-              <label key={r.id} className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-sm hover:bg-stone-50">
-                <input type="checkbox" checked={value.includes(r.id)} onChange={(e) => onChange(e.target.checked ? [...value, r.id] : value.filter((x) => x !== r.id))} />
-                <span className="truncate">{r.name}</span>
+              <label key={r.name} className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-sm hover:bg-stone-50">
+                <input type="checkbox" checked={value.includes(r.name)} onChange={(e) => onChange(e.target.checked ? [...value, r.name] : value.filter((x) => x !== r.name))} />
+                <span className="min-w-0 flex-1 truncate">{r.name}</span><span className="text-xs text-stone-400">{r.n ? `${r.n} bulls` : "no catalog yet"}</span>
               </label>))}
           </div>
         </div>)}

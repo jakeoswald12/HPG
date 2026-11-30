@@ -5,7 +5,7 @@ export type Sale = { id: string; ranch_id: string | null; name: string; start_da
 export type Offer = {
   id: string; kind: "pasture" | "ai"; sale_id: string | null; ranch_id: string | null; stud: string | null; lot: string | null; name: string | null; reg_no: string | null;
   breed: string | null; birth_date: string | null; sire_name: string | null; mgs_name: string | null; eval: Eval | null; price: number | null; price_unit: "head" | "straw" | null;
-  url: string | null; imported_at: string;
+  url: string | null; notes: string | null; imported_at: string;
 };
 
 /** Traits offered as filters, in the order a cattleman reads them. */
