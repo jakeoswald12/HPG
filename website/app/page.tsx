@@ -26,8 +26,7 @@ export default async function Home() {
         <div className="container-x">
           <Reveal className="card grid gap-6 p-6 sm:p-8 md:grid-cols-[1.2fr_1fr_auto] md:items-center">
             <div>
-              <p className="eyebrow">{SALE.title}</p>
-              <p className="mt-2 font-display text-[28px] leading-tight sm:text-[34px]">{SALE.dateLabel}</p>
+              <p className="font-display text-[28px] leading-tight sm:text-[34px]">{SALE.dateLabel}</p>
               <p className="mt-1 text-[15px] text-dust">{SALE.timeLabel} · {SALE.place}</p>
             </div>
             <Countdown to={SALE.date} />
@@ -42,15 +41,15 @@ export default async function Home() {
       {/* Intro */}
       <section className="container-x grid gap-12 py-24 md:grid-cols-2 md:items-center md:py-32">
         <Reveal>
-          <p className="eyebrow">We are cattlemen. Just like you.</p>
-          <h2 className="mt-4 font-display text-[40px] leading-[1.05] tracking-tight sm:text-[54px]">
-            Bulls raised on fescue, bluegrass and <em className="text-oxblood">limited labor.</em>
-          </h2>
+          <h2 className="font-display text-[40px] leading-[1.05] tracking-tight sm:text-[54px]">We are cattlemen. Just like you.</h2>
           <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-soil">
-            Our 425 registered cows — 75% Angus, 25% SimAngus — are managed the way commercial herds in southern Iowa are run. We select for modest birth weights while demanding breed-leading growth, and we don&apos;t compromise on the convenience traits: easy dispositions, good udders, sound feet and legs, fertility and mothering ability.
+            The High Point Genetics cowherd consists of 425 registered females of which 75% are Angus and 25% are SimAngus. The cowherd is managed under conditions that mirror commercial operations in our area with cows run primarily on fescue and bluegrass pastures and limited labor resources.
+          </p>
+          <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-soil">
+            We select for modest birth weights while demanding breed leading growth and performance, along with easy-going dispositions, excellent udders, feet and legs, mothering ability and fertility.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/about" className="btn-dark" data-track="home_story">Our story</Link>
+            <Link href="/about" className="btn-dark" data-track="home_story">About us</Link>
             <Link href="/herd-sires" className="btn-ghost" data-track="home_sires">Herd sires</Link>
           </div>
         </Reveal>
@@ -59,8 +58,8 @@ export default async function Home() {
             <Image src="/img/site/oswald-family-bottom-of-letter.jpg" alt="The Oswald family" fill sizes="(max-width:768px) 100vw, 50vw" className="object-cover" />
           </div>
           <div className="card absolute -bottom-8 -left-4 max-w-[260px] p-5 sm:-left-10">
-            <p className="font-display text-[44px] leading-none text-oxblood"><span className="text-[20px] text-dust">since</span> 1992</p>
-            <p className="mt-2 text-[14px] leading-snug text-soil">on the Harken Farm headquarters — a well-known Angus place since the 1940s.</p>
+            <p className="font-display text-[44px] leading-none text-oxblood">1992</p>
+            <p className="mt-2 text-[14px] leading-snug text-soil">The Oswalds purchased the Harken Farm headquarters, an Angus operation since the 1940s.</p>
           </div>
         </Reveal>
       </section>
@@ -71,19 +70,16 @@ export default async function Home() {
         <div className="absolute inset-0 bg-gradient-to-b from-ink via-ink/80 to-ink" />
         <div className="container-x relative">
           <Reveal className="max-w-3xl">
-            <p className="eyebrow !text-wheat">The {SALE.number} annual offering</p>
-            <h2 className="mt-4 font-display text-[40px] leading-[1.05] sm:text-[58px]">
-              {bulls.length || "180+"} bulls. Tell us what matters, and we&apos;ll show you where to start.
-            </h2>
+            <h2 className="font-display text-[40px] leading-[1.05] sm:text-[56px]">Browse the bulls online</h2>
             <p className="mt-6 text-[17px] leading-relaxed text-bone/75">
-              Calving ease? Growth? Keeping heifers? Answer three quick questions and the catalog sorts itself around your herd — with every bull&apos;s video, photos, EPDs and Brian&apos;s notes in one place.
+              Tell us which traits matter most to you and we&apos;ll sort the bulls to match. Every bull has photos, EPDs and Brian&apos;s notes.
             </p>
           </Reveal>
           <div className="mt-12 grid gap-4 sm:grid-cols-3">
             {[
-              { icon: SlidersHorizontal, t: "Set your priorities", d: "Slide what matters most. No EPD homework required." },
-              { icon: Heart, t: "Heart the ones you like", d: "Build a short list. No account, no password." },
-              { icon: BookOpen, t: "Bring it to the sale", d: "Print it, text it to yourself, or share it with a partner." },
+              { icon: SlidersHorizontal, t: "Choose your priorities", d: "Calving ease, growth, maternal, carcass, docility or feed efficiency." },
+              { icon: Heart, t: "Save the bulls you like", d: "No account or password needed." },
+              { icon: BookOpen, t: "Print or share your list", d: "Bring it to the sale, or send it to yourself or a partner." },
             ].map((s, i) => (
               <Reveal key={s.t} delay={0.1 * i} className="rounded-3xl border border-white/10 bg-white/[0.04] p-6 backdrop-blur">
                 <s.icon className="text-wheat" size={26} />
@@ -93,7 +89,7 @@ export default async function Home() {
             ))}
           </div>
           <Reveal delay={0.2} className="mt-10 flex flex-wrap items-center gap-4">
-            <Link href="/bulls?start=1" className="btn" data-track="cta_find_bulls" data-track-meta='{"where":"home_finder"}'>Find my bulls <ArrowRight size={18} /></Link>
+            <Link href="/bulls?start=1" className="btn" data-track="cta_find_bulls" data-track-meta='{"where":"home_finder"}'>Browse the bulls <ArrowRight size={18} /></Link>
             <span className="text-[14px] text-bone/60">{angus} Angus · {sim} SimAngus</span>
           </Reveal>
         </div>
@@ -104,8 +100,7 @@ export default async function Home() {
         <section className="container-x py-24 md:py-32">
           <Reveal className="flex flex-wrap items-end justify-between gap-6">
             <div>
-              <p className="eyebrow">From the offering</p>
-              <h2 className="mt-3 font-display text-[38px] leading-tight sm:text-[48px]">A few that turn heads</h2>
+              <h2 className="font-display text-[38px] leading-tight sm:text-[48px]">Bulls in the sale</h2>
             </div>
             <Link href="/bulls" className="btn-ghost" data-track="home_all_bulls">See all {bulls.length} bulls <ArrowRight size={18} /></Link>
           </Reveal>
@@ -119,11 +114,10 @@ export default async function Home() {
       <section className="bg-bone py-24 md:py-32">
         <div className="container-x grid gap-14 lg:grid-cols-[1fr_1.1fr]">
           <Reveal>
-            <p className="eyebrow">Why buy at High Point</p>
-            <h2 className="mt-3 font-display text-[38px] leading-tight sm:text-[48px]">Bulls you&apos;re proud to own — and a family that stands behind them.</h2>
+            <h2 className="font-display text-[38px] leading-tight sm:text-[48px]">Why buy from High Point</h2>
             <figure className="mt-10 border-l-2 border-oxblood pl-6">
               <blockquote className="font-display text-[21px] leading-snug text-soil">
-                “We say to each other every year, ‘This has got to be the best set of bulls yet.’ Brian&apos;s knowledge of the Angus breed is second to none.”
+                “We say to each other every year, ‘This has got to be the best set of bulls yet.’ … Brian&apos;s knowledge of the Angus breed is second to none.”
               </blockquote>
               <figcaption className="mt-4 text-[14px] font-semibold text-dust">Kevin &amp; Anita Duckworth · customers since the early ’90s</figcaption>
             </figure>
@@ -147,8 +141,7 @@ export default async function Home() {
           <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/30 to-transparent" />
           <div className="container-x absolute inset-x-0 bottom-0 pb-14 text-white">
             <Reveal className="max-w-2xl">
-              <p className="eyebrow !text-white/70">Visitors are always welcome</p>
-              <h2 className="mt-3 font-display text-[40px] leading-[1.05] sm:text-[56px]">Come walk the pens with us.</h2>
+              <h2 className="font-display text-[40px] leading-[1.05] sm:text-[56px]">Visitors are always welcome.</h2>
               <p className="mt-4 flex items-center gap-2 text-[16px] text-white/80"><MapPin size={18} /> {CONTACT.farm.line1}, {CONTACT.farm.line2}</p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <a href={`tel:${CONTACT.brian.tel}`} className="btn">Call Brian · {CONTACT.brian.phone}</a>

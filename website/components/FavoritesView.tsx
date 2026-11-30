@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, Check, Copy, Gavel, Heart, Loader2, Mail, MessageSquare, Printer, Send, Sparkles, UserPlus, X } from "lucide-react";
+import { ArrowRight, Check, Copy, Gavel, Heart, Loader2, Mail, MessageSquare, Printer, Send, UserPlus, X } from "lucide-react";
 import { SALE } from "@/lib/config";
 import BullCard from "@/components/BullCard";
 import { useFavorites } from "@/components/Providers";
@@ -46,7 +46,7 @@ function ShareSheet({ mode, list, onClose }: { mode: Exclude<Mode, null>; list: 
         {done ? (
           <div className="py-6 text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-sage/15 text-sage"><Check size={28} /></div>
-            <p className="mt-4 text-[16px] text-soil">Sent to <b>{done}</b>. The link opens on any phone or computer — no login needed.</p>
+            <p className="mt-4 text-[16px] text-soil">Sent to <b>{done}</b>.</p>
             <button onClick={onClose} className="btn mt-6 w-full">Done</button>
           </div>
         ) : (
@@ -58,7 +58,7 @@ function ShareSheet({ mode, list, onClose }: { mode: Exclude<Mode, null>; list: 
               {friendBy === "text"
                 ? <input required type="tel" inputMode="tel" placeholder="Their cell number" className="field" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
                 : <input required type="email" placeholder="Their email" className="field" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />}
-              <input placeholder="Your first name (so they know it's from you)" className="field" value={f.fromName} onChange={(e) => setF({ ...f, fromName: e.target.value })} />
+              <input placeholder="Your first name" className="field" value={f.fromName} onChange={(e) => setF({ ...f, fromName: e.target.value })} />
             </>) : (<>
               <div className="grid grid-cols-2 gap-3">
                 <input required placeholder="First name" autoComplete="given-name" className="field" value={f.first} onChange={(e) => setF({ ...f, first: e.target.value })} />
@@ -67,7 +67,7 @@ function ShareSheet({ mode, list, onClose }: { mode: Exclude<Mode, null>; list: 
               {mode === "text"
                 ? <input required type="tel" inputMode="tel" autoComplete="tel" placeholder="Cell number" className="field" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
                 : <input required type="email" inputMode="email" autoComplete="email" placeholder="Email" className="field" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />}
-              <p className="text-[13px] text-dust">We&apos;ll send a private link to this exact list. Open it anytime, on any device.</p>
+              <p className="text-[13px] text-dust">We&apos;ll send you a link to this list. It works on any device.</p>
             </>)}
             {err && <p className="text-[14px] font-semibold text-ember">{err}</p>}
             <button disabled={busy} className="btn mt-2 w-full">{busy ? <Loader2 className="animate-spin" size={18} /> : <Send size={18} />} Send link</button>
@@ -135,8 +135,7 @@ export default function FavoritesView({ bulls, listId, ownerName, shared = false
       <section className="container-x py-10 sm:py-14">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="eyebrow">{shared && !mine ? "Shared list" : "Your short list"}</p>
-            <h1 className="mt-3 font-display text-[40px] leading-[1.05] sm:text-[54px]">
+            <h1 className="font-display text-[40px] leading-[1.05] sm:text-[54px]">
               {shared && !mine ? `${ownerName ? `${ownerName}'s` : "A"} favorite bulls` : "My favorites"}
               {picked.length > 0 && <span className="ml-3 align-middle font-sans text-[18px] font-semibold text-dust">{picked.length} bull{picked.length === 1 ? "" : "s"}</span>}
             </h1>
@@ -160,8 +159,8 @@ export default function FavoritesView({ bulls, listId, ownerName, shared = false
           <div className="mt-12 rounded-[32px] border-2 border-dashed border-ink/10 px-6 py-20 text-center">
             <Heart size={40} className="mx-auto text-oxblood/40" />
             <p className="mt-5 font-display text-[28px]">{shared && !mine ? "This list is empty." : "No favorites yet."}</p>
-            <p className="mx-auto mt-2 max-w-md text-[16px] text-soil">Tap the heart on any bull to save him here. Your list stays on this device — no account needed — and you can text it to yourself anytime.</p>
-            <Link href="/bulls?start=1" className="btn mt-8" data-track="cta_find_bulls" data-track-meta='{"where":"favorites_empty"}'>Find bulls for my herd <ArrowRight size={18} /></Link>
+            <p className="mx-auto mt-2 max-w-md text-[16px] text-soil">Tap the heart on any bull to save it to this list. No account is needed.</p>
+            <Link href="/bulls?start=1" className="btn mt-8" data-track="cta_find_bulls" data-track-meta='{"where":"favorites_empty"}'>Browse the bulls <ArrowRight size={18} /></Link>
           </div>
         ) : (
           <motion.div layout className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -178,7 +177,7 @@ export default function FavoritesView({ bulls, listId, ownerName, shared = false
           <div className="mt-14">
             <div className="flex items-center gap-3">
               <span className="flex h-11 w-11 items-center justify-center rounded-full bg-ink font-display text-[18px] text-white">B</span>
-              <div><h2 className="font-display text-[28px] leading-tight">Brian&apos;s suggestions</h2><p className="text-[14px] text-dust">Bulls Brian picked out for you{fav.firstName ? `, ${fav.firstName}` : ""}. Tap the heart to add one to your list.</p></div>
+              <div><h2 className="font-display text-[28px] leading-tight">Brian&apos;s suggestions</h2><p className="text-[14px] text-dust">Bulls Brian selected for you. Tap the heart to add one to your list.</p></div>
             </div>
             <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {brianPicks.map((p, i) => <BullCard key={p.bull.id} bull={p.bull} reason={p.note ? `“${p.note}”` : "Brian's pick for you"} source="brian_pick" compact index={i} />)}
@@ -188,21 +187,20 @@ export default function FavoritesView({ bulls, listId, ownerName, shared = false
 
         {mine && picked.length > 0 && (
           <div className="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-ink p-6 text-bone sm:p-8">
-            <div className="flex items-center gap-4"><Gavel className="shrink-0 text-wheat" size={28} /><div><p className="font-display text-[22px]">Can&apos;t make it to Osceola?</p><p className="text-[14px] text-bone/70">Register with {SALE.onlineBidding.name} ahead of time and bid on your list live from home.</p></div></div>
+            <div className="flex items-center gap-4"><Gavel className="shrink-0 text-wheat" size={28} /><div><p className="font-display text-[22px]">Bid online</p><p className="text-[14px] text-bone/70">Register with {SALE.onlineBidding.name} before sale day to bid live online.</p></div></div>
             <a href={SALE.onlineBidding.registerUrl} target="_blank" rel="noreferrer" className="btn" data-track="dvauction_register" data-track-meta='{"where":"favorites"}'>Register to bid online</a>
           </div>
         )}
 
         {mine && picked.length > 0 && picked.length < 8 && (
-          <p className="mt-8 rounded-2xl bg-bone px-5 py-4 text-[15px] text-soil"><b>Tip:</b> Most buyers come to sale day with 10–20 bulls marked. Good bulls sell fast — a deeper list means you&apos;ve always got a next choice.</p>
+          <p className="mt-8 rounded-2xl bg-bone px-5 py-4 text-[15px] text-soil"><b>Tip:</b> Save more bulls than you plan to buy, so you have other options if a bull sells above your limit.</p>
         )}
       </section>
 
       {recs.length > 0 && (
         <section className="bg-bone py-16">
           <div className="container-x">
-            <p className="eyebrow flex items-center gap-2"><Sparkles size={14} /> Picked from your list</p>
-            <h2 className="mt-2 font-display text-[34px] leading-tight sm:text-[42px]">Bulls that go with the ones you saved</h2>
+            <h2 className="font-display text-[34px] leading-tight sm:text-[42px]">Similar to the bulls you saved</h2>
             <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {recs.map((r, i) => <BullCard key={r.bull.id} bull={r.bull} reason={r.reason} source="favorites_recs" compact index={i} />)}
             </div>

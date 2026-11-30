@@ -19,7 +19,7 @@ export default function ContactForm() {
       <label><span className="field-label">Last name</span><input required className="field" autoComplete="family-name" value={f.last} onChange={set("last")} /></label>
       <label><span className="field-label">Email</span><input required type="email" className="field" autoComplete="email" value={f.email} onChange={set("email")} /></label>
       <label><span className="field-label">Phone <span className="font-normal text-dust">(optional)</span></span><input type="tel" className="field" autoComplete="tel" value={f.phone} onChange={set("phone")} /></label>
-      <label className="sm:col-span-2"><span className="field-label">How can we help?</span><textarea required rows={5} className="field" value={f.message} onChange={set("message")} /></label>
+      <label className="sm:col-span-2"><span className="field-label">Message</span><textarea required rows={5} className="field" value={f.message} onChange={set("message")} /></label>
       {err && <p className="text-[14px] font-semibold text-ember sm:col-span-2">{err}</p>}
       <button disabled={busy} className="btn sm:col-span-2">{busy ? <Loader2 className="animate-spin" size={18} /> : <Send size={18} />} Send message</button>
     </form>

@@ -9,8 +9,8 @@ import { useFavorites } from "@/components/Providers";
 
 const LINKS = [
   { href: "/bulls", label: "The Bulls" },
-  { href: "/bull-sale", label: "Sale Day" },
-  { href: "/about", label: "Our Story" },
+  { href: "/bull-sale", label: "Bull Sale" },
+  { href: "/about", label: "About" },
   { href: "/herd-sires", label: "Herd Sires" },
   { href: "/photos", label: "Photos" },
   { href: "/contact", label: "Contact" },

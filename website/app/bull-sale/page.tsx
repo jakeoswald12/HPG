@@ -5,18 +5,18 @@ import PageHero from "@/components/PageHero";
 import Reveal from "@/components/Reveal";
 import { CONTACT, SALE, SALE_PERKS } from "@/lib/config";
 
-export const metadata = { title: "Sale day", description: `${SALE.title} — ${SALE.dateLabel} at the ranch in Osceola, Iowa. Bid in person or online.` };
+export const metadata = { title: "Bull sale", description: `${SALE.title} — ${SALE.dateLabel} at the ranch in Osceola, Iowa. Bid in person or online.` };
 
 export default function BullSale() {
   return (
     <>
-      <PageHero eyebrow={SALE.title} title={<>{SALE.dateLabel.split(", ").slice(1).join(", ")}<br /><em className="text-wheat">at the ranch.</em></>} image="/img/site/pw012019-73.jpg"
-        intro="We'd be honored to have you come look through the offering and talk through your needs in person. We raise bulls that move your calf crop forward — and that you're proud to own." />
+      <PageHero title={SALE.title} image="/img/site/pw012019-73.jpg"
+        intro="We would be honored to have you come look through our offering and discuss your needs on a personal level. We are passionate about producing bulls that will not only take your calf crop to the next level, but will also be the kind you are proud to own!" />
       <section className="container-x -mt-10 relative z-10 grid gap-4 md:grid-cols-3">
         {[
-          { icon: CalendarDays, t: SALE.dateLabel, d: `${SALE.timeLabel}. Bulls on display all morning.` },
+          { icon: CalendarDays, t: SALE.dateLabel, d: SALE.timeLabel },
           { icon: MapPin, t: CONTACT.farm.line1, d: CONTACT.farm.line2, href: CONTACT.mapUrl },
-          { icon: Laptop, t: `Bid online with ${SALE.onlineBidding.name}`, d: "Can't make it? Watch and bid live.", href: SALE.onlineBidding.url },
+          { icon: Laptop, t: `Bid online with ${SALE.onlineBidding.name}`, d: "Can't make it to the sale? Register to bid online.", href: SALE.onlineBidding.url },
         ].map((c, i) => (
           <Reveal key={c.t} delay={i * 0.06}>
             <a href={c.href} target={c.href ? "_blank" : undefined} rel="noreferrer" className="card flex h-full gap-4 p-6 transition hover:-translate-y-0.5">
@@ -27,14 +27,13 @@ export default function BullSale() {
       </section>
       <section className="container-x grid gap-14 py-24 lg:grid-cols-2">
         <Reveal>
-          <p className="eyebrow">The fine print, in plain words</p>
-          <h2 className="mt-3 font-display text-[38px] leading-tight sm:text-[48px]">What comes with every High Point bull</h2>
+          <h2 className="font-display text-[38px] leading-tight sm:text-[48px]">Sale details</h2>
           <ul className="mt-8 space-y-3">
             {SALE_PERKS.map((p) => <li key={p} className="flex gap-3 text-[16px] text-soil"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-oxblood" />{p}</li>)}
           </ul>
           <div className="mt-10 flex flex-wrap gap-3">
             <Link href="/catalog" className="btn" data-track="cta_view_catalog" data-track-meta='{"where":"sale_page"}'>View the catalog <ArrowRight size={18} /></Link>
-            <Link href="/bulls?start=1" className="btn-ghost">Find bulls for my herd</Link>
+            <Link href="/bulls?start=1" className="btn-ghost">Browse the bulls</Link>
           </div>
         </Reveal>
         <Reveal delay={0.1} className="grid grid-cols-2 gap-3">
@@ -46,8 +45,7 @@ export default function BullSale() {
       <section className="bg-ink py-24 text-bone">
         <div className="container-x">
           <Reveal className="mx-auto max-w-4xl">
-            <p className="eyebrow !text-wheat text-center">Sale preview</p>
-            <h2 className="mt-3 text-center font-display text-[38px] sm:text-[48px]">See the bulls move</h2>
+            <h2 className="text-center font-display text-[38px] sm:text-[48px]">Sale preview</h2>
             <div className="relative mt-10 aspect-video overflow-hidden rounded-[28px]">
               <iframe src="https://player.vimeo.com/video/502391438?title=0&byline=0&portrait=0&color=7a1f16" className="absolute inset-0 h-full w-full" allow="fullscreen; picture-in-picture" allowFullScreen loading="lazy" title="Bull sale preview" />
             </div>

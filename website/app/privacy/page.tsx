@@ -3,7 +3,7 @@ export default function Privacy() {
   return (
     <div className="container-x max-w-3xl pb-24 pt-[120px] text-[16px] leading-relaxed text-soil">
       <h1 className="font-display text-[44px] text-ink">Privacy</h1>
-      <p className="mt-6">High Point Genetics runs this website to share our sale offering and stay in touch with cattlemen. Here is what we collect and why, in plain words.</p>
+      <p className="mt-6">High Point Genetics runs this website to share our sale offering and stay in touch with cattlemen. This page explains what we collect and why.</p>
       <h2 className="mt-8 text-[20px] font-bold text-ink">What we collect</h2>
       <ul className="mt-3 list-disc space-y-2 pl-6">
         <li>A random ID stored on your device so your favorites list works without an account.</li>

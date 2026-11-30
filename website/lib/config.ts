@@ -36,12 +36,12 @@ export const CONTACT = {
 };
 
 export const SALE_PERKS = [
-  "Modest to easy calving with breed-leading growth and performance",
+  "Modest to easy calving with breed leading growth and performance",
   "Easy-going dispositions",
   "Volume discounts",
   "Free delivery within 250 miles",
-  "Fertility tested and soundness examined before the sale",
-  "Shared first-season breeding guarantee",
+  "Fertility tested and soundness exam prior to the sale",
+  "Shared first season breeding guaranty",
   "Genomic testing on all Angus bulls",
-  "Deep selection with many ½ and ¾ brothers",
+  "Excellent selection with many ½ and ¾ brothers",
 ];

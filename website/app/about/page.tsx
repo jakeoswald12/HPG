@@ -3,7 +3,7 @@ import Link from "next/link";
 import PageHero from "@/components/PageHero";
 import Reveal from "@/components/Reveal";
 
-export const metadata = { title: "Our story", description: "The Oswald family and High Point Genetics — Angus cattle on the historic Harken Farm in Osceola, Iowa since 1992." };
+export const metadata = { title: "About", description: "The Oswald family and High Point Genetics — Angus cattle on the historic Harken Farm in Osceola, Iowa since 1992." };
 
 const TIMELINE = [
   { year: "Over the years", title: "Harken Farms", text: "In 1992, the Harken Farm Headquarters Ranch was purchased by Dan and Dianne Oswald. Harken Farms was a well-known Angus operation in the 1940s and 1950s. The brick sale pavilion constructed by Dr Harken in the 1940s serves as our bull sale facility today.", img: "/img/site/bw_sale.jpg" },
@@ -14,13 +14,12 @@ const TIMELINE = [
 export default function About() {
   return (
     <>
-      <PageHero eyebrow="Our story" title={<>We are cattlemen.<br /><em className="text-wheat">Just like you.</em></>} image="/img/site/oswald-family-bottom-of-letter.jpg" pos="50% 35%"
+      <PageHero title={<>We are cattlemen.<br />Just like you.</>} image="/img/site/oswald-family-bottom-of-letter.jpg" pos="50% 35%"
         intro="The High Point Genetics cowherd consists of 425 registered females of which 75% are Angus and 25% are SimAngus. The cowherd is managed under conditions that mirror commercial operations in our area with cows run primarily on fescue and bluegrass pastures and limited labor resources. Since our beginning nearly 30 years ago, Brian has maintained full time employment off the farm." />
 
       <section className="container-x grid gap-14 py-24 md:grid-cols-[1fr_1.2fr] md:py-32">
         <Reveal>
-          <p className="eyebrow">We are cattlemen. Just like you.</p>
-          <h2 className="mt-3 font-display text-[38px] leading-tight sm:text-[48px]">About us</h2>
+          <h2 className="font-display text-[38px] leading-tight sm:text-[48px]">About us</h2>
         </Reveal>
         <Reveal delay={0.1} className="space-y-5 text-[17px] leading-relaxed text-soil">
           <p>High Point Genetics has selected for modest birth weights while at the same time demanding breed leading growth and performance. While we do not breed for the show ring, it is very important to us that our cattle have eye appeal and look the part. With labor resources being limited over the years, the convenience traits such as easy-going dispositions, excellent udders, feet and legs, as well as mothering ability and fertility have been paramount. We are believers in genomics and EPDs and are proud of the fact that the majority of our herd bulls that have roamed our pastures are nationally known and have been leased to major AI studs.</p>
@@ -30,7 +29,7 @@ export default function About() {
 
       <section className="bg-bone py-24 md:py-32">
         <div className="container-x">
-          <Reveal><p className="eyebrow">Our story</p><h2 className="mt-3 font-display text-[38px] sm:text-[48px]">The Oswalds &amp; Harken Farm</h2></Reveal>
+          <Reveal><h2 className="font-display text-[38px] sm:text-[48px]">Our history</h2></Reveal>
           <ol className="relative mt-14 space-y-16 before:absolute before:bottom-0 before:left-[19px] before:top-0 before:w-px before:bg-ink/15 md:before:left-1/2">
             {TIMELINE.map((t, i) => (
               <Reveal as="li" key={t.year} className={`relative grid gap-6 pl-14 md:grid-cols-2 md:gap-16 md:pl-0 ${i % 2 ? "md:[&>*:first-child]:order-2" : ""}`}>
@@ -51,8 +50,7 @@ export default function About() {
 
       <section className="container-x py-24 md:py-32">
         <Reveal className="mx-auto max-w-4xl">
-          <p className="eyebrow text-center">See the operation</p>
-          <h2 className="mt-3 text-center font-display text-[38px] sm:text-[48px]">Take a look around</h2>
+          <h2 className="text-center font-display text-[38px] sm:text-[48px]">View our video to learn more about us</h2>
           <div className="relative mt-10 aspect-video overflow-hidden rounded-[28px] bg-ink">
             <iframe src="https://player.vimeo.com/video/251726295?title=0&byline=0&portrait=0&color=7a1f16" className="absolute inset-0 h-full w-full" allow="fullscreen; picture-in-picture" allowFullScreen title="High Point Genetics" loading="lazy" />
           </div>

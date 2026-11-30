@@ -42,17 +42,17 @@ export default async function HerdSires() {
 
   return (
     <>
-      <PageHero eyebrow="Herd sires" title={<>The bulls behind<br /><em className="text-wheat">the bulls.</em></>} image="/img/site/touchdownforcover.jpg" pos="50% 40%"
+      <PageHero title="Herd Sires" image="/img/site/touchdownforcover.jpg" pos="50% 40%"
         intro="Most of the herd bulls that have roamed our pastures are nationally known and have been leased to major AI studs." />
       <section className="container-x py-20">
-        <Reveal><p className="eyebrow">In this year&apos;s offering</p><h2 className="mt-3 font-display text-[36px] sm:text-[46px]">Sires with sons selling</h2></Reveal>
+        <Reveal><h2 className="font-display text-[36px] sm:text-[46px]">Sires of the bulls in this sale</h2></Reveal>
         <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {inSale.map(([s, n], i) => (
             <Reveal key={s} delay={i * 0.03}>
               <Link href={`/bulls?sire=${encodeURIComponent(s)}`} className="card flex items-center gap-4 p-3 pr-5 transition hover:-translate-y-0.5" data-track="sire_sons" data-track-meta={JSON.stringify({ sire: s })}>
                 <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-2xl bg-hide">{photoOf(s) && <Image src={`/img/site/${photoOf(s)}`} alt={s} fill sizes="96px" className="object-cover" />}</div>
                 <div className="min-w-0 flex-1"><p className="truncate font-bold">{s}</p><p className="text-[13px] text-dust">{n} son{n > 1 ? "s" : ""} selling</p></div>
-                <span className="text-[13px] font-semibold text-oxblood">View →</span>
+                <span className="text-[13px] font-semibold text-oxblood">View sons</span>
               </Link>
             </Reveal>
           ))}
@@ -60,7 +60,7 @@ export default async function HerdSires() {
       </section>
       <section className="bg-bone py-20">
         <div className="container-x">
-          <Reveal><p className="eyebrow">Proven at High Point</p><h2 className="mt-3 font-display text-[36px] sm:text-[46px]">Herd sires, past and present</h2></Reveal>
+          <Reveal><h2 className="font-display text-[36px] sm:text-[46px]">Herd sires, past and present</h2></Reveal>
           <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {SIRES.filter((s) => s.img).map((s, i) => (
               <Reveal key={s.name} delay={(i % 3) * 0.05}>

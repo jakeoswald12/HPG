@@ -23,15 +23,15 @@ export default function MailerBook({ code, first, already }: { code: string; fir
       <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/70 to-ink/40" />
       <div className="container-x relative max-w-2xl py-16 text-center">
         <p className="eyebrow !text-wheat">{SALE.title} · {SALE.dateLabel}</p>
-        <h1 className="mt-4 font-display text-[44px] leading-[1.02] sm:text-[60px]">{first ? `Thanks, ${first}.` : "Thanks for scanning."}</h1>
+        <h1 className="mt-4 font-display text-[44px] leading-[1.02] sm:text-[60px]">{first ? `Hi, ${first}` : "Request a sale book"}</h1>
         {state === "done" ? (
           <>
             <div className="mx-auto mt-8 flex h-16 w-16 items-center justify-center rounded-full bg-sage text-white"><Check size={30} /></div>
-            <p className="mt-5 text-[18px] text-bone/85">Your printed sale book will go out to the address on your card as soon as it&apos;s off the press.</p>
+            <p className="mt-5 text-[18px] text-bone/85">We&apos;ll mail a printed sale book to the address on your card when it&apos;s ready.</p>
           </>
         ) : (
           <>
-            <p className="mt-5 text-[18px] text-bone/80">Tap below and we&apos;ll mail this year&apos;s sale book to the address on your card. Nothing to fill out.</p>
+            <p className="mt-5 text-[18px] text-bone/80">Tap the button and we&apos;ll mail a printed sale book to the address on your card.</p>
             <button onClick={go} disabled={state === "busy"} className="btn mt-8 !min-h-14 !px-8 !text-[17px]">
               {state === "busy" ? <Loader2 className="animate-spin" /> : <Mail />} Mail me the sale book
             </button>
@@ -39,8 +39,8 @@ export default function MailerBook({ code, first, already }: { code: string; fir
           </>
         )}
         <div className="mt-12 border-t border-white/10 pt-8">
-          <p className="text-[15px] text-bone/70">Don&apos;t want to wait for the mail?</p>
-          <Link href={`/bulls?hp=${code}&utm_source=mailer&utm_medium=qr`} className="btn-light mt-4">Browse every bull online now <ArrowRight size={18} /></Link>
+          <p className="text-[15px] text-bone/70">You can also view the catalog online now.</p>
+          <Link href={`/bulls?hp=${code}&utm_source=mailer&utm_medium=qr`} className="btn-light mt-4">Browse the bulls <ArrowRight size={18} /></Link>
         </div>
       </div>
     </section>

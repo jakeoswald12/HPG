@@ -42,13 +42,13 @@ export default function CatalogForms({ initial = "digital", gate = false, onDone
   if (done) return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="card p-8 text-center sm:p-10">
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-sage/15 text-sage"><Check size={28} /></div>
-      <h3 className="mt-5 font-display text-[30px]">{done.kind === "mail" ? "It's on its way." : "Your catalog is open."}</h3>
+      <h3 className="mt-5 font-display text-[30px]">{done.kind === "mail" ? "Request received" : "Your sale book is open"}</h3>
       <p className="mx-auto mt-3 max-w-md text-[16px] text-soil">
-        {done.kind === "mail" ? `Thanks, ${f.first}. We'll drop a printed sale book in the mail to ${f.line1}. In the meantime, the whole offering is online.` : `Thanks, ${f.first}. The digital sale book opened in a new tab.`}
+        {done.kind === "mail" ? `Thanks, ${f.first}. We'll mail a printed sale book to ${f.line1} when it's ready. You can browse the bulls online now.` : `Thanks, ${f.first}. The digital sale book opened in a new tab.`}
       </p>
       <div className="mt-7 flex flex-wrap justify-center gap-3">
         {done.pdf && <a href={done.pdf} target="_blank" rel="noreferrer" className="btn-ghost"><Download size={18} /> Open the sale book again</a>}
-        <Link href="/bulls?start=1" className="btn" data-track="cta_find_bulls" data-track-meta='{"where":"catalog_thanks"}'>Find bulls for my herd</Link>
+        <Link href="/bulls?start=1" className="btn" data-track="cta_find_bulls" data-track-meta='{"where":"catalog_thanks"}'>Browse the bulls</Link>
       </div>
     </motion.div>
   );
@@ -56,7 +56,7 @@ export default function CatalogForms({ initial = "digital", gate = false, onDone
   return (
     <form onSubmit={submit} className="card overflow-hidden">
       <div className="grid grid-cols-2 border-b border-ink/[0.07] p-2">
-        {([["digital", gate ? "Just the online catalog" : "Digital catalog", Download], ["mail", gate ? "Online + mail me a copy" : "Mail me a printed copy", Mail]] as const).map(([k, label, Icon]) => (
+        {([["digital", gate ? "View online" : "Digital catalog", Download], ["mail", gate ? "View online and mail me a copy" : "Mail me a printed copy", Mail]] as const).map(([k, label, Icon]) => (
           <button key={k} type="button" onClick={() => { setKind(k); track("click", { title: "catalog_kind", meta: { kind: k } }); }}
             className={`relative flex items-center justify-center gap-2 rounded-2xl px-3 py-3.5 text-[14px] font-semibold transition sm:text-[15px] ${kind === k ? "text-white" : "text-soil hover:bg-bone"}`}>
             {kind === k && <motion.span layoutId="kind-pill" className="absolute inset-0 rounded-2xl bg-ink" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
@@ -78,9 +78,9 @@ export default function CatalogForms({ initial = "digital", gate = false, onDone
         <AnimatePresence>{err && <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-[14px] font-semibold text-ember sm:col-span-2">{err}</motion.p>}</AnimatePresence>
         <button disabled={busy} className="btn mt-1 sm:col-span-2 !min-h-14 !text-[16px]">
           {busy ? <Loader2 className="animate-spin" size={20} /> : kind === "mail" ? <Mail size={19} /> : <Download size={19} />}
-          {gate ? (kind === "mail" ? "Open the catalog & mail me a copy" : "Open the catalog") : kind === "mail" ? "Mail me the sale book" : "Get the digital catalog"}
+          {gate ? (kind === "mail" ? "View the catalog and mail me a copy" : "View the catalog") : kind === "mail" ? "Mail me the sale book" : "Get the digital catalog"}
         </button>
-        <p className="text-center text-[12.5px] text-dust sm:col-span-2">We&apos;ll only use this to send sale information. No spam, ever. <Link href="/privacy" className="underline">Privacy</Link></p>
+        <p className="text-center text-[12.5px] text-dust sm:col-span-2">We only use this to send you sale information. <Link href="/privacy" className="underline">Privacy</Link></p>
       </div>
     </form>
   );

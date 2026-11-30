@@ -82,14 +82,13 @@ export default function BullFinder({ bulls }: { bulls: Bull[] }) {
     <section className="container-x flex min-h-[calc(100svh-72px)] flex-col py-10 sm:py-16">
       <div className="mb-10 flex items-center justify-between">
         <div className="flex gap-1.5">{[0, 1, 2].map((i) => <span key={i} className={`h-1.5 rounded-full transition-all duration-500 ${i <= step ? "w-10 bg-oxblood" : "w-6 bg-hide"}`} />)}</div>
-        <button onClick={() => { setStep(null); track("click", { title: "finder_skip", meta: { step } }); }} className="text-[14px] font-semibold text-dust hover:text-ink">Skip — show me every bull</button>
+        <button onClick={() => { setStep(null); track("click", { title: "finder_skip", meta: { step } }); }} className="text-[14px] font-semibold text-dust hover:text-ink">Skip and show all bulls</button>
       </div>
       <AnimatePresence mode="wait">
         {step === 0 && (
           <motion.div key="s0" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.4 }}>
-            <p className="eyebrow">Question 1 of 3</p>
-            <h1 className="mt-3 max-w-3xl font-display text-[40px] leading-[1.05] sm:text-[56px]">What matters most in your next bull?</h1>
-            <p className="mt-3 text-[17px] text-soil">Pick as many as you like.</p>
+            <h1 className="max-w-3xl font-display text-[40px] leading-[1.05] sm:text-[56px]">What matters most in your next bull?</h1>
+            <p className="mt-3 text-[17px] text-soil">Choose all that apply.</p>
             <div className="mt-9 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {PRIORITIES.map((p) => {
                 const on = (draft.weights[p.key] ?? 0) > 0; const Icon = ICONS[p.key];
@@ -107,8 +106,7 @@ export default function BullFinder({ bulls }: { bulls: Bull[] }) {
         )}
         {step === 1 && (
           <motion.div key="s1" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.4 }}>
-            <p className="eyebrow">Question 2 of 3</p>
-            <h1 className="mt-3 max-w-3xl font-display text-[40px] leading-[1.05] sm:text-[56px]">How much does each one matter?</h1>
+            <h1 className="max-w-3xl font-display text-[40px] leading-[1.05] sm:text-[56px]">How much does each one matter?</h1>
             <div className="mt-10 grid max-w-3xl gap-4">
               {selected.map((k) => {
                 const p = PRIORITIES.find((x) => x.key === k)!; const v = draft.weights[k] ?? 3; const Icon = ICONS[k];
@@ -130,8 +128,7 @@ export default function BullFinder({ bulls }: { bulls: Bull[] }) {
         )}
         {step === 2 && (
           <motion.div key="s2" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.4 }}>
-            <p className="eyebrow">Question 3 of 3</p>
-            <h1 className="mt-3 max-w-3xl font-display text-[40px] leading-[1.05] sm:text-[56px]">A little about your herd.</h1>
+            <h1 className="max-w-3xl font-display text-[40px] leading-[1.05] sm:text-[56px]">About your herd</h1>
             <div className="mt-10 grid max-w-3xl gap-8">
               <div>
                 <p className="text-[17px] font-bold">Which breed are you after?</p>
@@ -169,8 +166,8 @@ export default function BullFinder({ bulls }: { bulls: Bull[] }) {
     <section className="container-x py-10 sm:py-14">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <p className="eyebrow">{bulls.length} bulls in the offering</p>
-          <h1 className="mt-3 font-display text-[40px] leading-[1.05] sm:text-[54px]">{prefs ? "Picked for your herd" : "Every bull in the sale"}</h1>
+          <h1 className="font-display text-[40px] leading-[1.05] sm:text-[54px]">{prefs ? "Bulls ranked by your priorities" : "All bulls"}</h1>
+          <p className="mt-2 text-[15px] text-dust">{bulls.length} bulls in the sale</p>
           {prefs && (
             <div className="mt-4 flex flex-wrap items-center gap-2">
               {(Object.entries(prefs.weights) as [PriorityKey, number][]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => (
@@ -180,7 +177,7 @@ export default function BullFinder({ bulls }: { bulls: Bull[] }) {
             </div>
           )}
         </div>
-        {!prefs && <button onClick={() => setStep(0)} className="btn"><SlidersHorizontal size={18} /> Match bulls to my herd</button>}
+        {!prefs && <button onClick={() => setStep(0)} className="btn"><SlidersHorizontal size={18} /> Sort by my priorities</button>}
       </div>
 
       {/* Filters */}
@@ -205,7 +202,7 @@ export default function BullFinder({ bulls }: { bulls: Bull[] }) {
 
       {top.length > 0 && (
         <div className="mt-10">
-          <h2 className="font-display text-[26px]">Your top matches</h2>
+          <h2 className="font-display text-[26px]">Top matches</h2>
           <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {top.map(({ b, m }, i) => (
               <motion.div key={b.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}>
@@ -213,7 +210,7 @@ export default function BullFinder({ bulls }: { bulls: Bull[] }) {
               </motion.div>
             ))}
           </div>
-          <h2 className="mt-16 font-display text-[26px]">More bulls, best match first</h2>
+          <h2 className="mt-16 font-display text-[26px]">All other bulls, best match first</h2>
         </div>
       )}
       <div className={`grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 ${top.length ? "mt-5" : "mt-8"}`}>

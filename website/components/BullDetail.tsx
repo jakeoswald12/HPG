@@ -40,7 +40,7 @@ function Gallery({ bull }: { bull: Bull }) {
             <span className="absolute inset-0 flex items-center justify-center">
               <span className="flex h-20 w-20 items-center justify-center rounded-full bg-white/95 text-oxblood shadow-2xl transition group-hover:scale-110"><Play size={32} fill="currentColor" className="ml-1" /></span>
             </span>
-            <span className="absolute bottom-4 left-4 rounded-full bg-ink/70 px-3 py-1.5 text-[13px] font-semibold text-white backdrop-blur">Watch him move</span>
+            <span className="absolute bottom-4 left-4 rounded-full bg-ink/70 px-3 py-1.5 text-[13px] font-semibold text-white backdrop-blur">Play video</span>
           </button>
         ) : null}
         {items.length > 1 && (<>
@@ -173,7 +173,7 @@ export default function BullDetail({ bull, all }: { bull: Bull; all: Bull[] }) {
           {perf.genetic && <p className="mt-4 text-[12.5px] text-dust">Genetic conditions: {perf.genetic.replace(/[[\]]/g, "").trim()}</p>}
         </div>
         <div className="card p-6 sm:p-7">
-          <p className="eyebrow">How he fits</p>
+          <p className="eyebrow">Fit by priority</p>
           <div className="mt-5 grid gap-3.5">
             {PRIORITIES.map((p) => {
               const s = Math.round(priorityScore(bull, p.key));
@@ -188,7 +188,7 @@ export default function BullDetail({ bull, all }: { bull: Bull; all: Bull[] }) {
               );
             })}
           </div>
-          {!bull.pct && <p className="mt-4 text-[12.5px] text-dust">SimAngus EPDs are in the printed sale book; these scores lean on Brian&apos;s notes until they&apos;re loaded.</p>}
+          {!bull.pct && <p className="mt-4 text-[12.5px] text-dust">SimAngus EPDs are in the printed sale book. Until they are added here, these scores are based on Brian&apos;s notes.</p>}
         </div>
       </section>
 
@@ -237,10 +237,9 @@ export default function BullDetail({ bull, all }: { bull: Bull; all: Bull[] }) {
           <div className="container-x">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="eyebrow">If you like Lot {bull.lot}</p>
-                <h2 className="mt-2 font-display text-[34px] leading-tight sm:text-[42px]">You&apos;ll want to look at these, too</h2>
+                <h2 className="font-display text-[34px] leading-tight sm:text-[42px]">Similar bulls</h2>
               </div>
-              <p className="flex items-center gap-2 text-[14px] text-dust"><Heart size={15} /> Tap the heart to add them to your list</p>
+              <p className="flex items-center gap-2 text-[14px] text-dust"><Heart size={15} /> Tap the heart to save a bull</p>
             </div>
             <div className="no-scrollbar -mx-5 mt-8 flex snap-x gap-4 overflow-x-auto px-5 pb-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-5">
               {similar.map((s, i) => (

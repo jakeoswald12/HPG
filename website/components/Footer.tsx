@@ -9,12 +9,12 @@ export default function Footer() {
         <div>
           <Logo light />
           <p className="mt-6 max-w-sm text-[15px] leading-relaxed text-bone/70">
-            Registered Angus and SimAngus seedstock from Osceola, Iowa — raised the way our customers raise theirs. Visitors are always welcome.
+            Registered Angus and SimAngus bulls. Osceola, Iowa. Visitors are always welcome.
           </p>
           <Link href="/catalog" className="btn mt-7" data-track="cta_view_catalog" data-track-meta='{"where":"footer"}'>View the catalog</Link>
         </div>
         <div>
-          <p className="eyebrow !text-bone/50">The sale</p>
+          <p className="text-[13px] font-semibold text-bone/50">Bull sale</p>
           <ul className="mt-4 space-y-2.5 text-[15px] text-bone/85">
             <li>{SALE.title}</li>
             <li>{SALE.dateLabel}</li>
@@ -24,7 +24,7 @@ export default function Footer() {
           </ul>
         </div>
         <div>
-          <p className="eyebrow !text-bone/50">Call or write</p>
+          <p className="text-[13px] font-semibold text-bone/50">Contact</p>
           <ul className="mt-4 space-y-2.5 text-[15px] text-bone/85">
             <li><a href={`tel:${CONTACT.brian.tel}`} className="hover:text-white">Brian · {CONTACT.brian.phone}</a></li>
             <li><a href={`tel:${CONTACT.mindy.tel}`} className="hover:text-white">Mindy · {CONTACT.mindy.phone}</a></li>
@@ -32,7 +32,7 @@ export default function Footer() {
           </ul>
         </div>
         <div>
-          <p className="eyebrow !text-bone/50">Visit the ranch</p>
+          <p className="text-[13px] font-semibold text-bone/50">Farm address</p>
           <address className="mt-4 text-[15px] not-italic leading-relaxed text-bone/85">
             <a href={CONTACT.mapUrl} target="_blank" rel="noreferrer" className="hover:text-white">{CONTACT.farm.line1}<br />{CONTACT.farm.line2}</a>
           </address>

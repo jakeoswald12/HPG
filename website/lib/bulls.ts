@@ -35,12 +35,12 @@ export const TAGS = {
 /** The broad priorities a buyer picks from. Each maps to EPD percentile ranks (1 = best in the breed). */
 export type PriorityKey = "calving" | "growth" | "maternal" | "carcass" | "docility" | "efficiency";
 export const PRIORITIES: { key: PriorityKey; label: string; blurb: string; traits: string[]; words: RegExp }[] = [
-  { key: "calving", label: "Calving Ease", blurb: "Live, unassisted calves — safe on heifers", traits: ["CED", "BW", "CEM"], words: /calving ease|heifer|birth|low birth|easy calving/i },
-  { key: "growth", label: "Growth", blurb: "More weight at weaning and yearling", traits: ["WW", "YW", "$W"], words: /growth|perform|pounds|weaning|yearling|big|power/i },
-  { key: "maternal", label: "Maternal", blurb: "Daughters you'll want to keep", traits: ["$M", "HP", "UDDR", "Teat", "Milk"], words: /maternal|udder|teat|daughter|replacement|mother|cow family|dam/i },
-  { key: "carcass", label: "Carcass", blurb: "Premiums on the grid", traits: ["Marb", "RE", "CW", "$B"], words: /carcass|marbl|ribeye|grid|premium|CAB|quality grade/i },
-  { key: "docility", label: "Docility", blurb: "Quiet, easy to handle and sound on his feet", traits: ["Doc", "Claw", "Angle"], words: /docil|disposition|quiet|gentle|calm|feet|foot|sound/i },
-  { key: "efficiency", label: "Feed Efficiency", blurb: "More gain on less feed; cows that work on grass", traits: ["DMI", "RADG", "$EN", "MW"], words: /efficien|moderate|easy fleshing|low.input|grass|fescue/i },
+  { key: "calving", label: "Calving Ease", blurb: "Low birth weights and unassisted births", traits: ["CED", "BW", "CEM"], words: /calving ease|heifer|birth|low birth|easy calving/i },
+  { key: "growth", label: "Growth", blurb: "Heavier weaning and yearling weights", traits: ["WW", "YW", "$W"], words: /growth|perform|pounds|weaning|yearling|big|power/i },
+  { key: "maternal", label: "Maternal", blurb: "Daughters to keep as replacement heifers", traits: ["$M", "HP", "UDDR", "Teat", "Milk"], words: /maternal|udder|teat|daughter|replacement|mother|cow family|dam/i },
+  { key: "carcass", label: "Carcass", blurb: "Marbling, ribeye and carcass weight", traits: ["Marb", "RE", "CW", "$B"], words: /carcass|marbl|ribeye|grid|premium|CAB|quality grade/i },
+  { key: "docility", label: "Docility", blurb: "Calm temperament and sound feet", traits: ["Doc", "Claw", "Angle"], words: /docil|disposition|quiet|gentle|calm|feet|foot|sound/i },
+  { key: "efficiency", label: "Feed Efficiency", blurb: "More gain on less feed", traits: ["DMI", "RADG", "$EN", "MW"], words: /efficien|moderate|easy fleshing|low.input|grass|fescue/i },
 ];
 
 export type Weights = Partial<Record<PriorityKey, number>>; // 0–5 importance
