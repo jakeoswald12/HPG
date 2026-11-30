@@ -133,7 +133,7 @@ function Repeat() {
         <div className="grid grid-cols-3 gap-3">
           {rep.map((r) => (
             <div key={r.label}>
-              <Columns items={[{ label: "1st son", value: r.first }, { label: "Later", value: r.next }]} fmt={k$} height={140} color={r.label === "Top" ? "#9b1d2e" : "#78716c"} />
+              <Columns items={[{ label: "1st son", value: r.first }, { label: "Later", value: r.next }]} fmt={k$} height={140} color={r.label === "Top" ? "#9b1d2e" : "#d9a3ab"} />
               <div className="mt-1 text-center text-xs font-semibold text-stone-600">{r.label} third</div>
             </div>
           ))}
@@ -223,10 +223,10 @@ function Fertility() {
     <Section kicker="Fertility and staying power" title="Calving every year is where most cows fall short">
       <div className="grid gap-4 md:grid-cols-2">
         <Figure title="Calving interval (days between calves)" note={`Median ${MC.ci.median} days. ${ciN} cows with 2+ calves; flush donors left out.`}>
-          <Columns items={MC.ci.bins.map((b) => ({ label: b.label, value: b.n }))} fmt={(x) => String(x)} height={130} color="#78716c" hi={4} />
+          <Columns items={MC.ci.bins.map((b) => ({ label: b.label, value: b.n }))} fmt={(x) => String(x)} height={130} color="#d9a3ab" hi={4} />
         </Figure>
         <Figure title="Calves on each cow's AAA record" note="Lifetime calves, all cows that have calved.">
-          <Columns items={MC.calvesPerCow.map((b) => ({ label: b.label, value: b.n }))} fmt={(x) => String(x)} height={130} color="#78716c" hi={4} />
+          <Columns items={MC.calvesPerCow.map((b) => ({ label: b.label, value: b.n }))} fmt={(x) => String(x)} height={130} color="#d9a3ab" hi={4} />
         </Figure>
       </div>
       <Figure title="How long cows last (cows born 2010–2016)" note={<>Share of cows that were still calving at each age.<Fn n={8} /></>}>
@@ -234,7 +234,7 @@ function Fertility() {
           {[["6", s.a6], ["8", s.a8], ["10", s.a10], ["12", s.a12]].map(([a, v]) => (
             <div key={a as string}>
               <div className="relative mx-auto h-20 w-20">
-                <svg viewBox="0 0 36 36" className="h-20 w-20 -rotate-90"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#e7e5e4" strokeWidth="3.5" /><circle cx="18" cy="18" r="15.9" fill="none" stroke="#9b1d2e" strokeWidth="3.5" strokeDasharray={`${(v as number) * 100} 100`} strokeLinecap="round" /></svg>
+                <svg viewBox="0 0 36 36" className="h-20 w-20 -rotate-90"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#f5dfe2" strokeWidth="3.5" /><circle cx="18" cy="18" r="15.9" fill="none" stroke="#9b1d2e" strokeWidth="3.5" strokeDasharray={`${(v as number) * 100} 100`} strokeLinecap="round" /></svg>
                 <span className="absolute inset-0 flex items-center justify-center text-lg font-bold tabular-nums">{Math.round((v as number) * 100)}%</span>
               </div>
               <div className="mt-1 text-xs text-stone-600">age {a}+</div>
@@ -271,7 +271,7 @@ function Lists() {
                 <td className="px-1 text-right tabular-nums">${c.W}</td>
                 <td className="px-1 text-right tabular-nums">{seasonDay(c)}</td>
                 <td className="px-1 text-right tabular-nums">{c.ci ?? "—"}</td>
-                <td className={`pl-1 text-right font-semibold tabular-nums ${l === "keep" ? "text-emerald-700" : "text-red-700"}`}>{k$(c.yr)}</td>
+                <td className={`pl-1 text-right font-semibold tabular-nums ${l === "keep" ? "text-brand-700" : "text-brand-600/60"}`}>{k$(c.yr)}</td>
               </tr>
             ))}</tbody>
           </table>

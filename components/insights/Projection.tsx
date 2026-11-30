@@ -35,7 +35,7 @@ export default function Projection({ levers, fn, market = true }: { levers: Leve
           <Col year="2026" sub="actual" a={ACTUAL_2026} max={max} />
           {rows.map((r) => <Col key={r.y} year={String(r.y)} a={r.base} b={r.up} lo={r.lo} hi={r.hi} max={max} />)}
         </div>
-        <div className="rounded-xl bg-amber-50 p-3 text-[13px] leading-snug text-amber-900">
+        <div className="rounded-xl bg-brand-50 p-3 text-[13px] leading-snug text-brand-800">
           <b>Why 2027 and 2028 don&apos;t move:</b> those bulls are already born or already bred. Sire picks, culling and calving changes made this winter and spring first sell in February 2029.
         </div>
       </Figure>
@@ -54,7 +54,7 @@ export default function Projection({ levers, fn, market = true }: { levers: Leve
                   <div className={`text-[15px] font-semibold ${sel ? "text-stone-900" : "text-stone-500"}`}>{L.label}</div>
                   <div className="text-xs text-stone-500">Starts with the 2029 sale</div>
                 </button>
-                <div className="text-right"><div className={`text-[15px] font-bold tabular-nums ${sel ? "text-emerald-700" : "text-stone-400"}`}>+{k$(leverValue(k, 2030, m))}</div><div className="text-[11px] text-stone-400">a year</div></div>
+                <div className="text-right"><div className={`text-[15px] font-bold tabular-nums ${sel ? "text-brand-700" : "text-stone-400"}`}>+{k$(leverValue(k, 2030, m))}</div><div className="text-[11px] text-stone-400">a year</div></div>
                 <button type="button" onClick={() => setOpen(open === k ? null : k)} aria-label="Details" className="rounded-lg p-1 text-stone-400 hover:bg-stone-100"><ChevronDown className={`h-5 w-5 transition ${open === k ? "rotate-180" : ""}`} /></button>
               </div>
               {open === k && <div className="space-y-1.5 border-t border-stone-100 px-4 py-3 text-[13px] leading-snug text-stone-600"><p><b className="text-stone-800">The change:</b> {L.what}</p><p><b className="text-stone-800">The math:</b> {L.why}</p></div>}
@@ -69,7 +69,7 @@ export default function Projection({ levers, fn, market = true }: { levers: Leve
 function Tile({ v, l, s, tone }: { v: string; l: string; s: string; tone?: "up" }) {
   return (
     <div className="rounded-2xl border border-stone-200/80 bg-white p-3.5">
-      <div className={`text-[22px] font-bold leading-none tabular-nums ${tone === "up" ? "text-emerald-700" : "text-stone-900"}`}>{v}</div>
+      <div className={`text-[22px] font-bold leading-none tabular-nums ${tone === "up" ? "text-brand-700" : "text-stone-900"}`}>{v}</div>
       <div className="mt-1.5 text-[13px] font-medium text-stone-700">{l}</div>
       <div className="text-[11px] text-stone-500">{s}</div>
     </div>
@@ -81,9 +81,9 @@ function Col({ year, sub, a, b, lo, hi, max }: { year: string; sub?: string; a: 
   const d = b != null ? b - a : 0;
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col">
-      <div className="mb-1 h-4 text-center text-[11px] font-bold tabular-nums text-emerald-700 sm:text-xs">{d > 1000 ? `+${k$(d)}` : ""}</div>
+      <div className="mb-1 h-4 text-center text-[11px] font-bold tabular-nums text-brand-700 sm:text-xs">{d > 1000 ? `+${k$(d)}` : ""}</div>
       <div className="relative flex min-h-0 flex-1 items-end justify-center gap-[3px]">
-        <div className="w-1/2 max-w-[28px] rounded-t-md bg-stone-300" style={{ height: h(a) }} title={k$(a)} />
+        <div className="w-1/2 max-w-[28px] rounded-t-md bg-brand-100" style={{ height: h(a) }} title={k$(a)} />
         {b != null && (
           <div className="relative w-1/2 max-w-[28px] rounded-t-md bg-brand-600" style={{ height: h(b) }} title={k$(b)}>
             {lo != null && hi != null && hi - lo > 1000 && <span className="absolute left-1/2 w-0.5 -translate-x-1/2 bg-stone-800/60" style={{ bottom: `${((lo - b) / b) * 100 + 100}%`, height: `${((hi - lo) / b) * 100}%` }} />}

@@ -60,7 +60,7 @@ export function Toggle<T extends string>({ value, onChange, options }: { value: 
 
 /** Big-number tile. */
 export function Stat({ value, label, sub, tone = "ink" }: { value: string; label: string; sub?: string; tone?: "ink" | "up" | "down" }) {
-  const c = tone === "up" ? "text-emerald-700" : tone === "down" ? "text-red-700" : "text-stone-900";
+  const c = tone === "up" ? "text-brand-700" : tone === "down" ? "text-brand-600/60" : "text-stone-900";
   return (
     <div className="rounded-2xl border border-stone-200/80 bg-white p-4">
       <div className={`text-[26px] font-bold leading-none tracking-tight tabular-nums ${c}`}>{value}</div>
@@ -104,7 +104,7 @@ export function Diverge({ rows, fmt, onPick, picked, gray }: {
     <div className="space-y-1.5">
       {rows.map((r) => {
         const g = gray?.(r.key);
-        const col = g ? "#d6d3d1" : r.value >= 0 ? "#15803d" : "#b91c1c";
+        const col = g ? "#ead3d6" : r.value >= 0 ? "#9b1d2e" : "#5e101b";
         return (
           <button key={r.key} type="button" onClick={() => onPick?.(r.key)}
             className={`grid w-full grid-cols-[8.5rem_1fr] items-center gap-2 rounded-lg px-1 py-0.5 text-left sm:grid-cols-[11rem_1fr] ${picked === r.key ? "bg-stone-100" : ""}`}>

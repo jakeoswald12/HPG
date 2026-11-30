@@ -178,8 +178,8 @@ function Explorer() {
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
           <Segmented label="Trait" value={k} onChange={setK} options={EXPLORE} />
         </div>
-        <Columns items={q.map((x, i) => ({ label: ["Lowest ¼", "2nd ¼", "3rd ¼", "Highest ¼"][i], value: x.usd, sub: fmtV(k, x.avg) }))} fmt={(v) => usd(v)} color={verdict(t) === "noise" ? "#a8a29e" : "#9b1d2e"} height={170} />
-        <div className={`rounded-xl p-3 text-sm ${verdict(t) === "noise" ? "bg-stone-50 text-stone-600" : "bg-emerald-50 text-emerald-900"}`}>
+        <Columns items={q.map((x, i) => ({ label: ["Lowest ¼", "2nd ¼", "3rd ¼", "Highest ¼"][i], value: x.usd, sub: fmtV(k, x.avg) }))} fmt={(v) => usd(v)} color={verdict(t) === "noise" ? "#ead3d6" : "#9b1d2e"} height={170} />
+        <div className={`rounded-xl p-3 text-sm ${verdict(t) === "noise" ? "bg-stone-50 text-stone-600" : "bg-brand-50 text-brand-800"}`}>
           {verdict(t) === "noise" ? "Bars bounce around with no clear climb: this trait doesn't drive price." : `Highest quarter vs lowest: ${q[3].usd >= q[0].usd ? "+" : "−"}${usd(Math.abs(q[3].usd - q[0].usd))} per bull.`}
         </div>
       </Figure>
@@ -228,7 +228,7 @@ function Hurts() {
         <div className="grid grid-cols-2 gap-4">
           {(["A", "S"] as const).map((br) => (
             <div key={br}><div className="mb-1 text-center text-xs font-semibold uppercase text-stone-500">{br === "A" ? "Angus" : "SimAngus"}</div>
-              <Columns items={[...birth(br)].reverse().map((x) => ({ label: x.label, value: x.usd }))} fmt={k$} color={br === "A" ? "#9b1d2e" : "#c2410c"} height={130} /></div>
+              <Columns items={[...birth(br)].reverse().map((x) => ({ label: x.label, value: x.usd }))} fmt={k$} color={br === "A" ? "#9b1d2e" : "#d9a3ab"} height={130} /></div>
           ))}
         </div>
       </Figure>
@@ -291,14 +291,14 @@ const HYRS = ["2022", "2023", "2024", "2025", "2026"];
 function heat(v: number | undefined) {
   if (v == null) return "#f5f5f4";
   const a = Math.min(1, Math.abs(v) / 0.6);
-  return v >= 0 ? `rgba(21,128,61,${0.08 + a * 0.85})` : `rgba(185,28,28,${0.08 + a * 0.85})`;
+  return v >= 0 ? `rgba(155,29,46,${0.08 + a * 0.85})` : `rgba(120,113,108,${0.06 + a * 0.3})`;
 }
 function Trends() {
   const [cell, setCell] = useState<[string, string] | null>(null);
   const v = cell ? T[cell[0]].years[cell[1]] : null;
   return (
     <Section kicker="Year by year" title="What buyers wanted each year">
-      <Figure title="How tightly each trait tracked price, by sale year" note="Darker green = the trait lined up more closely with price that year. Red = higher trait, lower price. Tap a square.">
+      <Figure title="How tightly each trait tracked price, by sale year" note="Darker red = the trait lined up more closely with price that year. Gray = higher trait, slightly lower price. Tap a square.">
         <div className="overflow-x-auto">
           <table className="w-full border-separate border-spacing-[3px] text-xs">
             <thead><tr><th />{HYRS.map((y) => <th key={y} className="font-semibold text-stone-500">{y}</th>)}</tr></thead>
@@ -337,7 +337,7 @@ function BreedSeason() {
       <div className="rounded-2xl bg-white p-4 ring-1 ring-stone-200">
         <div className="text-xs font-semibold uppercase tracking-wider text-stone-500">{br === "A" ? "Angus" : "SimAngus"} · {fall ? "fall-born" : "spring-born"}</div>
         <div className="mt-1 text-[26px] font-extrabold tabular-nums text-stone-900">{usd(x.usd)}</div>
-        <div className={`flex items-center gap-1 text-sm font-semibold ${d >= 0 ? "text-emerald-700" : "text-red-700"}`}>{d >= 0 ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}{usd(Math.abs(d))} vs median · {x.n} bulls</div>
+        <div className={`flex items-center gap-1 text-sm font-semibold ${d >= 0 ? "text-brand-700" : "text-brand-600/60"}`}>{d >= 0 ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}{usd(Math.abs(d))} vs median · {x.n} bulls</div>
       </div>
     );
   };
@@ -345,7 +345,7 @@ function BreedSeason() {
     <Section kicker="Breed and season" title="Fall SimAngus close the gap">
       <div className="grid grid-cols-2 gap-2.5">{tile("A", 0)}{tile("A", 1)}{tile("S", 0)}{tile("S", 1)}</div>
       <Figure title="SimAngus price as a share of the median bull, by year">
-        <Columns items={PD.breedYear.map((y) => ({ label: String(y.y), value: Math.round(y.S * 100) }))} fmt={(v) => `${v}%`} color="#c2410c" height={120} />
+        <Columns items={PD.breedYear.map((y) => ({ label: String(y.y), value: Math.round(y.S * 100) }))} fmt={(v) => `${v}%`} color="#9b1d2e" height={120} hi={PD.breedYear.length - 1} />
       </Figure>
       <Bullets items={[
         <>Angus outsell SimAngus by about {usd(bs("A", 0) - bs("S", 0))} among spring calves, but only about {usd(bs("A", 1) - bs("S", 1))} among fall calves.</>,
@@ -450,6 +450,7 @@ function Footnotes() {
     <>Sire premium = average of sons&apos; log-price residual from their sale-year mean (⅔-interest bulls excluded), shown as %. &ldquo;Clear difference&rdquo; = more than 1.96 standard errors from zero. Sire F-test p &lt; 0.001; sire explains 11% of variance beyond sale year. Part of a sire&apos;s premium comes through his sons&apos; own EPDs and lot placement.</>,
     <>⅔-interest prices are for the share sold. {PD.partial.n} bulls, {k$(PD.partial.rev)} total, median {(PD.partial.rel).toFixed(1)}× that year&apos;s median bull.</>,
     <>Calculator: OLS on log(price) with sale-year effects plus adjusted WW, YW, CED, Marb, Doc and season (R² = {PD.calc.r2}), Angus bulls with EPDs, ⅔-interest bulls excluded; scaled so the model&apos;s median equals the actual 2026 Angus median, and used as the February 2027 estimate on the assumption that bull prices hold at 2026 levels (no market trend is projected; if cattle prices move, scale the estimate the same way). Sliders are limited to the range seen in the sale (2nd–98th percentile). Each lever is &ldquo;holding the others fixed,&rdquo; so the numbers are smaller than the one-at-a-time lifts above.</>,
+    <>Projection: baseline = 170 bulls (the 2026 sale) × $11,870 (2026 average without the $130,000 lot), with cattle prices held at 2026 levels. Baseline assumes HPG genetics keep pace with the breed, so relative price holds. Each change adds the effect estimated in this paper or the cow paper, weighted by the share of bulls it touches (Angus 64%, spring-born 66% of the 2026 sale). Sires: sons +11.5 lb YW and +1.5 CED on 70% AI-sired calves, valued with the calculator coefficients (note 12) → +6.3% on Angus bulls. Calving: +22% per 30 days of age (spring bulls, with sale-year and breed effects; 95% range about +17% to +29%); late calves moved up to Jan 20 = +8 days on average → +5.9% on spring bulls. Effects can&apos;t start before the 2029 sale because the 2027 and 2028 bulls are already conceived. The likely range shows every effect at 60% and 140% of the estimate. Not counted: costs (semen, synchronization, heifer development), changes in sale size, another outlier bull, or buyers paying less as high-growth bulls become common.</>,
   ];
   return (
     <section className="space-y-2 border-t border-stone-200 pt-6">
