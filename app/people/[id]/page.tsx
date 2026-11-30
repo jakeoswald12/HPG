@@ -11,6 +11,7 @@ import { Mail, Phone } from "lucide-react";
 import type { PersonHit } from "@/components/PersonPicker";
 import { useSortable, SortTh } from "@/components/Sortable";
 import PersonWeb from "@/components/web/PersonWeb";
+import BuyerMatch from "@/components/people/BuyerMatch";
 import { InterestChip, type Interest } from "@/lib/web";
 
 type Purchase = { share_pct: number; sales: { id: string; price: number; channel: string; description: string | null; sold_on: string | null; rights: string; interest_label: string | null; lots: { lot_number: string; lot_code: string | null; breed: string | null; consignor: string; animals: { id: string; name: string | null; tattoo: string | null } | null } | null; sale_events: { year: number; kind: string } | null } };
@@ -156,6 +157,7 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
             onEdit={async (aid, body) => { await supabase().from("activities").update({ details: body, updated_at: new Date().toISOString() }).eq("id", aid); await load(); }}
             onDelete={async (aid) => { await supabase().from("activities").delete().eq("id", aid); await load(); }} />
         </div>
+        <BuyerMatch personId={id} />
         <PersonWeb personId={id} />
       </div>
     </div>

@@ -44,7 +44,7 @@ export default function PersonWeb({ personId }: { personId: string }) {
     setRequests(((await sb.from("catalog_requests").select("kind,created_at,sale_year,mailed_at").eq("person_id", personId).order("created_at", { ascending: false })).data ?? []) as never);
   }, [personId]);
 
-  useEffect(() => { load(); const t = setInterval(load, 20_000); return () => clearInterval(t); }, [load]);
+  useEffect(() => { load(); const t = setInterval(load, 20_000); window.addEventListener("hp:picks", load); return () => { clearInterval(t); window.removeEventListener("hp:picks", load); }; }, [load]);
   useEffect(() => {
     if (!adding || lots.length) return;
     supabase().from("catalog_lots").select("id,lot_number,name,breed").eq("sale_year", WEB_CATALOG_YEAR).neq("gender", "Cow").then(({ data }: { data: unknown }) =>
@@ -67,9 +67,9 @@ export default function PersonWeb({ personId }: { personId: string }) {
   async function addPick(lot: Lot) {
     const { data: me } = await supabase().auth.getUser();
     await supabase().from("staff_picks").upsert({ person_id: personId, catalog_lot_id: lot.id, note: note.trim() || null, created_by: me.user?.email ?? null });
-    setNote(""); setQ(""); setAdding(false); load();
+    setNote(""); setQ(""); setAdding(false); load(); window.dispatchEvent(new Event("hp:picks"));
   }
-  async function removePick(lot: Lot) { await supabase().from("staff_picks").delete().eq("person_id", personId).eq("catalog_lot_id", lot.id); load(); }
+  async function removePick(lot: Lot) { await supabase().from("staff_picks").delete().eq("person_id", personId).eq("catalog_lot_id", lot.id); load(); window.dispatchEvent(new Event("hp:picks")); }
 
   if (w === undefined) return null;
   const favIds = new Set(favs.map((f) => f.lot.id));

@@ -176,7 +176,7 @@ export default function WebActivity() {
     <div className="mx-auto w-full max-w-[1800px] space-y-5 px-4 py-6 md:px-5 md:py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="h1 flex items-center gap-2"><Globe className="h-7 w-7 text-stone-400" /> Web Activity</h1>
+          <h1 className="h1 flex items-center gap-2"><Globe className="h-7 w-7 text-stone-400" /> Web Analytics</h1>
           <p className="text-sm text-stone-500">highpointbulls.com · catalog shown: {WEB_CATALOG_YEAR} lots · <a className="underline" href={WEBSITE_URL} target="_blank" rel="noreferrer">open the website</a></p>
         </div>
         <Segmented label="Range" value={days} onChange={setDays} options={[["7", "7 days"], ["30", "30 days"], ["90", "90 days"], ["365", "1 year"]] as const} />

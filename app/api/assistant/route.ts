@@ -219,7 +219,7 @@ export async function POST(req: Request) {
       execute: async (c) => { blocks.push({ type: "chart", ...c }); return { shown: true }; },
     }),
     open_page: tool({
-      description: "Offer a button to a page in the app when that's the best place to see the answer: /history?year=YYYY (sales by year), /reports (balances due, buyer lists), /herd, /genetics, /analytics, /descriptions, /catalogs?year=YYYY (sale books), /sale (sale day), /credits.",
+      description: "Offer a button to a page in the app when that's the best place to see the answer: /history?year=YYYY (sales by year), /reports (balances due, buyer lists), /herd, /analytics (Genetics: report card, sire lines, price drivers, mating planner, herd trends), /descriptions, /catalogs?year=YYYY (sale books), /sale (sale day), /credits.",
       inputSchema: z.object({ href: z.string(), title: z.string() }),
       execute: async ({ href, title }) => { if (href.startsWith("/")) cards.push({ kind: "page", href, title }); return { shown: true }; },
     }),

@@ -62,7 +62,7 @@ function Analytics() {
       <div className="min-w-0 flex-1 space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h1 className="h1">{BOARDS[board]?.title ?? "Analytics"}</h1>
+            <h1 className="h1">{BOARDS[board]?.title ?? "Genetics"}</h1>
             <div className="text-sm text-stone-500">{BOARDS[board]?.blurb} · AAA data as of {asOf ?? "—"}</div>
           </div>
           <select className="input w-full sm:w-64 lg:hidden" value={board} onChange={(e) => go(e.target.value)}>

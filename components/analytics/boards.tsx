@@ -5,11 +5,16 @@ import { PhenoBoard, SpreadBoard, StandingBoard, TrendBoard } from "./trend";
 import { BendersBoard, CorrBoard, DistBoard, ExplorerBoard } from "./explore";
 import { CowsBoard, DamsBoard, GenomicsBoard, SireProgBoard, SireUseBoard } from "./herd";
 import { LineupBoard, MoversBoard, ShowcaseBoard } from "./sale";
+import { MatingBoard, PriceBoard, ReportCardBoard, SireLinesBoard } from "./genetics";
 
 export type { BoardProps };
 type Board = { title: string; blurb: string; C: ComponentType<BoardProps>; ownFilters?: boolean };
 
 export const BOARDS: Record<string, Board> = {
+  card: { title: "Herd report card", blurb: "Where the herd beats or trails the breed, trait by trait", C: ReportCardBoard, ownFilters: true },
+  sirelines: { title: "Sire lines", blurb: "Every sire's progeny, sale prices and index averages", C: SireLinesBoard, ownFilters: true },
+  price: { title: "What drives price", blurb: "Which EPDs buyers actually pay for at auction", C: PriceBoard, ownFilters: true },
+  mating: { title: "Mating planner", blurb: "Best sires for a cow, with inbreeding checks", C: MatingBoard, ownFilters: true },
   trend: { title: "Genetic trend", blurb: "Several EPDs on one chart, by birth year", C: TrendBoard },
   spread: { title: "Spread & uniformity", blurb: "Every animal by year, and how consistent each crop is", C: SpreadBoard },
   standing: { title: "Breed standing ladder", blurb: "Share of each crop in the breed's top 10 / 25 / 50%", C: StandingBoard },
@@ -28,6 +33,7 @@ export const BOARDS: Record<string, Board> = {
   showcase: { title: "Buyer showcase", blurb: "The herd's story for buyers, printable", C: ShowcaseBoard, ownFilters: true },
 };
 export const SECTIONS: { label: string; boards: string[] }[] = [
+  { label: "Herd summary", boards: ["card", "sirelines", "price", "mating"] },
   { label: "Herd over time", boards: ["trend", "spread", "standing", "pheno"] },
   { label: "Explore", boards: ["explorer", "corr", "dist", "benders"] },
   { label: "Cows & sires", boards: ["cows", "dams", "sireuse", "sireprog", "genomics"] },

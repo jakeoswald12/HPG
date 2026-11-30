@@ -94,7 +94,7 @@ export default function ImportAnimals() {
           </div>
           <button className="btn" disabled={busy || !rowsOut.length} onClick={run}>{busy ? "Loading…" : `Load ${rowsOut.length} animals`}</button>
           {log.map((l, i) => <p key={i} className="text-sm">{l}</p>)}
-          {log[0]?.startsWith("✓") && <Link className="underline" href="/genetics">See the genetics analysis →</Link>}
+          {log[0]?.startsWith("✓") && <Link className="underline" href="/analytics?d=card">See the genetics analysis →</Link>}
         </div>
       )}
     </div>
