@@ -161,20 +161,22 @@ export async function deleteTract(id: string) {
   if (error) throw error;
 }
 
-/** Save a newly drawn pasture. If the ground still only has its starting "Whole farm" pasture and nothing has
-    ever grazed it, that placeholder is dropped once real pastures are drawn. */
+/** Save a newly drawn parcel. A farm starts as one pasture parcel covering the whole farm; once a real
+    pasture parcel is drawn, that starting parcel is dropped (if nothing has ever grazed it), so its acres
+    aren't counted twice. It's recognised by its outline covering the whole farm, whatever it's named. */
 export async function addPasture(p: { tract_id: string; name: string; use: PastureUse; shape: Shape | null; acres?: number | null }, all: LandData) {
   const sb = supabase();
   const acres = p.shape ? round1(acresOf(p.shape)) : p.acres ?? null;
   const { data, error } = await sb.from("pastures").insert({ tract_id: p.tract_id, name: p.name, use: p.use, shape: p.shape, acres }).select("*").single();
   if (error) throw error;
-  const mine = all.pastures.filter((x) => x.tract_id === p.tract_id);
   const tract = all.tracts.find((t) => t.id === p.tract_id);
-  // The starting area that covers the whole ground (same acres as the ground).
-  const placeholder = mine.length === 1 && mine[0].use === "pasture" && Math.abs((mine[0].acres ?? 0) - (tract?.acres ?? 0)) < 1 ? mine[0] : null;
-  if (placeholder && p.use === "pasture") {
-    const s = all.stats.get(placeholder.id);
-    if (!s || (s.head === 0 && s.calves === 0 && s.days_total === 0)) await sb.from("pastures").delete().eq("id", placeholder.id);
+  if (p.use === "pasture" && tract?.acres) {
+    for (const x of all.pastures.filter((y) => y.tract_id === p.tract_id && y.use === "pasture")) {
+      const drawn = x.shape ? acresOf(x.shape) : x.acres ?? 0;
+      if (Math.abs(drawn - tract.acres) > Math.max(1, tract.acres * 0.02)) continue;
+      const s = all.stats.get(x.id);
+      if (!s || (s.head === 0 && s.calves === 0 && s.days_total === 0)) await sb.from("pastures").delete().eq("id", x.id);
+    }
   }
   const fresh = (await sb.from("pastures").select("*").eq("tract_id", p.tract_id)).data as Pasture[] ?? [];
   await recomputeAcres(p.tract_id, fresh.map((x) => ({ ...x, acres: x.acres == null ? null : Number(x.acres) })));
