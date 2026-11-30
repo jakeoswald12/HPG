@@ -9,10 +9,11 @@ export type PersonRow = {
   person_id: string; first_name: string; last_name: string; first_year: number | null; last_year: number | null;
   head: number; total_spent: number; years_bought: number; city: string | null; state: string | null; phone: string | null; email: string | null;
   statuses: string[] | null; closed_reason: string | null;
+  auto_status: string | null; attended_sale: boolean; catalog_request: boolean;
   ranch?: string;
 };
 
-const KEY = "hpg_people_v2";
+const KEY = "hpg_people_v3";
 let mem: PersonRow[] | null = null;
 let loading: Promise<PersonRow[]> | null = null;
 const listeners = new Set<(rows: PersonRow[]) => void>();
@@ -41,12 +42,29 @@ export function refreshPeople(): Promise<PersonRow[]> {
       }
       if (!data || data.length < 1000) break;
     }
-    mem = all.map((p) => ({ ...p, ranch: ranch.get(p.person_id)?.join(", ") }));
-    try { sessionStorage.setItem(KEY, JSON.stringify(mem)); } catch { /* memory only */ }
-    listeners.forEach((f) => f(mem!));
-    return mem;
+    publish(all.map((p) => ({ ...p, ranch: ranch.get(p.person_id)?.join(", ") })));
+    return mem!;
   })().finally(() => { setTimeout(() => { loading = null; }, 60_000); });
   return loading;
 }
 
 export function onPeople(f: (rows: PersonRow[]) => void) { listeners.add(f); return () => { listeners.delete(f); }; }
+
+function publish(next: PersonRow[]) {
+  mem = next;
+  try { sessionStorage.setItem(KEY, JSON.stringify(mem)); } catch { /* memory only */ }
+  listeners.forEach((f) => f(mem!));
+}
+
+/** Change one person's hand-picked status (People table dropdown, funnel drag). Updates the screen at once,
+    then saves; puts it back if the save fails. */
+export async function setPersonStatuses(personId: string, statuses: string[]): Promise<void> {
+  const before = mem?.find((p) => p.person_id === personId);
+  const patch = { statuses, ...(statuses.includes("closed") ? {} : { closed_reason: null }) };
+  if (mem) publish(mem.map((p) => p.person_id === personId ? { ...p, ...patch } : p));
+  const { error } = await supabase().from("people").update(patch).eq("id", personId);
+  if (error) {
+    if (mem && before) publish(mem.map((p) => p.person_id === personId ? before : p));
+    throw new Error(error.message);
+  }
+}

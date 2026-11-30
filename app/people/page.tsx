@@ -3,13 +3,15 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, X } from "lucide-react";
+import Funnel from "@/components/people/Funnel";
+import StatusSelect from "@/components/people/StatusSelect";
 import { cachedPeople, onPeople, refreshPeople, type PersonRow } from "@/lib/people";
 import { money } from "@/lib/format";
 import PersonForm, { emptyDraft, savePerson, type PersonDraft } from "@/components/PersonForm";
 import { SortTh, compareValues, type SortState } from "@/components/Sortable";
 import { ListPage, PAGE_SIZE, Pager, Segmented, TableBox } from "@/components/DataTable";
 import MultiSelect from "@/components/MultiSelect";
-import { STATUSES, effectiveStatuses, statusLabel, statusTone } from "@/lib/status";
+import { STATUSES, currentStatus } from "@/lib/status";
 
 type Person = PersonRow;
 
@@ -17,7 +19,7 @@ const TEXT_KEYS = ["name", "ranch", "loc", "phone", "email"];
 
 const get = (p: Person, key: string): unknown =>
   key === "name" ? `${p.last_name} ${p.first_name}` : key === "ranch" ? p.ranch : key === "loc" ? [p.state, p.city].filter(Boolean).join(" ")
-  : key === "phone" ? p.phone : key === "email" ? p.email : key === "status" ? (effectiveStatuses(p.statuses, p.head).map((k) => STATUSES.findIndex((s) => s.key === k)).join("") || "9") : key === "head" ? p.head
+  : key === "phone" ? p.phone : key === "email" ? p.email : key === "status" ? STATUSES.findIndex((s) => s.key === currentStatus(p)) : key === "head" ? p.head
   : key === "spent" ? Number(p.total_spent) : key === "sales" ? p.years_bought : key === "first" ? p.first_year : key === "last" ? p.last_year : null;
 
 export default function People() {
@@ -34,6 +36,11 @@ export default function People() {
   const [sort, setSort] = useState<NonNullable<SortState>>({ key: "name", dir: "asc" });
   const [page, setPage] = useState(0);
   const since = new Date().getFullYear() - 3;
+  const [view, setViewState] = useState<"table" | "funnel">("table");
+  const [moveErr, setMoveErr] = useState<string | null>(null);
+  useEffect(() => { try { if (localStorage.getItem("hpg_people_view") === "funnel") setViewState("funnel"); } catch { /* default */ } }, []);
+  const setView = (v: "table" | "funnel") => { setViewState(v); try { localStorage.setItem("hpg_people_view", v); } catch { /* fine */ } };
+  useEffect(() => { if (!moveErr) return; const t = setTimeout(() => setMoveErr(null), 6000); return () => clearTimeout(t); }, [moveErr]);
 
   useEffect(() => { const c = cachedPeople(); if (c) setRows(c); const off = onPeople(setRows); refreshPeople().then(setRows); return off; }, []);
   useEffect(() => { setPage(0); }, [q, kind, recency, state, sort]);
@@ -45,7 +52,7 @@ export default function People() {
     const t = q.trim().toLowerCase();
     const digits = t.replace(/\D/g, "");
     return rows.filter((p) =>
-      (!kind.length || (() => { const st = effectiveStatuses(p.statuses, p.head); return kind.some((k) => k === "none" ? !st.length : st.includes(k as never)); })()) &&
+      (!kind.length || kind.includes(currentStatus(p))) &&
       (recency === "any" || (recency === "recent" ? (p.last_year ?? 0) >= since : p.head > 0 && (p.last_year ?? 0) < since)) &&
       (!state || p.state?.trim().toUpperCase() === state) &&
       (!t || `${p.first_name} ${p.last_name}`.toLowerCase().includes(t) || [p.ranch, p.city, p.email].some((x) => (x ?? "").toLowerCase().includes(t))
@@ -81,15 +88,23 @@ export default function People() {
         )}
         <div className="flex flex-wrap items-center gap-2">
           <MultiSelect className="w-56" placeholder="Any status" value={kind} onChange={setKind}
-            options={[...STATUSES.map((st) => ({ key: st.key, label: st.label, hint: st.key === "customer" ? "Plus anyone who's bought, unless they have another status" : undefined })), { key: "none", label: "No status yet" }]}
+            options={STATUSES.map((st) => ({ key: st.key, label: st.label }))}
             summary={(sel) => sel.length === 1 ? sel[0].label : `${sel.length} statuses`} />
           <Segmented label="Last purchase" value={recency} onChange={setRecency} options={[["any", "Any time"], ["recent", `Bought since ${since}`], ["lapsed", `Not back since ${since}`]] as const} />
           <select className="input min-h-9 w-auto rounded-lg py-1.5 text-sm" value={state} onChange={(e) => setState(e.target.value)} aria-label="State">
             <option value="">All states</option>{states.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
           {filtered && <button className="inline-flex items-center gap-1 px-2 text-sm text-stone-500 hover:text-stone-900" onClick={() => { setQ(""); setKind([]); setRecency("any"); setState(""); }}><X className="h-4 w-4" />Clear</button>}
+          <div className="ml-auto flex items-center gap-3">
+            {moveErr && <span className="text-sm text-red-700">Couldn&apos;t save: {moveErr}</span>}
+            <Segmented label="View" value={view} onChange={setView} options={[["table", "Table"], ["funnel", "Funnel"]] as const} />
+          </div>
         </div>
       </div>
+      {view === "funnel" ? (<>
+        {rows ? <Funnel rows={shown} onError={setMoveErr} /> : <div className="py-6 text-center text-stone-500">Loading…</div>}
+        <div className="shrink-0 text-sm text-stone-500">{shown.length.toLocaleString()} people · drag a card to another column to change their status</div>
+      </>) : (<>
       <TableBox resetKey={`${page}|${q}|${kind.join()}|${recency}|${state}|${sort.key}|${sort.dir}`}>
         <table className="grid-t">
           <thead><tr>
@@ -106,7 +121,7 @@ export default function People() {
                 <td className="whitespace-nowrap text-stone-600">{[p.city, p.state].filter(Boolean).join(", ")}</td>
                 <td className="whitespace-nowrap tabular-nums text-stone-600">{p.phone}</td>
                 <td className="max-w-56 truncate text-stone-600" title={p.email ?? ""}>{p.email}</td>
-                <td className="whitespace-nowrap" title={p.closed_reason ? `Closed: ${p.closed_reason}` : undefined}><span className="flex gap-1">{effectiveStatuses(p.statuses, p.head).map((k) => <span key={k} className={`rounded-md px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset ${statusTone(k)}`}>{statusLabel(k)}</span>)}</span></td>
+                <td className="whitespace-nowrap"><StatusSelect p={p} onError={setMoveErr} /></td>
                 <td className="text-right tabular-nums">{p.head || ""}</td>
                 <td className="whitespace-nowrap text-right tabular-nums">{p.head ? money(Number(p.total_spent)) : ""}</td>
                 <td className="text-right tabular-nums">{p.years_bought || ""}</td>
@@ -120,6 +135,7 @@ export default function People() {
         </table>
       </TableBox>
       <Pager page={page} total={shown.length} onPage={go} noun="people" />
+      </>)}
     </ListPage>
   );
 }

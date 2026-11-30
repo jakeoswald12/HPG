@@ -1,19 +1,40 @@
-/* Contact statuses. Each person has one (chosen on their profile). Anyone who has bought and has no status set
-   counts as a Customer. The People tab can filter by several statuses at once. */
+/* Contact statuses — the funnel a person moves through, left to right.
+
+   Worked out automatically (in the v_customer_summary view, column auto_status):
+   - Customer: bought at one of the last two sales held (or private treaty since then).
+   - Cold customer: has bought before, but not in the last two sales.
+   - Warm prospect: never bought, but has attended a sale (ever) or requested a catalog in the last two years.
+   - Cold lead: everyone else.
+   Brian can also pick a status by hand (the person's `statuses` column). A hand pick sticks, with one exception:
+   a lead pinned as Cold lead or Warm prospect who then buys a bull becomes a Customer automatically.
+   Closed is only ever set by hand (died, sold out, etc.). */
 
 export const STATUSES = [
-  { key: "cold", label: "Cold lead", tone: "bg-sky-50 text-sky-800 ring-sky-200" },
-  { key: "warm", label: "Warm prospect", tone: "bg-amber-50 text-amber-800 ring-amber-200" },
-  { key: "customer", label: "Customer", tone: "bg-brand-50 text-brand-700 ring-brand-100" },
-  { key: "closed", label: "Closed", tone: "bg-stone-100 text-stone-600 ring-stone-200" },
+  { key: "cold", label: "Cold lead", tone: "bg-sky-50 text-sky-800 ring-sky-200", bar: "bg-sky-400" },
+  { key: "warm", label: "Warm prospect", tone: "bg-amber-50 text-amber-800 ring-amber-200", bar: "bg-amber-400" },
+  { key: "customer", label: "Customer", tone: "bg-brand-50 text-brand-700 ring-brand-100", bar: "bg-brand-600" },
+  { key: "cold_customer", label: "Cold customer", tone: "bg-violet-50 text-violet-800 ring-violet-200", bar: "bg-violet-400" },
+  { key: "closed", label: "Closed", tone: "bg-stone-100 text-stone-600 ring-stone-200", bar: "bg-stone-400" },
 ] as const;
 export type StatusKey = (typeof STATUSES)[number]["key"];
+const isKey = (k: unknown): k is StatusKey => STATUSES.some((s) => s.key === k);
 export const statusLabel = (k: string) => STATUSES.find((s) => s.key === k)?.label ?? k;
 export const statusTone = (k: string) => STATUSES.find((s) => s.key === k)?.tone ?? "bg-stone-100 text-stone-600 ring-stone-200";
+export const statusBar = (k: string) => STATUSES.find((s) => s.key === k)?.bar ?? "bg-stone-300";
 
-/** A contact has one status. If none is set, anyone who has bought counts as a Customer.
-    (Returned as a list so the People table and its multi-select filter can use it directly.) */
-export function effectiveStatuses(stored: string[] | null | undefined, head: number): StatusKey[] {
-  const set = (stored ?? []).find((k) => STATUSES.some((s) => s.key === k)) as StatusKey | undefined;
-  return set ? [set] : head > 0 ? ["customer"] : [];
+/** The status chosen by hand, if any. */
+export const pinnedStatus = (stored: string[] | null | undefined): StatusKey | null => (stored ?? []).find(isKey) ?? null;
+
+/** What the person shows as: a hand pick wins, except a pinned lead who has since bought counts as the automatic status. */
+export function currentStatus(p: { statuses: string[] | null | undefined; auto_status?: string | null; head: number }): StatusKey {
+  const pin = pinnedStatus(p.statuses);
+  const auto: StatusKey = isKey(p.auto_status) ? p.auto_status : p.head > 0 ? "customer" : "cold";
+  if (!pin) return auto;
+  if ((pin === "cold" || pin === "warm") && p.head > 0) return auto;
+  return pin;
+}
+
+/** What to save when Brian picks `to`: picking the automatic status clears the hand pick so it keeps updating on its own. */
+export function statusesFor(to: StatusKey, auto: string | null | undefined): string[] {
+  return to === auto && to !== "closed" ? [] : [to];
 }

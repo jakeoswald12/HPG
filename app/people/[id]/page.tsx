@@ -5,7 +5,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase/client";
 import { money } from "@/lib/format";
 import { draftFrom, savePerson, type PersonDraft } from "@/components/PersonForm";
-import { STATUSES, effectiveStatuses } from "@/lib/status";
+import { STATUSES, currentStatus, statusesFor, statusLabel, type StatusKey } from "@/lib/status";
 import { refreshPeople } from "@/lib/people";
 import { Mail, Phone } from "lucide-react";
 import type { PersonHit } from "@/components/PersonPicker";
@@ -29,10 +29,12 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
   const [saved, setSaved] = useState<PersonDraft | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveErr, setSaveErr] = useState<string | null>(null);
+  const [auto, setAuto] = useState<string | null>(null);
 
   async function load() {
     const sb = supabase();
     const { data } = await sb.from("people").select("id,first_name,last_name,notes,source,statuses,closed_reason,addresses(line1,city,state,zip,is_primary),contact_points(kind,value,label,is_primary),person_ranch(ranches(id,name))").eq("id", id).single();
+    setAuto(((await sb.from("v_customer_summary").select("auto_status").eq("person_id", id).maybeSingle()).data as { auto_status: string } | null)?.auto_status ?? null);
     setP(data); if (data) { const d = draftFrom(data); setDraft(d); setSaved(d); }
     const { data: pu } = await sb.from("sale_buyers").select("share_pct,sales(id,price,channel,description,sold_on,rights,interest_label,lots(lot_number,lot_code,breed,consignor,animals(id,name,tattoo)),sale_events(year,kind))").eq("person_id", id);
     setPurchases(((pu ?? []) as unknown as Purchase[]).filter((x) => x.sales).sort((a, b) => (b.sales.sale_events?.year ?? 0) - (a.sales.sale_events?.year ?? 0)));
@@ -72,7 +74,7 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
   const years = [...new Set(purchases.map((x) => x.sales.sale_events?.year))];
   if (!draft) return null;
   const head = purchases.length;
-  const shown = effectiveStatuses(draft.statuses, head);
+  const shown = [currentStatus({ statuses: draft.statuses, auto_status: auto, head })];
   return (
     <div className="mx-auto w-full max-w-[1800px] space-y-5 px-4 md:px-5 py-6 md:py-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -86,10 +88,10 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
           {rels.length > 0 && <div className="text-sm text-stone-600">Household: {rels.map((r, i) => <span key={r.id}>{i ? ", " : ""}<Link className="underline" href={`/people/${r.id}`}>{r.first_name} {r.last_name}</Link></span>)}</div>}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {interest && <InterestChip level={interest} className="!px-3 !py-1.5 !text-sm" />}
-            <select className={`input min-h-9 w-52 py-1.5 text-sm font-medium ${shown[0] ? "" : "text-stone-500"}`} aria-label="Status"
-              value={shown[0] ?? ""} onChange={(e) => setDraft((d) => d && { ...d, statuses: e.target.value ? [e.target.value] : [] })}>
-              <option value="">No status</option>
-              {STATUSES.map((st) => <option key={st.key} value={st.key}>{st.label}</option>)}
+            <select className="input min-h-9 w-52 py-1.5 text-sm font-medium" aria-label="Status"
+              title={auto ? `Automatic status: ${statusLabel(auto)}` : undefined}
+              value={shown[0]} onChange={(e) => setDraft((d) => d && { ...d, statuses: statusesFor(e.target.value as StatusKey, auto) })}>
+              {STATUSES.map((st) => <option key={st.key} value={st.key}>{st.label}{st.key === auto ? " (automatic)" : ""}</option>)}
             </select>
             {shown.includes("closed") && (
               <input className="input min-h-9 w-80 max-w-full py-1.5 text-sm" placeholder="Why closed? e.g. sold his herd" value={draft.closed_reason ?? ""} onChange={(e) => set("closed_reason")(e.target.value)} aria-label="Closed reason" />
