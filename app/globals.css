@@ -96,3 +96,14 @@ a.underline:hover { text-decoration-color: currentColor; }
 .show-labels .leaflet-tooltip.pasture-label { display: block; }
 .cursor-crosshair .leaflet-container, .cursor-crosshair.leaflet-container { cursor: crosshair; }
 .leaflet-container { font: inherit; z-index: 0; }
+
+/* Clickable farm and parcel names on the Farms map */
+.map-label-wrap { background: none; border: 0; }
+.map-label { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; color: #fff; cursor: pointer; text-shadow: 0 0 3px #000, 0 0 2px #000, 0 0 1px #000; display: none; }
+.map-label:hover { text-decoration: underline; }
+.map-label.parcel-label { font-size: 12px; font-weight: 600; }
+.map-label.farm-label { font-size: 17px; font-weight: 800; letter-spacing: 0.01em; transform: translate(-50%, -115%); }
+.map-label.farm-label.is-former { color: #e7e5e4; font-weight: 700; font-size: 14px; }
+.map-label.is-on { color: #fde047; }
+.show-labels .map-label.parcel-label, .show-farm-labels .map-label.farm-label { display: block; }
+.drawing .map-label-wrap, .drawing .map-label { pointer-events: none; }

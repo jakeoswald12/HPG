@@ -4,6 +4,8 @@ import L from "leaflet";
 import "@geoman-io/leaflet-geoman-free";
 import "leaflet/dist/leaflet.css";
 import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
+import pointOnFeature from "@turf/point-on-feature";
+import { feature } from "@turf/helpers";
 import { cleanShape, type CountyParcel, type LandData, type Shape } from "@/lib/pasture";
 
 /* The map on the Pasture tab. Aerial photo (or USGS topo) underneath; Brian's ground outlined
@@ -17,7 +19,7 @@ export type EditApi = { shape: () => Shape | null };
 const COLORS = { owned: "#facc15", rented: "#38bdf8", former: "#d6d3d1", pasture: "#22c55e", timber: "#7c2d12", row_crop: "#f59e0b", lots: "#c084fc", misc: "#a8a29e", picked: "#e879f9" };
 
 export default function PastureMap({ land, sel, onSelect, mode, picked, draft, onPick, onDrawn, edit, editApi, focus }: {
-  land: LandData; sel: Sel; onSelect: (s: Sel) => void; mode: Mode;
+  land: LandData; sel: Sel; onSelect: (s: Sel, direct?: boolean) => void; mode: Mode;
   picked?: CountyParcel[]; draft?: Shape | null; onPick?: (lat: number, lng: number) => void; onDrawn?: (g: Shape) => void;
   edit?: Sel; editApi?: (api: EditApi | null) => void; focus?: Sel | "all";
 }) {
@@ -55,8 +57,8 @@ export default function PastureMap({ land, sel, onSelect, mode, picked, draft, o
       m.removeLayer(e.layer);
       if (g) cb.current.onDrawn?.(g);
     });
-    // Pasture names show once you're zoomed in close enough to read them.
-    const labels = () => box.current?.classList.toggle("show-labels", m.getZoom() >= 14);
+    // Farm names show from county-wide zoom; parcel names once you're close enough to read them.
+    const labels = () => { box.current?.classList.toggle("show-labels", m.getZoom() >= 14); box.current?.classList.toggle("show-farm-labels", m.getZoom() >= 12); };
     m.on("zoomend", labels); labels();
     map.current = m;
     return () => { m.remove(); map.current = null; };
@@ -76,6 +78,9 @@ export default function PastureMap({ land, sel, onSelect, mode, picked, draft, o
       lyr.on("click", (e) => { if (cb.current.mode !== "view") return; L.DomEvent.stopPropagation(e); cb.current.onSelect({ kind: "tract", id: t.id }); });
       lyr.eachLayer((l) => byId.current.set(`tract:${t.id}`, l as L.Polygon));
       g.addLayer(lyr);
+      // Farm name: big and bold, sitting on the farm's top edge. Click it to open the farm.
+      const b = lyr.getBounds();
+      g.addLayer(label([b.getNorth(), b.getCenter().lng], t.name, `farm-label${former ? " is-former" : ""}${on ? " is-on" : ""}`, () => cb.current.onSelect({ kind: "tract", id: t.id }, true)));
     }
     // Pastures first, then timber and row-crop areas on top of them.
     const order = [...land.pastures].sort((a, b) => (a.use === "pasture" ? 0 : 1) - (b.use === "pasture" ? 0 : 1));
@@ -86,9 +91,11 @@ export default function PastureMap({ land, sel, onSelect, mode, picked, draft, o
       const gone = !!t && t.tenure !== "owned" && t.tenure !== "rented";
       const c = gone ? COLORS.former : COLORS[p.use] ?? COLORS.pasture;
       const lyr = L.geoJSON(p.shape as never, { style: { color: on ? "#ffffff" : c, weight: on ? 4 : 1.5, fillColor: c, fillOpacity: on ? 0.4 : gone ? 0.08 : p.use === "pasture" ? 0.18 : 0.38 } });
-      const s = land.stats.get(p.id);
-      lyr.bindTooltip(`<b>${esc(land.pastures.filter((x) => x.tract_id === p.tract_id).length === 1 ? t?.name ?? p.name : p.name)}</b>${gone ? "<br>former farm" : p.use === "pasture" && s && (s.head || s.calves) ? `<br>${s.head} hd${s.calves ? ` + ${s.calves} calves` : ""}` : p.use !== "pasture" ? `<br>${p.use === "row_crop" ? "row crop" : p.use === "misc" ? "misc" : p.use === "lots" ? "lots" : "timber/ponds"}` : ""}`,
-        { permanent: true, direction: "center", className: "pasture-label" });
+      // Parcel names (only when the farm is split into parcels; otherwise the farm's name says it all).
+      if (land.pastures.filter((x) => x.tract_id === p.tract_id).length > 1) {
+        const pt = pointOnFeature(feature(p.shape) as never).geometry.coordinates;
+        g.addLayer(label([pt[1], pt[0]], p.name, `parcel-label${on ? " is-on" : ""}`, () => cb.current.onSelect({ kind: "pasture", id: p.id }, true)));
+      }
       lyr.on("click", (e) => { if (cb.current.mode !== "view") return; L.DomEvent.stopPropagation(e); cb.current.onSelect({ kind: "pasture", id: p.id }); });
       lyr.eachLayer((l) => byId.current.set(`pasture:${p.id}`, l as L.Polygon));
       g.addLayer(lyr);
@@ -123,6 +130,7 @@ export default function PastureMap({ land, sel, onSelect, mode, picked, draft, o
     const m = map.current;
     if (!m) return;
     box.current?.classList.toggle("cursor-crosshair", mode === "pick");
+    box.current?.classList.toggle("drawing", mode !== "view");
     if (mode === "draw") m.pm.enableDraw("Polygon", { snappable: true, snapDistance: 15, allowSelfIntersection: true, finishOn: "dblclick", templineStyle: { color: "#fff" }, hintlineStyle: { color: "#fff", dashArray: [5, 5] }, pathOptions: { color: "#fff", fillOpacity: 0.2 } });
     else m.pm.disableDraw();
     if (mode === "edit" && edit) {
@@ -155,6 +163,13 @@ function Key({ c, line, dashed, children }: { c: string; line?: boolean; dashed?
       {children}
     </div>
   );
+}
+
+/** A clickable map label (farm or parcel name). */
+function label(at: [number, number], text: string, cls: string, onClick: () => void) {
+  const m = L.marker(at, { icon: L.divIcon({ className: "map-label-wrap", html: `<span class="map-label ${cls}">${esc(text)}</span>`, iconSize: [0, 0] }), interactive: true, keyboard: false, riseOnHover: true });
+  m.on("click", (e) => { L.DomEvent.stopPropagation(e); onClick(); });
+  return m;
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));

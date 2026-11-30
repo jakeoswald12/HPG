@@ -86,11 +86,16 @@ export default function PasturePage() {
   return (
     <div className="flex flex-col md:h-dvh md:flex-row">
       <div className="relative isolate h-[46vh] shrink-0 md:h-full md:min-w-0 md:flex-1">
-        {land ? <PastureMap land={land} sel={sel} onSelect={(s) => {
+        {land ? <PastureMap land={land} sel={sel} onSelect={(s, direct) => {
             if (!s) return;
-            // Clicking anywhere on a farm opens the farm (its parcels are listed there).
             const p = s.kind === "pasture" ? land.pastures.find((x) => x.id === s.id) : null;
-            go({ k: "tract", id: p?.tract_id ?? s.id });
+            const lone = p ? land.pastures.filter((x) => x.tract_id === p.tract_id).length === 1 : false;
+            // Clicking a name opens exactly that farm or parcel.
+            if (direct) { go(!p || lone ? { k: "tract", id: p?.tract_id ?? s.id } : { k: "pasture", id: p.id }, s); return; }
+            // Clicking inside a farm opens the farm first; once that farm is open, a click opens the parcel under it.
+            const openFarm = panel.k === "tract" ? panel.id : panel.k === "pasture" ? land.pastures.find((x) => x.id === panel.id)?.tract_id : null;
+            if (p && !lone && openFarm === p.tract_id) go({ k: "pasture", id: p.id });
+            else go({ k: "tract", id: p?.tract_id ?? s.id }, { kind: "tract", id: p?.tract_id ?? s.id });
           }}
           mode={mode} picked={picked} draft={panel.k === "add" || panel.k === "newPasture" || panel.k === "cutout" ? panel.shape ?? null : null} onPick={onPick} onDrawn={onDrawn} focus={focus}
           edit={panel.k === "editShape" ? panel.target : null} editApi={(a) => { editApi.current = a; }} />
