@@ -183,6 +183,20 @@ export async function addPasture(p: { tract_id: string; name: string; use: Pastu
   return data as Pasture;
 }
 
+/** Cut a hole in a parcel (e.g. a fenced-off pond) and save the piece as its own parcel. */
+export async function cutOutParcel(parent: Pasture, cut: Shape, name: string, use: PastureUse) {
+  if (!parent.shape) throw new Error("This parcel has no shape on the map to cut from.");
+  const piece = clipTo(cut, parent.shape);
+  if (!piece) throw new Error("Draw the area inside the parcel you're cutting from.");
+  const rest = minus(parent.shape, piece);
+  if (!rest || acresOf(rest) < 0.05) throw new Error("That would cut out the whole parcel.");
+  const sb = supabase();
+  const { data, error } = await sb.from("pastures").insert({ tract_id: parent.tract_id, name, use, shape: piece, acres: round1(acresOf(piece)) }).select("*").single();
+  if (error) throw error;
+  await updatePasture(parent, { shape: rest });
+  return data as Pasture;
+}
+
 export async function updatePasture(p: Pasture, patch: Partial<Pick<Pasture, "name" | "use" | "shape" | "acres" | "notes">>) {
   const sb = supabase();
   const next = { ...patch };
