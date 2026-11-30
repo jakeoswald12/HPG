@@ -13,7 +13,7 @@ export function normalizePath(p: string) {
 }
 
 const LABELS: [RegExp, string][] = [
-  [/^\/$/, "Ask"],
+  [/^\/$/, "Voice"],
   [/^\/people\/\[id\]/, "Person record"],
   [/^\/people/, "People"],
   [/^\/prospects/, "Prospects"],

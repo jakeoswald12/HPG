@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, FileText, UserRound } from "lucide-react";
+import { useState } from "react";
+import { CheckCircle2, ChevronRight, FileText, Undo2, UserRound } from "lucide-react";
 import { HBars } from "@/components/viz/More";
 import { LineChart } from "@/components/viz/LineChart";
 import { SERIES } from "@/components/viz/core";
@@ -77,6 +78,45 @@ export function AskCards({ cards }: { cards: Card[] }) {
           <ChevronRight className="h-5 w-5 shrink-0 text-stone-300" />
         </Link>
       ))}
+    </div>
+  );
+}
+
+/* What the Voice assistant changed, one card per change, each with Undo.
+   Undo goes through /api/assistant/undo, which puts the record back the way it was. */
+export type Change = { id: string; summary: string; kind: string };
+
+export function ChangeCards({ changes }: { changes: Change[] }) {
+  return <div className="space-y-2">{changes.map((c, i) => <ChangeCard key={`${c.id}-${i}`} c={c} />)}</div>;
+}
+
+function ChangeCard({ c }: { c: Change }) {
+  const [state, setState] = useState<"done" | "undoing" | "undone">(c.kind === "undo" ? "undone" : "done");
+  const [err, setErr] = useState<string | null>(null);
+  async function undo() {
+    setState("undoing"); setErr(null);
+    try {
+      const r = await fetch("/api/assistant/undo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error ?? "Couldn't undo that.");
+      setState("undone");
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setState("done"); }
+  }
+  const undone = state === "undone";
+  return (
+    <div className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${undone ? "border-stone-200 bg-stone-50 text-stone-500" : "border-emerald-200 bg-emerald-50/70 text-emerald-900"}`}>
+      {undone ? <Undo2 className="h-5 w-5 shrink-0" /> : <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" />}
+      <div className="min-w-0 flex-1">
+        <p className={`text-[15px] ${undone && c.kind !== "undo" ? "line-through" : ""}`}>{c.summary}</p>
+        {undone && c.kind !== "undo" && <p className="text-xs">Undone</p>}
+        {err && <p className="text-xs text-red-700">{err}</p>}
+      </div>
+      {!undone && (
+        <button type="button" onClick={undo} disabled={state === "undoing"}
+          className="shrink-0 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-sm font-medium text-emerald-900 hover:bg-emerald-100 disabled:opacity-60">
+          {state === "undoing" ? "Undoing…" : "Undo"}
+        </button>
+      )}
     </div>
   );
 }

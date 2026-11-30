@@ -168,7 +168,7 @@ export default function UsageAnalytics() {
       </div>
 
       <ChartCard title="Daily use" subtitle={metric === "min" ? "Active minutes per day" : metric === "opens" ? "App opens per day" : "Ask questions per day (voice + typed)"}
-        actions={<Segmented size="sm" value={metric} onChange={setMetric} options={[["min", "Minutes"], ["opens", "Opens"], ["ask", "Ask"]] as const} />}
+        actions={<Segmented size="sm" value={metric} onChange={setMetric} options={[["min", "Minutes"], ["opens", "Opens"], ["ask", "Voice"]] as const} />}
         csv={() => [["Date", ...v.per.flatMap((pp) => [`${pp.name} minutes`, `${pp.name} opens`, `${pp.name} ask`])],
           ...v.dayList.map((d) => [new Date(d * DAY).toISOString().slice(0, 10), ...v.per.flatMap((pp) => { const r = pp.daily.get(d)!; return [r.min.toFixed(1), String(r.opens), String(r.ask)]; })])]}>
         {!hasAny ? <Empty>No usage recorded yet. Data starts filling in as soon as Brian or Mindy open the app.</Empty> : (
@@ -227,7 +227,7 @@ export default function UsageAnalytics() {
               </div>
             )}
           </ChartCard>
-          <ChartCard title="Ask tool" subtitle="Questions asked on the Ask tab">
+          <ChartCard title="Voice tool" subtitle="Questions and changes on the Voice tab">
             {!v.per.some((pp) => pp.asks || pp.voiceMissed) ? <Empty>No questions yet.</Empty> : (
               <table className="grid-t"><thead><tr><th>Who</th><th className="text-right">Voice</th><th className="text-right">Typed</th><th className="text-right">No answer</th><th className="text-right">Mic didn&apos;t catch it</th></tr></thead>
                 <tbody>{v.per.map((pp) => <tr key={pp.email}><td>{pp.name}</td><td className="text-right tabular-nums">{pp.voice}</td><td className="text-right tabular-nums">{pp.asks - pp.voice}</td><td className="text-right tabular-nums">{pp.askFails}</td><td className="text-right tabular-nums">{pp.voiceMissed}</td></tr>)}</tbody>
