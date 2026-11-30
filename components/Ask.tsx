@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Mic } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
+import { trackEvent } from "@/lib/usage";
 
 import { AskCards, AskChart, AskTable, type Block, type Card } from "@/components/AskBlocks";
 
@@ -29,7 +30,7 @@ export default function Ask(_props: { name?: string | null }) { void _props;
   const bottom = useRef<HTMLDivElement>(null);
   useEffect(() => { if (msgs.length) bottom.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs]);
 
-  async function ask(q: string) {
+  async function ask(q: string, via: "voice" | "typed" = "typed") {
     if (!q.trim() || busy) return;
     const next: Msg[] = [...msgs, { role: "user", content: q.trim() }];
     setMsgs(next); setText(""); setBusy(true); setStage(0);
@@ -50,6 +51,7 @@ export default function Ask(_props: { name?: string | null }) { void _props;
       answer = { role: "assistant", content: timedOut ? TOO_LONG : "I couldn't get an answer just now. Check your connection and try again." };
       if (timedOut) logFailure(q, next, "timeout", "No answer from the server within 195 seconds", (Date.now() - t0) / 1000);
     } finally { clearInterval(stageTimer); setBusy(false); setStage(0); }
+    trackEvent("ask", { mode: via, ok: answer.content !== TOO_LONG && !/^(Sorry|I couldn't get)/.test(answer.content), seconds: (Date.now() - t0) / 1000 });
     setMsgs([...next, answer]);
     if (speak && answer.content && "speechSynthesis" in window) { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(answer.content)); }
   }
@@ -113,7 +115,8 @@ export default function Ask(_props: { name?: string | null }) { void _props;
       } catch { problem = "I couldn't hear that clearly. Try again, or type your question."; }
       if (!q) q = heard.current.trim();
       setVoice("idle");
-      if (q) { setText(q); ask(q); } else setNote(problem ?? "I didn't catch anything. Tap the button and try again.");
+      if (q) { setText(q); ask(q, "voice"); }
+      else { trackEvent("ask_voice_missed", { mode: "voice", ok: false }); setNote(problem ?? "I didn't catch anything. Tap the button and try again."); }
     };
     try { r.stop(); } catch { setVoice("idle"); }
   }

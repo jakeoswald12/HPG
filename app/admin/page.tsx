@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { useMe, type SaleEvent } from "@/lib/hooks";
+import { JAKE_EMAIL } from "@/lib/config";
+import UsageAnalytics from "@/components/UsageAnalytics";
 
 type Staff = { email: string; name: string | null; role: string };
 
@@ -50,6 +52,7 @@ export default function Admin() {
     <div className="mx-auto w-full max-w-[1800px] space-y-5 px-4 md:px-5 py-6 md:py-8">
       <h1 className="h1 page-title">Admin</h1>
       {!isAdmin && <p className="card">Only admins can change these settings.</p>}
+      {me.email === JAKE_EMAIL && <UsageAnalytics />}
       <div className="card space-y-3">
         <h2 className="h2">People with access</h2>
         <p className="text-sm text-stone-600">Add someone&apos;s email here, then have them sign in with that same email. The sign-in page emails them a code, and after that their phone or computer stays signed in. Volunteers can check in, clerk and invoice. Admins can also change settings and import data.</p>

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import Nav from "@/components/Nav";
+import UsageTracker from "@/components/UsageTracker";
 
 export const metadata: Metadata = {
   title: "High Point Genetics",
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <Nav />
+        <UsageTracker />
         <main>{children}</main>
       </body>
     </html>
