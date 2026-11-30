@@ -12,9 +12,9 @@
 export const STATUSES = [
   { key: "cold", label: "Cold lead", tone: "bg-sky-50 text-sky-800 ring-sky-200", bar: "bg-sky-400" },
   { key: "warm", label: "Warm prospect", tone: "bg-amber-50 text-amber-800 ring-amber-200", bar: "bg-amber-400" },
-  { key: "customer", label: "Customer", tone: "bg-brand-50 text-brand-700 ring-brand-100", bar: "bg-brand-600" },
-  { key: "cold_customer", label: "Cold customer", tone: "bg-violet-50 text-violet-800 ring-violet-200", bar: "bg-violet-400" },
-  { key: "closed", label: "Closed", tone: "bg-stone-100 text-stone-600 ring-stone-200", bar: "bg-stone-400" },
+  { key: "customer", label: "Customer", tone: "bg-emerald-100 text-emerald-800 ring-emerald-300", bar: "bg-emerald-700" },
+  { key: "cold_customer", label: "Cold customer", tone: "bg-lime-50 text-lime-800 ring-lime-200", bar: "bg-lime-300" },
+  { key: "closed", label: "Closed", tone: "bg-stone-100 text-stone-600 ring-stone-200", bar: "bg-stone-300" },
 ] as const;
 export type StatusKey = (typeof STATUSES)[number]["key"];
 const isKey = (k: unknown): k is StatusKey => STATUSES.some((s) => s.key === k);
