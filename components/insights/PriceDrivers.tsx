@@ -71,7 +71,7 @@ export default function PriceDrivers() {
 
       <Section kicker="Looking ahead" title="What the changes are worth: 2027–2030">
         <p className="text-[16px] text-stone-700">Two paths for the next four sales. <b>Gray:</b> keep doing what you&apos;re doing; your genetics keep pace with the breed and the price follows the market. <b>Red:</b> make the changes from this paper and the cow paper. Each change is priced with the numbers found further down in this paper.</p>
-        <Projection levers={["sires", "earlier", "simFall", "skippers", "threeYr", "heifers"]} fn={13} />
+        <Projection levers={["sires", "earlier", "simFall", "skippers", "threeYr", "heifers"]} fn={13} market={false} />
         <Bullets items={[
           <><b>2027 should gross about $2.0 million</b> if the market holds — a bit under 2026&apos;s $2.14 million, because we don&apos;t count on another $130,000 bull.</>,
           <><b>The two biggest levers are sires and calving date.</b> Both are decided this winter and spring, at AI time.</>,

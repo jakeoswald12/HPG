@@ -7,7 +7,7 @@ import { Figure, Fn, Toggle, k$ } from "./ui";
 const M$ = (n: number) => `$${(n / 1e6).toFixed(2)}M`;
 
 /** Interactive "current path vs. with the changes" revenue projection, 2027–2030. */
-export default function Projection({ levers, fn }: { levers: LeverKey[]; fn: number }) {
+export default function Projection({ levers, fn, market = true }: { levers: LeverKey[]; fn: number; market?: boolean }) {
   const [on, setOn] = useState<LeverKey[]>(levers);
   const [m, setM] = useState<Market>("holds");
   const [open, setOpen] = useState<LeverKey | null>(null);
@@ -29,8 +29,8 @@ export default function Projection({ levers, fn }: { levers: LeverKey[]; fn: num
       </div>
 
       <Figure title="Sale gross: current path vs. with the changes"
-        actions={<Toggle value={m} onChange={setM} options={[{ key: "cools", label: "Cools" }, { key: "holds", label: "Holds" }, { key: "climbs", label: "Climbs" }]} />}
-        note={<>Gray = keep doing what you&apos;re doing. Red = with the changes checked below; the thin line shows the likely range. Use the buttons to try a cooler or hotter cattle market.<Fn n={fn} /></>}>
+        actions={market ? <Toggle value={m} onChange={setM} options={[{ key: "cools", label: "Cools" }, { key: "holds", label: "Holds" }, { key: "climbs", label: "Climbs" }]} /> : undefined}
+        note={<>Gray = keep doing what you&apos;re doing. Red = with the changes checked below; the thin line shows the likely range. {market ? "Use the buttons to try a cooler or hotter cattle market." : "Assumes cattle prices hold at 2026 levels."}<Fn n={fn} /></>}>
         <div className="flex items-end gap-2 sm:gap-4" style={{ height: 210 }}>
           <Col year="2026" sub="actual" a={ACTUAL_2026} max={max} />
           {rows.map((r) => <Col key={r.y} year={String(r.y)} a={r.base} b={r.up} lo={r.lo} hi={r.hi} max={max} />)}
