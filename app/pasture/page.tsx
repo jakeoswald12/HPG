@@ -135,7 +135,7 @@ function Overview({ land, herd, go }: { land: LandData; herd: HerdRow[] | null; 
   return (
     <>
       <div className="flex items-center justify-between gap-2">
-        <h1 className="h1">Pasture</h1>
+        <h1 className="h1">Farms</h1>
         <button className="btn min-h-10 px-3 text-sm" onClick={() => go({ k: "add", how: null })}><Plus className="h-4 w-4" />Add farm</button>
       </div>
       <div className="grid grid-cols-3 gap-2">

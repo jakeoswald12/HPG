@@ -8,8 +8,12 @@ import { refreshPeople } from "@/lib/people";
 import { preloadAll } from "@/lib/preload";
 import {
   BarChart3, BookOpen, Dna, FileText, Gavel, HandCoins, Handshake, History, LayoutGrid, Lightbulb, MessageCircle,
-  Fence, ListOrdered, PenLine, Settings, Users, Wheat, type LucideIcon,
+  ListOrdered, PenLine, Settings, Users, Wheat, createLucideIcon, type LucideIcon,
 } from "lucide-react";
+import { bullHead } from "@lucide/lab";
+
+// From Lucide Lab (same style as the rest of the Lucide icons): there's no cow or bull in the main set.
+const BullHead = createLucideIcon("bull-head", bullHead);
 
 type Item = { href: string; label: string; icon: LucideIcon; hint?: string };
 
@@ -17,8 +21,8 @@ type Item = { href: string; label: string; icon: LucideIcon; hint?: string };
 const PRIMARY: Item[] = [
   { href: "/", label: "Ask", icon: MessageCircle, hint: "Ask anything by voice or text" },
   { href: "/people", label: "People", icon: Users, hint: "Customers and prospects" },
-  { href: "/herd", label: "Herd", icon: Wheat, hint: "Every animal, EPDs and pedigree" },
-  { href: "/pasture", label: "Pasture", icon: Fence, hint: "Ground, pastures and who's on them" },
+  { href: "/herd", label: "Herd", icon: BullHead, hint: "Every animal, EPDs and pedigree" },
+  { href: "/pasture", label: "Farms", icon: Wheat, hint: "Farms, pastures and who's on them" },
   { href: "/sale", label: "Sale Day", icon: Gavel, hint: "Check-in, clerking, invoices, private treaty" },
   { href: "/history", label: "Sales History", icon: History, hint: "Every lot, buyer and price" },
   { href: "/descriptions", label: "Descriptions", icon: PenLine, hint: "Sale book write-ups" },
@@ -35,9 +39,9 @@ const MORE: Item[] = [
 const TABS: Item[] = [
   { href: "/", label: "Ask", icon: MessageCircle },
   { href: "/people", label: "People", icon: Users },
-  { href: "/herd", label: "Herd", icon: Wheat },
+  { href: "/herd", label: "Herd", icon: BullHead },
 ];
-// Phone "More" panel, three across: Pasture, Genetics, Sale Books / Reports, Sales History, Credits / Insights, Descriptions, Sale Order / Sale Day, Admin.
+// Phone "More" panel, three across: Farms, Genetics, Sale Books / Reports, Sales History, Credits / Insights, Descriptions, Sale Order / Sale Day, Admin.
 const SHEET_ORDER = ["/pasture", "/analytics", "/catalogs", "/reports", "/history", "/credits", "/insights", "/web-activity", "/descriptions", "/sale-order", "/sale", "/admin"];
 const ORDER: Item = { href: "/sale-order", label: "Sale Order", icon: ListOrdered, hint: "Lot numbers for the next sale" };
 const ALL = [...PRIMARY, ...MORE, ORDER, { href: "/private-treaty", label: "Private Treaty", icon: Handshake }];

@@ -20,6 +20,7 @@ const LABELS: [RegExp, string][] = [
   [/^\/animals\/\[id\]/, "Bull / animal record"],
   [/^\/herd\/import/, "Herd import"],
   [/^\/herd/, "Herd"],
+  [/^\/pasture/, "Farms"],
   [/^\/sale\/\[year\]\/checkin/, "Sale Day · Check-in"],
   [/^\/sale\/\[year\]\/clerk/, "Sale Day · Clerk"],
   [/^\/sale\/\[year\]\/invoices/, "Sale Day · Invoices"],
