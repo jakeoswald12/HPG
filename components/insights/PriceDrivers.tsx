@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowDown, ArrowUp, Minus } from "lucide-react";
 import { PD } from "@/lib/insights/priceDriversData";
 import { Bullets, Columns, Diverge, Figure, Fn, Section, Stat, Toggle, k$, pct, usd } from "./ui";
+import Projection from "./Projection";
 
 /* ---------------- data shapes ---------------- */
 type Trait = { k: string; label: string; n: number; sd: number; pct: number; lo: number; hi: number; q: number; beyond: number; qb: number; years: Record<string, number> };
@@ -53,7 +54,7 @@ export default function PriceDrivers() {
       </header>
 
       {/* ---------- bottom line ---------- */}
-      <Section kicker="The short version" title="Five things to know">
+      <Section kicker="The short version" title="Six things to know">
         <div className="card space-y-3 border-l-4 !border-l-brand-600">
           <ol className="space-y-3 text-[16px] leading-snug text-stone-800">
             <li><b>Pounds sell bulls.</b> The heaviest quarter of bulls (actual weaning weight) brought <b>{usd(qq("AdjWW")[3].usd)}</b>; the lightest quarter brought <b>{usd(qq("AdjWW")[0].usd)}</b>. Nothing else comes close.</li>
@@ -61,6 +62,7 @@ export default function PriceDrivers() {
             <li><b>Calving ease pays only when it comes with growth.</b> Easy-calving bulls that also grow brought {usd(PD.combo.both.usd)}. Easy-calving bulls without growth: {usd(PD.combo.ease.usd)}.</li>
             <li><b>Early calves are worth more.</b> January-born Angus bulls brought {usd(aJan)}; March-born brought {usd(aMar)} — a {usd(aJan - aMar)} gap.</li>
             <li><b>Buyers ignore most maternal and foot numbers.</b> Milk, heifer pregnancy, $M, claw, foot angle and hair shed showed no effect on price.</li>
+            <li><b>Acting on this is worth about $320,000 a year</b> by 2029–2030, on the same number of bulls. The 2027 sale should gross about $2.0 million either way, because those bulls are already born.</li>
           </ol>
         </div>
         <p className="text-sm text-stone-500">All dollar figures are in 2026 money so years compare fairly: each bull&apos;s price is scaled to the 2026 sale, where the median bull brought {usd(MED)}.<Fn n={2} /></p>
@@ -78,6 +80,16 @@ export default function PriceDrivers() {
       <Sires />
       <Buyers />
       <Calculator />
+
+      <Section kicker="Looking ahead" title="What the changes are worth: 2027–2030">
+        <p className="text-[16px] text-stone-700">Two paths for the next four sales. <b>Gray:</b> keep doing what you&apos;re doing; your genetics keep pace with the breed and the price follows the market. <b>Red:</b> make the changes from this paper and the cow paper. Each change is priced with the numbers found above.</p>
+        <Projection levers={["sires", "earlier", "simFall", "skippers", "threeYr", "heifers"]} fn={13} />
+        <Bullets items={[
+          <><b>2027 should gross about $2.0 million</b> if the market holds — a bit under 2026&apos;s $2.14 million, because we don&apos;t count on another $130,000 bull.</>,
+          <><b>The two biggest levers are sires and calving date.</b> Both are decided this winter and spring, at AI time.</>,
+          <>Once in place, the changes are worth roughly <b>$320,000 a year</b> at today&apos;s prices, about a 16% raise on the same number of bulls. That gap keeps paying every sale after 2030.</>,
+        ]} />
+      </Section>
 
       <Section kicker="What to do" title="Where to focus the herd">
         <div className="grid gap-3 sm:grid-cols-2">

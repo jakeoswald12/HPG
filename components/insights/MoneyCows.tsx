@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { MC } from "@/lib/insights/moneyCowsData";
 import { Bullets, Columns, Diverge, Figure, Fn, Section, Stat, Toggle, k$, pct, usd } from "./ui";
+import Projection from "./Projection";
 
 type Gen = { k: string; label: string; pct: number; q: number; sd: number };
 type Cow = { tag: string; name: string; age: number; W: number; day: number; season: string; ci: number | null; sons: number; val: number; yr: number };
@@ -42,7 +43,7 @@ export default function MoneyCows() {
         </div>
       </header>
 
-      <Section kicker="The short version" title="Six things to know">
+      <Section kicker="The short version" title="Seven things to know">
         <div className="card space-y-3 border-l-4 !border-l-brand-600">
           <ol className="space-y-3 text-[16px] leading-snug text-stone-800">
             <li><b>One great son doesn&apos;t make a great cow.</b> Cows whose first son sold in the top third ({usd(top3.first)}) had next sons that brought {usd(top3.next)} — barely above the herd. Most of a single sale price is luck.</li>
@@ -51,6 +52,7 @@ export default function MoneyCows() {
             <li><b>First-calf heifers raise the best sellers.</b> They calve earliest and carry the newest genetics. Their sons brought {usd(MC.damAge[0].usd)}, the most of any age group. The $130,000 bull was out of a first-calf heifer.</li>
             <li><b>Watch the 3-year-old slump.</b> A cow&apos;s second calf comes about {Math.round(threeDay - heiferDay)} days later in the season, and those sons sell about {Math.abs(ageAdj["3"].pct).toFixed(0)}% less, even after counting genetics and calving date.</li>
             <li><b>More bulls than heifers is luck.</b> No cow threw more bull calves than a coin flip would predict. Don&apos;t select for it.</li>
+            <li><b>The cow-herd changes are worth about $190,000 a year</b> starting with the 2029 sale. The 2027 and 2028 bulls are already on the ground.</li>
           </ol>
         </div>
         <p className="text-sm text-stone-500">Dollar figures are in 2026 money: each son&apos;s price is scaled to the 2026 sale, where the median bull brought {usd(M)}.<Fn n={2} /></p>
@@ -63,6 +65,16 @@ export default function MoneyCows() {
       <Timing />
       <Fertility />
       <Lists />
+
+      <Section kicker="Looking ahead" title="What the cow-herd changes are worth: 2027–2030">
+        <p className="text-[16px] text-stone-700">Two paths for the next four sales. <b>Gray:</b> keep running the cows the way you do now. <b>Red:</b> make the cow-herd changes from this paper. Sire and SimAngus changes are in the &ldquo;What Buyers Pay For&rdquo; paper.</p>
+        <Projection levers={["earlier", "skippers", "threeYr", "heifers"]} fn={11} />
+        <Bullets items={[
+          <><b>Calving date is the cow herd&apos;s biggest lever</b>, about $80,000 a year on its own.</>,
+          <><b>Culling skippers pays in bull count, not price:</b> about 8 more bulls a sale from the same cows&apos; grass.</>,
+          <>The cow changes alone are worth roughly <b>$190,000 a year</b> once they&apos;re in place. Add better sires and fall SimAngus from the other paper and it&apos;s about $320,000.</>,
+        ]} />
+      </Section>
 
       <Section kicker="What to do" title="How to run the cow herd for money">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -288,6 +300,7 @@ function Footnotes() {
     <>Longevity: cows born 2010–2016 ({MC.survival.n} cows) by age at their last registered calf. Cows that left the herd early and had no registered calves don&apos;t appear, so true early losses are higher.</>,
     <>Sex ratio: chi-square test for extra variation in bull-calf share across {MC.sex.cows} cows with 5+ calves on the AAA record: p = {MC.sex.p}, i.e. no sign that any cow leans toward bulls.</>,
     <>Per-year estimate: regression of log son price on sale year, the cow&apos;s $W, her calving day, season and age group (R² = 0.15), predicted for each cow that calved in 2025–26 at her age in February 2027, plus her own son record shrunk toward average (see note 4), scaled to the 2026 median, then multiplied by 365 ÷ her calving interval (capped at 1). Expect real prices to vary widely around it. Flush donors (45 cows) are included; ET calves are counted as hers.</>,
+    <>Projection: same model as the &ldquo;What Buyers Pay For&rdquo; paper (its note 13). Baseline = 170 bulls × $11,870 times a market factor. Cow-herd changes: calving earlier (+22% per 30 days of age, spring bulls; +5.9% on the 66% of bulls born in spring); culling skippers (about 5% more calves, so 8 more bulls at the bottom-quarter price of $8,500); helping 3-year-olds rebreed (half of the 13% gap on the 15% of bulls out of 3-year-olds); and heifers kept $10 higher on $W (about +4.7% on their sons, which are 24% of the sale in 2029 and 39% in 2030, Angus only). Nothing changes before 2029 because the 2027 and 2028 bulls are already conceived. Likely range = every effect at 60–140% of the estimate. Costs aren&apos;t counted.</>,
   ];
   return (
     <section className="space-y-2 border-t border-stone-200 pt-6">
