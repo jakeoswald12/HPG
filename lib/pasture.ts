@@ -27,10 +27,10 @@ export type LandData = { tracts: Tract[]; parcels: Parcel[]; pastures: Pasture[]
 
 export const USES: { key: PastureUse; label: string; hint: string }[] = [
   { key: "pasture", label: "Pasture", hint: "Cattle graze it" },
-  { key: "timber", label: "Timber", hint: "Not grazed" },
+  { key: "timber", label: "Timber/Ponds", hint: "Not grazed" },
   { key: "row_crop", label: "Row crop", hint: "Not grazed" },
   { key: "lots", label: "Lots", hint: "Dry lots and pens" },
-  { key: "misc", label: "Misc", hint: "Yard, buildings, ponds" },
+  { key: "misc", label: "Misc", hint: "Yard, buildings" },
 ];
 export const TENURES: { key: Tenure; label: string }[] = [
   { key: "owned", label: "Owned" }, { key: "rented", label: "Rented" },
