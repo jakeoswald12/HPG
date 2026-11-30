@@ -1,4 +1,5 @@
 "use client";
+import { Segmented } from "@/components/DataTable";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
@@ -54,7 +55,7 @@ export default function Visitors() {
   const known = (rows ?? []).filter((v) => v.person_id).length;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 md:py-10">
+    <div className="mx-auto w-full max-w-[1800px] space-y-6 px-4 md:px-5 py-6 md:py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="h1">Website visitors</h1>
@@ -75,8 +76,7 @@ export default function Visitors() {
       </div>
 
       <div className="flex gap-2">
-        <button className={`chip ${show === "all" ? "chip-on" : ""}`} onClick={() => setShow("all")}>Everyone</button>
-        <button className={`chip ${show === "known" ? "chip-on" : ""}`} onClick={() => setShow("known")}>Known people only</button>
+        <Segmented label="Show" value={show} onChange={setShow} options={[["all", "Everyone"], ["known", "Known people only"]] as const} />
       </div>
 
       {!rows ? <div className="card text-sm text-stone-500">Loading…</div> : !shown.length ? (

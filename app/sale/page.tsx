@@ -1,4 +1,5 @@
 "use client";
+import { peek, saleEvents } from "@/lib/preload";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
@@ -6,14 +7,12 @@ import type { SaleEvent } from "@/lib/hooks";
 import { CalendarDays, Gavel, Handshake, Plus, Receipt, UserCheck } from "lucide-react";
 
 export default function SaleIndex() {
-  const [events, setEvents] = useState<SaleEvent[]>([]);
+  const [events, setEvents] = useState<SaleEvent[]>(() => peek<SaleEvent[]>("saleEvents") ?? []);
   const [busy, setBusy] = useState(false);
   const nextYear = new Date().getMonth() >= 3 ? new Date().getFullYear() + 1 : new Date().getFullYear();
-  async function load() {
-    const { data } = await supabase().from("sale_events").select("*").eq("kind", "auction").order("year", { ascending: false });
-    setEvents(data ?? []);
-  }
-  useEffect(() => { load(); }, []);
+  // Cached app-wide; refetched after any change on this page.
+  async function load(force = true) { setEvents(await saleEvents<SaleEvent>(force)); }
+  useEffect(() => { load(false); }, []);
   async function create() {
     setBusy(true);
     const date = prompt(`Sale date for ${nextYear} (YYYY-MM-DD)?`, `${nextYear}-02-27`);
@@ -35,10 +34,10 @@ export default function SaleIndex() {
     { href: `/sale/${y}/invoices`, n: 3, title: "Invoices", body: "Totals, discounts, payments, receipts", icon: Receipt },
   ];
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-4 py-6 md:py-10">
+    <div className="mx-auto w-full max-w-[1800px] space-y-8 px-4 md:px-5 py-6 md:py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="h1 page-title">Sale day</h1>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 md:ml-auto">
           <Link className="btn-ghost" href="/private-treaty"><Handshake className="h-4 w-4" />Private treaty sale</Link>
           {!has && <button className="btn" onClick={create} disabled={busy}><Plus className="h-4 w-4" />Set up the {nextYear} sale</button>}
         </div>

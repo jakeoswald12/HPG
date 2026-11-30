@@ -11,3 +11,6 @@ export const BUSINESS = {
   address2: "Osceola, IA 50213",
   web: "highpointbulls.com",
 };
+
+/** Jake runs the app's behind-the-scenes tools (e.g. Brian's style guide on Descriptions); Brian doesn't see them. */
+export const JAKE_EMAIL = "jakeoswald12@gmail.com";

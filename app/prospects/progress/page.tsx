@@ -39,7 +39,7 @@ export default function Progress() {
   const contacts = p ? (p.salebooks.found ?? 0) + (p.websites.found ?? 0) + (p.deep.found ?? 0) : 0;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 px-4 py-6 md:py-8">
+    <div className="mx-auto w-full max-w-[1800px] space-y-4 px-4 md:px-5 py-6 md:py-8">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h1 className="h1">Prospect list progress</h1>

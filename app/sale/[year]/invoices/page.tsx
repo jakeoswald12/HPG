@@ -34,7 +34,7 @@ export default function Invoices({ params }: { params: Promise<{ year: string }>
   const shown = rows.filter((r) => !q || String(r.number).startsWith(q) || r.name.toLowerCase().includes(q.toLowerCase()));
   const st = useSortable(shown, { number: (r) => r.number, name: (r) => r.name, lots: (r) => r.lots, gross: (r) => r.gross, status: (r) => r.status, total: (r) => r.total == null ? null : Number(r.total), due: (r) => r.due == null ? null : Number(r.due) });
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 md:py-8">
+    <div className="mx-auto w-full max-w-[1800px] space-y-5 px-4 md:px-5 py-6 md:py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="h1">Invoices · {year}</h1>
         <input className="input w-64" placeholder="Buyer # or name" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />

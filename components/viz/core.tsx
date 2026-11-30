@@ -3,6 +3,7 @@
  * Small, dependency-free SVG chart toolkit for the HPG analytics library.
  * Palette = the validated reference categorical order (never cycled; > 8 series fold to "Other").
  */
+import { Segmented } from "@/components/DataTable";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
@@ -188,7 +189,7 @@ export function Chips<T extends string>({ options, value, onChange, max }: { opt
         return (
           <button key={o.key} type="button"
             onClick={() => onChange(on ? value.filter((v) => v !== o.key) : max && value.length >= max ? [...value.slice(1), o.key] : [...value, o.key])}
-            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${on ? "border-stone-900 bg-stone-900 text-white" : "border-stone-300 bg-white text-stone-700 hover:bg-stone-50"}`}>
+            className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs ${on ? "border-sel bg-sel text-white" : "border-stone-300 bg-white text-stone-700 hover:bg-stone-50"}`}>
             {on && o.color && <span className="inline-block h-2 w-2 rounded-full" style={{ background: o.color }} />}{o.label}
           </button>
         );
@@ -199,11 +200,6 @@ export function Chips<T extends string>({ options, value, onChange, max }: { opt
 
 export function Seg<T extends string>({ options, value, onChange }: { options: { key: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="inline-flex overflow-hidden rounded-lg border border-stone-300 text-xs">
-      {options.map((o) => (
-        <button key={o.key} type="button" onClick={() => onChange(o.key)}
-          className={`px-2.5 py-1.5 ${value === o.key ? "bg-stone-900 text-white" : "bg-white text-stone-700 hover:bg-stone-50"}`}>{o.label}</button>
-      ))}
-    </div>
+    <Segmented size="sm" value={value} onChange={onChange} options={options.map((o) => [o.key, o.label] as const)} />
   );
 }

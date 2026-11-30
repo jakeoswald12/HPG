@@ -55,7 +55,7 @@ export default function CheckIn({ params }: { params: Promise<{ year: string }> 
 
   if (!ev) return <div className="p-6">Loading the {year} sale…</div>;
   return (
-    <div className="mx-auto grid max-w-7xl gap-4 p-4 lg:grid-cols-[1fr_320px]">
+    <div className="mx-auto w-full max-w-[1800px] grid gap-4 lg:grid-cols-[1fr_320px] px-4 md:px-5 py-6 md:py-8">
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="h1">Check-in · {year}</h1>

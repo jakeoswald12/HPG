@@ -108,7 +108,7 @@ export default function Clerk({ params }: { params: Promise<{ year: string }> })
   const sold = sales.reduce((a, s) => a + Number(s.price), 0);
   if (!ev) return <div className="p-6">Loading…</div>;
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 md:py-8">
+    <div className="mx-auto w-full max-w-[1800px] space-y-5 px-4 md:px-5 py-6 md:py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="h1">Clerk · {year}</h1>
         <div className="flex flex-wrap items-center gap-3 text-sm">

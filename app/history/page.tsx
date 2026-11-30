@@ -1,9 +1,9 @@
 "use client";
+import { historyIndex, historyYear, peek } from "@/lib/preload";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SortTh, compareValues, type SortState } from "@/components/Sortable";
 import { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/lib/supabase/client";
 import { money } from "@/lib/format";
 
 type Row = { id: string; price: number; channel: string; description: string | null; rights: string; notes: string | null; interest_label: string | null;
@@ -23,29 +23,19 @@ export default function History() {
   const [hsort, setHsort] = useState<SortState>(null);
   const toggle = (key: string) => setHsort((s) => s?.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: ["bull", "breed", "buyer", "how"].includes(key) ? "asc" : "desc" });
   useEffect(() => { setPage(0); }, [q, sort, year, hsort]);
+  // Years and each year's results come from the app-wide cache (the latest year is preloaded when the app opens).
   useEffect(() => {
-    (async () => {
-      const sb = supabase();
-      const { data } = await sb.from("sale_events").select("year").eq("kind", "auction").order("year", { ascending: false });
-      const ys = (data ?? []).map((d: { year: number }) => d.year); setYears(ys);
-      const qy = Number(new URLSearchParams(window.location.search).get("year"));
-      if (ys.includes(qy)) { setYear(qy); return; }
-      // Open on the most recent sale that actually has results (not next year's, still empty).
-      const { data: last } = await sb.from("v_purchases").select("year").order("year", { ascending: false }).limit(1);
-      setYear(last?.[0]?.year ?? ys[0] ?? null);
-    })();
+    const qy = Number(new URLSearchParams(window.location.search).get("year"));
+    const pick = (h: { years: number[]; latest: number | null }) => { setYears(h.years); setYear((y) => y ?? (h.years.includes(qy) ? qy : h.latest)); };
+    const c = peek<{ years: number[]; latest: number | null }>("historyIndex"); if (c) pick(c);
+    historyIndex().then(pick);
   }, []);
   useEffect(() => {
     if (!year) return;
-    (async () => {
-      const sb = supabase();
-      const { data: evs } = await sb.from("sale_events").select("id").eq("year", year);
-      const ids = (evs ?? []).map((e: { id: string }) => e.id);
-      const { data } = await sb.from("sales").select("id,price,channel,description,rights,notes,interest_label,lots(lot_number,lot_code,lot_key,breed,consignor,sale_order,animals(id,name,tattoo,reg_no,association)),sale_events(year,kind),sale_buyers(share_pct,people(id,first_name,last_name),ranches(name))").in("sale_event_id", ids);
-      setRows((data ?? []) as unknown as Row[]);
-      const { data: ns } = await sb.from("lots").select("lot_number,pass_bid,notes").in("sale_event_id", ids).eq("outcome", "no_sale");
-      setNoSale(ns ?? []);
-    })();
+    type NS = { lot_number: string; pass_bid: number | null; notes: string | null };
+    const show = (d: { rows: Row[]; noSale: NS[] }) => { setRows(d.rows); setNoSale(d.noSale); };
+    const c = peek<{ rows: Row[]; noSale: NS[] }>(`history:${year}`); if (c) show(c);
+    historyYear<Row, NS>(year).then(show);
   }, [year]);
   const shown = useMemo(() => {
     const t = q.toLowerCase();
@@ -69,10 +59,10 @@ export default function History() {
   const gross = auction.reduce((a, x) => a + Number(x.price), 0);
   const pt = rows.filter((r) => r.channel === "private_treaty");
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 md:py-8">
+    <div className="mx-auto w-full max-w-[1800px] space-y-5 px-4 md:px-5 py-6 md:py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="h1 page-title">Sales history</h1>
-        <select className="input w-auto min-w-36 text-lg font-semibold" value={year ?? ""} onChange={(e) => setYear(Number(e.target.value))} aria-label="Sale year">
+        <select className="input w-auto min-w-36 text-lg font-semibold md:ml-auto" value={year ?? ""} onChange={(e) => setYear(Number(e.target.value))} aria-label="Sale year">
           {years.map((y) => <option key={y} value={y}>{y} sale</option>)}
         </select>
       </div>

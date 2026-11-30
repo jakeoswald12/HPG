@@ -90,7 +90,7 @@ export default function InvoicePage({ params }: { params: Promise<{ year: string
   if (!ev) return <div className="p-6">Loading…</div>;
   const dateStr = ev.sale_date ? new Date(ev.sale_date + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : String(year);
   return (
-    <div className="mx-auto grid max-w-7xl gap-4 px-4 py-5 xl:grid-cols-[420px_1fr] [&>*]:min-w-0">
+    <div className="mx-auto w-full max-w-[1800px] grid gap-4 xl:grid-cols-[420px_1fr] [&>*]:min-w-0 px-4 md:px-5 py-6 md:py-8">
       <div className="no-print space-y-4">
         <div className="flex items-center justify-between">
           <h1 className="h1">Buyer #{number}</h1>

@@ -119,7 +119,7 @@ export default function Ask(_props: { name?: string | null }) { void _props;
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-164px)] max-w-3xl flex-col p-4 md:min-h-[calc(100dvh-64px)]">
+    <div className="mx-auto w-full max-w-[1800px] flex min-h-[calc(100dvh-164px)] flex-col md:min-h-dvh px-4 md:px-5 py-6 md:py-8">
       {msgs.length > 0 && <div className="flex-1 space-y-4 py-4">
         {msgs.map((m, i) => (
           <div key={i} className={m.role === "user" ? "text-right" : ""}>
@@ -146,9 +146,9 @@ export default function Ask(_props: { name?: string | null }) { void _props;
       ) : (
         <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] -mx-4 border-t border-stone-200/70 bg-[var(--bg)]/95 px-4 pb-3 pt-3 backdrop-blur md:bottom-0">
           <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-            <input className="input min-h-14 min-w-0 flex-1 rounded-full px-5 text-lg" placeholder={listening ? "Listening…" : voice === "transcribing" ? "Transcribing…" : "Ask a follow-up"} value={text} onChange={(e) => setText(e.target.value)} />
+            <input className="input min-h-14 min-w-0 flex-1 rounded-lg px-5 text-lg" placeholder={listening ? "Listening…" : voice === "transcribing" ? "Transcribing…" : "Ask a follow-up"} value={text} onChange={(e) => setText(e.target.value)} />
             <button type="button" onClick={mic} disabled={busy || voice === "transcribing"} aria-label={listening ? "Tap to Send" : "Tap and ask"}
-              className={`flex h-14 shrink-0 items-center justify-center rounded-full font-semibold text-white shadow-lg transition ${listening ? "animate-pulse bg-red-600 px-5" : "w-14 bg-brand-600 hover:bg-brand-700"} disabled:opacity-70`}>
+              className={`flex h-14 shrink-0 items-center justify-center rounded-lg font-semibold text-white shadow-lg transition ${listening ? "animate-pulse bg-red-600 px-5" : "w-14 bg-brand-600 hover:bg-brand-700"} disabled:opacity-70`}>
               {listening ? "Tap to Send" : <Mic className="h-6 w-6" />}
             </button>
           </form>

@@ -1,7 +1,9 @@
 "use client";
+import { cachedPeople, onPeople, refreshPeople } from "@/lib/people";
+import { peek, unpaidInvoices } from "@/lib/preload";
+import { Segmented } from "@/components/DataTable";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/lib/supabase/client";
 import { money } from "@/lib/format";
 import { useSortable, SortTh } from "@/components/Sortable";
 
@@ -17,22 +19,17 @@ function csv(rows: Record<string, unknown>[], name: string) {
 }
 
 export default function Reports() {
-  const [cust, setCust] = useState<Cust[]>([]);
-  const [unpaid, setUnpaid] = useState<{ id: string; bill_to_name: string; amount_due: number; total: number; sale_events: { year: number }; bidders: { number: number } | null; person_id: string | null }[]>([]);
+  type Unpaid = { id: string; bill_to_name: string; amount_due: number; total: number; sale_events: { year: number }; bidders: { number: number } | null; person_id: string | null };
+  // Both come from the app-wide caches (preloaded when the app opens), so this tab opens instantly.
+  const [cust, setCust] = useState<Cust[]>(() => (cachedPeople() ?? []) as Cust[]);
+  const [unpaid, setUnpaid] = useState<Unpaid[]>(() => peek<Unpaid[]>("unpaidInvoices") ?? []);
   const [report, setReport] = useState<"repeat" | "lapsed" | "top" | "prospects" | "state">("repeat");
   const [n, setN] = useState(2); const [since, setSince] = useState(new Date().getFullYear() - 3);
   useEffect(() => {
-    (async () => {
-      const sb = supabase();
-      const all: Cust[] = [];
-      for (let from = 0; ; from += 1000) {
-        const { data } = await sb.from("v_customer_summary").select("*").range(from, from + 999);
-        all.push(...((data ?? []) as Cust[])); if (!data || data.length < 1000) break;
-      }
-      setCust(all);
-      const { data: u } = await sb.from("invoices").select("id,bill_to_name,amount_due,total,person_id,sale_events(year),bidders(number)").gt("amount_due", 0.5).neq("status", "void").order("amount_due", { ascending: false });
-      setUnpaid((u ?? []) as never);
-    })();
+    const off = onPeople((r) => setCust(r as Cust[]));
+    refreshPeople().then((r) => setCust(r as Cust[]));
+    unpaidInvoices<Unpaid>().then(setUnpaid);
+    return off;
   }, []);
   const list = useMemo(() => {
     const buyers = cust.filter((c) => c.head > 0);
@@ -48,7 +45,7 @@ export default function Reports() {
 
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 md:py-8">
+    <div className="mx-auto w-full max-w-[1800px] space-y-5 px-4 md:px-5 py-6 md:py-8">
       <h1 className="h1 page-title">Reports</h1>
       <div className="grid grid-cols-2 gap-3">
         <div className="card"><div className="label">Customers</div><div className="text-2xl font-bold">{cust.filter((c) => c.head > 0).length}</div><div className="text-sm text-stone-500">have bought at least one animal</div></div>
@@ -64,8 +61,7 @@ export default function Reports() {
       </div>
       <div className="card space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          {([["repeat", "Repeat buyers"], ["lapsed", "Haven't been back"], ["top", "Top buyers"], ["prospects", "Prospects"], ["state", "Everyone by state"]] as const).map(([k, l]) =>
-            <button key={k} className={`chip ${report === k ? "chip-on" : ""}`} onClick={() => setReport(k)}>{l}</button>)}
+          <div className="-mx-1 max-w-full overflow-x-auto px-1 py-0.5"><Segmented label="Report" value={report} onChange={setReport} options={[["repeat", "Repeat buyers"], ["lapsed", "Haven't been back"], ["top", "Top buyers"], ["prospects", "Prospects"], ["state", "Everyone by state"]] as const} /></div>
           <div className="flex w-full flex-wrap items-center gap-2 text-sm md:ml-auto md:w-auto">
             {(report === "repeat" || report === "lapsed") && <>Since <input className="input w-24" type="number" value={since} onChange={(e) => setSince(Number(e.target.value))} /></>}
             {report === "repeat" && <>in ≥ <input className="input w-16" type="number" value={n} onChange={(e) => setN(Number(e.target.value))} /> sales</>}

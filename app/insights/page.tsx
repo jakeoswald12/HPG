@@ -8,7 +8,7 @@ export const metadata = { title: "Insights · High Point Genetics" };
 
 export default function Insights() {
   return (
-    <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 md:py-8">
+    <div className="mx-auto w-full max-w-[1800px] space-y-5 px-4 md:px-5 py-6 md:py-8">
       <div>
         <h1 className="h1 page-title">Insights</h1>
         <p className="text-stone-500">Short research reports built from your own sale and herd records.</p>

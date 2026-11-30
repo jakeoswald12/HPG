@@ -57,9 +57,9 @@ export default function PrivateTreaty() {
   }
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-4 p-4 xl:grid-cols-[440px_1fr]">
+    <div className="mx-auto w-full max-w-[1800px] grid gap-4 xl:grid-cols-[440px_1fr] px-4 md:px-5 py-6 md:py-8">
       <div className="no-print space-y-4">
-        <h1 className="h1 page-title">Private treaty sale</h1>
+        <h1 className="h1 hidden md:block">Private treaty sale</h1>
         <div className="card space-y-2">
           <label className="label">Buyer</label>
           {buyer ? <div className="flex justify-between"><b>{buyer.first_name} {buyer.last_name}</b><button className="text-sm underline" onClick={() => setBuyer(null)}>Change</button></div> : <PersonPicker onPick={setBuyer} />}

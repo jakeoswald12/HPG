@@ -1,4 +1,5 @@
 "use client";
+import { Segmented } from "@/components/DataTable";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowDown, ArrowUp, Minus } from "lucide-react";
@@ -175,7 +176,7 @@ function Explorer() {
     <Section kicker="Try it yourself" title="Pick a trait, see what it paid">
       <Figure title={`${t.label}: price by quarter of the sale`} note="Bulls in each sale were split into four equal groups by the trait (lowest to highest). Bar = median price in 2026 dollars. Under each bar: the group's average value.">
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-          {EXPLORE.map(([key, l]) => <button key={key} type="button" onClick={() => setK(key)} className={`chip shrink-0 ${k === key ? "chip-on" : ""}`}>{l}</button>)}
+          <Segmented label="Trait" value={k} onChange={setK} options={EXPLORE} />
         </div>
         <Columns items={q.map((x, i) => ({ label: ["Lowest ¼", "2nd ¼", "3rd ¼", "Highest ¼"][i], value: x.usd, sub: fmtV(k, x.avg) }))} fmt={(v) => usd(v)} color={verdict(t) === "noise" ? "#a8a29e" : "#9b1d2e"} height={170} />
         <div className={`rounded-xl p-3 text-sm ${verdict(t) === "noise" ? "bg-stone-50 text-stone-600" : "bg-emerald-50 text-emerald-900"}`}>
@@ -252,7 +253,7 @@ function Neutral() {
   return (
     <Section kicker="What doesn't matter" title="Numbers buyers ignore">
       <div className="flex flex-wrap gap-2">
-        {ns.map((t) => <span key={t.k} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 ring-1 ring-stone-200 text-sm text-stone-700"><Minus className="h-3.5 w-3.5 text-stone-400" />{t.label}<span className="text-xs tabular-nums text-stone-400">{pct(t.pct)}</span></span>)}
+        {ns.map((t) => <span key={t.k} className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 ring-1 ring-stone-200 text-sm text-stone-700"><Minus className="h-3.5 w-3.5 text-stone-400" />{t.label}<span className="text-xs tabular-nums text-stone-400">{pct(t.pct)}</span></span>)}
       </div>
       <div className="grid gap-2 sm:grid-cols-3">
         {other.map(([h, b]) => <div key={h} className="rounded-2xl border border-stone-200 bg-white p-3"><div className="text-sm font-bold text-stone-900">{h}</div><div className="mt-0.5 text-sm text-stone-600">{b}</div></div>)}

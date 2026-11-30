@@ -64,7 +64,7 @@ export function ExplorerBoard({ rows, byId, refs, open }: BoardProps) {
             <option value={13.82}>Outliers: extreme (0.1%)</option><option value={9.21}>Outliers: 1%</option><option value={5.99}>Outliers: 5%</option><option value={1e9}>Outliers: off</option>
           </select>
         </div>
-        <div className="flex flex-wrap gap-1">{PAIRS.map((p) => <button key={p.label} type="button" onClick={() => { setX(p.x); setY(p.y); }} className={`rounded-full border px-2.5 py-1 text-xs ${p.x === x && p.y === y ? "border-stone-900 bg-stone-900 text-white" : "hover:bg-stone-50"}`}>{p.label}</button>)}</div>
+        <div className="flex flex-wrap gap-1">{PAIRS.map((p) => <button key={p.label} type="button" onClick={() => { setX(p.x); setY(p.y); }} className={`rounded-lg border px-2.5 py-1 text-xs ${p.x === x && p.y === y ? "border-sel bg-sel text-white" : "hover:bg-stone-50"}`}>{p.label}</button>)}</div>
         {colorBy === "year" ? <div className="flex items-center gap-2 text-xs text-stone-600">Born {y0}<span className="h-2 w-32 rounded" style={{ background: `linear-gradient(90deg, ${seq(0.25)}, ${seq(1)})` }} />{y1}</div> : <Legend items={legend} />}
         {pts.length < 3 ? <Empty>Not enough animals have both values.</Empty> :
           <Scatter points={pts} xLabel={mx?.label} yLabel={my?.short} xFmt={(v) => fmtM(x, v)} yFmt={(v) => fmtM(y, v)} fit={fit} refX={refX} refY={refY} density={density} onOpen={open} onSelect={setSelected} />}

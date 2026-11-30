@@ -1,10 +1,12 @@
 "use client";
+import { geneticsData, peek } from "@/lib/preload";
+import { Segmented } from "@/components/DataTable";
 import Link from "next/link";
 import { LineChart } from "@/components/viz/LineChart";
 import { SortTh, useSortable } from "@/components/Sortable";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
-import { breedRef, loadAll, type AnimalRow } from "@/lib/animals";
+import type { AnimalRow } from "@/lib/animals";
 import { KEY_TRAITS, TRAIT, TRAITS, epd, fmt, type Eval } from "@/lib/traits";
 import { calfEpds, cosine, goalScore, inbreeding, mean, priceDrivers, profile, reportCard, traitStats, type Ped } from "@/lib/genetics";
 import { Diverging } from "@/components/Bars";
@@ -18,32 +20,25 @@ const TABS = [["card", "Herd report card"], ["trend", "Trends"], ["sires", "Sire
 
 export default function Genetics() {
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("card");
-  const [animals, setAnimals] = useState<AnimalRow[] | null>(null);
-  const [sales, setSales] = useState<SaleRow[]>([]);
-  const [refBulls, setRefBulls] = useState<Record<string, number>>({});
-  const [refDams, setRefDams] = useState<Record<string, number>>({});
-  const [cust, setCust] = useState<Cust[]>([]);
-  useEffect(() => {
-    (async () => {
-      const [a, s, rb, rd, c] = await Promise.all([loadAll<AnimalRow>("v_animal_latest"), loadAll<SaleRow>("v_animal_sales"), breedRef("non_parent_bulls"), breedRef("current_dams"),
-        loadAll<Cust>("v_customer_summary", "person_id,first_name,last_name,last_year,head,phone,city,state")]);
-      setAnimals(a); setSales(s); setRefBulls(rb); setRefDams(rd); setCust(c);
-    })();
-  }, []);
+  // Loaded once through the app-wide cache (preloaded when the app opens), then reused.
+  type G = { animals: AnimalRow[]; sales: SaleRow[]; refBulls: Record<string, number>; refDams: Record<string, number>; cust: Cust[] };
+  const [g, setG] = useState<G | undefined>(() => peek<G>("genetics"));
+  useEffect(() => { geneticsData<AnimalRow, SaleRow, Cust>().then(setG); }, []);
+  const animals = g?.animals ?? null, sales = g?.sales ?? [], refBulls = g?.refBulls ?? {}, refDams = g?.refDams ?? {}, cust = g?.cust ?? [];
   if (!animals) return <div className="p-6">Loading the herd…</div>;
   const withEpds = animals.filter((a) => a.eval?.epd && Object.keys(a.eval.epd).length);
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 md:py-8">
+    <div className="mx-auto w-full max-w-[1800px] space-y-5 px-4 md:px-5 py-6 md:py-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="h1 page-title">Genetics</h1>
-        <div className="text-sm text-stone-500">{withEpds.length} animals with EPDs · {sales.filter((s) => s.eval).length} sold bulls with EPDs</div>
+        <div className="text-sm text-stone-500 md:ml-auto">{withEpds.length} animals with EPDs · {sales.filter((s) => s.eval).length} sold bulls with EPDs</div>
       </div>
       {withEpds.length === 0 ? (
         <div className="card space-y-2"><h2 className="h2">Load the herd&apos;s EPDs to turn this on</h2>
           <p>Every view here runs on AAA data: herd strengths and weaknesses, genetic trend, which sire lines sell best, what buyers actually pay for, mating plans with inbreeding checks, and which lots to send each repeat buyer.</p>
           <Link className="btn" href="/herd/import">Load AAA / catalog data</Link></div>
       ) : (<>
-        <div className="flex flex-wrap gap-1">{TABS.map(([k, l]) => <button key={k} className={tab === k ? "btn" : "btn-ghost"} onClick={() => setTab(k)}>{l}</button>)}</div>
+        <div className="-mx-1 max-w-full overflow-x-auto px-1 py-0.5"><Segmented label="View" value={tab} onChange={setTab} options={TABS} /></div>
         {tab === "card" && <ReportCard animals={withEpds} refBulls={refBulls} refDams={refDams} />}
         {tab === "trend" && <Trends animals={withEpds} refBulls={refBulls} />}
         {tab === "sires" && <Sires animals={animals} sales={sales} />}

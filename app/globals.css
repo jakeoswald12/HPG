@@ -6,6 +6,13 @@
   --color-brand-600: #9b1d2e;
   --color-brand-700: #7c1624;
   --color-brand-800: #5e101b;
+  /* "Selected" everywhere: sidebar tab, pill filters, chart toggles */
+  --color-sel: #44403c;
+  /* One corner radius across the app, matching the sidebar's selected tab (8px).
+     rounded-xl / 2xl / 3xl all resolve to it, so cards, tables, inputs and buttons match. */
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.5rem;
+  --radius-3xl: 0.5rem;
 }
 
 :root { --ink: #1c1917; --muted: #78716c; --line: #e7e5e4; --accent: #9b1d2e; --bg: #f6f5f2; }
@@ -24,18 +31,21 @@ body { font-family: ui-sans-serif, system-ui, -apple-system, "SF Pro Text", "Seg
 .btn-ghost { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-[15px] font-semibold text-stone-800 shadow-sm transition hover:border-stone-300 hover:bg-stone-50 disabled:opacity-40; }
 .btn-danger { @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-50; }
 .input { @apply min-h-11 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-base shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)] outline-none transition placeholder:text-stone-400 focus:border-brand-600/60 focus:ring-4 focus:ring-brand-100; }
+/* Click-to-edit text on profiles: looks like plain text until hovered or focused */
+.inline-field { @apply -mx-2 block min-w-0 rounded-lg border border-transparent bg-transparent px-2 py-1 outline-none transition placeholder:font-normal placeholder:text-stone-400 hover:border-stone-200 hover:bg-white focus:border-stone-300 focus:bg-white focus:ring-4 focus:ring-stone-100; }
 .label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-stone-500; }
 .card { @apply rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.04)]; }
 .h1 { @apply text-[28px] font-bold leading-tight tracking-tight text-stone-900; }
 .h2 { @apply text-lg font-semibold text-stone-900; }
-.chip { @apply inline-flex items-center rounded-full border border-stone-200 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 transition hover:bg-stone-50; }
-.chip-on { @apply border-stone-900 bg-stone-900 text-white hover:bg-stone-800; }
+.chip { @apply inline-flex items-center rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 transition hover:bg-stone-50; }
+.chip-on { @apply border-sel bg-sel text-white hover:bg-sel; }
 .table-wrap { @apply overflow-x-auto rounded-2xl border border-stone-200/80 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04)]; }
 table.grid-t { @apply w-full border-collapse text-sm; }
 table.grid-t th { @apply border-b border-stone-200 px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap text-stone-500; }
 table.grid-t td { @apply border-b border-stone-100 px-3 py-2.5 align-middle; }
 table.grid-t tbody tr:last-child td { @apply border-b-0; }
 table.grid-t tbody tr { @apply transition-colors hover:bg-stone-50/70; }
+.table-fill thead th { @apply sticky top-0 z-[1] bg-white shadow-[inset_0_-1px_0_#e7e5e4]; }
 a.underline, a .underline { text-decoration-color: color-mix(in srgb, currentColor 30%, transparent); text-underline-offset: 3px; }
 a.underline:hover { text-decoration-color: currentColor; }
 }
@@ -46,14 +56,23 @@ a.underline:hover { text-decoration-color: currentColor; }
 .thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
 @keyframes dot-in { 0%, 15% { opacity: 0; } 30%, 70% { opacity: 1; } 85%, 100% { opacity: 0; } }
 
-/* Phones: tables scroll sideways instead of squeezing; page titles live in the header */
+/* Top-level page titles are never shown: phones have the header, desktop has the highlighted sidebar tab */
+.page-title { display: none; }
+
+/* Phones: tables scroll sideways instead of squeezing */
 .card, .table-wrap { min-width: 0; }
 @media (max-width: 767px) {
-  .page-title { display: none; }
   table.grid-t { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
   table.grid-t th, table.grid-t td { white-space: nowrap; }
   table.grid-t td.wrap { white-space: normal; min-width: 14rem; }
 }
+
+/* Desktop: make room for the left rail */
+@media (min-width: 768px) {
+  body { padding-left: 84px; }
+  html[data-nav="off"] body { padding-left: 0; }
+}
+@media print { body { padding-left: 0 !important; } }
 
 /* Room for the phone tab bar */
 @media (max-width: 767px) { main { padding-bottom: calc(88px + env(safe-area-inset-bottom)); } }

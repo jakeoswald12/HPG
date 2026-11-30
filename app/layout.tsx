@@ -11,7 +11,11 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Pages without the sidebar (login, display, print) drop its left offset before first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: `try{var d=document.documentElement,p=location.pathname;if(/^\\/(login|display)/.test(p)||p.indexOf("/print")>-1)d.dataset.nav="off"}catch(e){}` }} />
+      </head>
       <body>
         <Nav />
         <main>{children}</main>

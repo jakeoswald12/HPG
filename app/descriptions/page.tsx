@@ -1,16 +1,23 @@
 "use client";
+import AnimalNotes from "@/components/AnimalNotes";
+import { PAGE_SIZE, Pager, TableBox } from "@/components/DataTable";
+import { SALE_YEAR, cachedLineup, saleLineup, type Lineup } from "@/lib/sale";
+import { useMe } from "@/lib/hooks";
+import { JAKE_EMAIL } from "@/lib/config";
+import { shortDate } from "@/lib/format";
+import { Segmented } from "@/components/DataTable";
+import BulletText from "@/components/BulletText";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
-import { loadHerd, type HA } from "@/lib/analytics";
+import type { HA } from "@/lib/analytics";
+import { descriptionsYear, herdAnalytics, peek } from "@/lib/preload";
 import { useSortable, SortTh } from "@/components/Sortable";
 
 type Desc = { id: string; animal_id: string | null; sale_year: number; lot_number: string | null; kind: "catalog" | "ai_option" | "final"; option_no: number | null; angle: string | null; body: string; facts: { check?: string[] } | null; created_at: string };
 type Facts = Record<string, unknown> & { breed_standing_highlights?: string[] };
 type Status = "approved" | "drafted" | "pending";
 
-const nextSale = () => { const d = new Date(); return d.getMonth() >= 2 ? d.getFullYear() + 1 : d.getFullYear(); };
-const win = (s: number): [string, string] => [`${s - 2}-08-01`, `${s - 1}-07-31`];
 const words = (t: string) => (t.trim() ? t.trim().split(/\s+/).length : 0);
 const ANGLE: Record<string, string> = { pedigree: "Cow family & pedigree", numbers: "The numbers", fit: "What kind of bull he is" };
 
@@ -21,15 +28,20 @@ function setUrl(params: Record<string, string | null>) {
 }
 
 export default function Descriptions() {
-  const [year, setYear] = useState(nextSale());
-  const [herd, setHerd] = useState<HA[] | null>(null);
-  const [catalogIds, setCatalogIds] = useState<Map<string, string>>(new Map());
+  const year = SALE_YEAR; // always the upcoming sale
+  const me = useMe();
+  const isJake = me?.email === JAKE_EMAIL; // the style guide is Jake's tool, hidden from Brian
+  const [lineup, setLineup] = useState<Lineup | undefined>(() => cachedLineup());
+  useEffect(() => { saleLineup().then(setLineup).catch(() => {}); }, []);
+  const [herd, setHerd] = useState<HA[] | null>(() => peek<HA[]>("herdAnalytics") ?? null);
+  const [, setCatalogIds] = useState<Map<string, string>>(new Map());
   const [descs, setDescs] = useState<Desc[]>([]);
   const [view, setView] = useState<"review" | "table">("review");
   const [idx, setIdx] = useState(0);
   const [wantId, setWantId] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [show, setShow] = useState<"all" | Status>("all");
+  const [tpage, setTpage] = useState(0);
   const [bulk, setBulk] = useState<{ done: number; total: number } | null>(null);
   const [style, setStyle] = useState<{ guide: string; stats: { median: number; n: number } | null; created_at: string } | null>(null);
   const [styleOpen, setStyleOpen] = useState(false);
@@ -38,33 +50,30 @@ export default function Descriptions() {
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    if (p.get("year")) setYear(+p.get("year")!);
     if (p.get("view") === "table") setView("table");
     if (p.get("bull")) setWantId(p.get("bull"));
-    loadHerd().then(setHerd);
+    herdAnalytics().then(setHerd);
   }, []);
 
-  const reload = useCallback(async () => {
-    const sb = supabase();
-    const { data } = await sb.from("bull_descriptions").select("id,animal_id,sale_year,lot_number,kind,option_no,angle,body,facts,created_at").eq("sale_year", year).in("kind", ["ai_option", "final"]);
-    setDescs((data ?? []) as Desc[]);
-    const { data: cl } = await sb.from("catalog_lots").select("animal_id,lot_number").eq("sale_year", year).not("animal_id", "is", null);
-    setCatalogIds(new Map((cl ?? []).map((c: { animal_id: string; lot_number: string }) => [c.animal_id, c.lot_number])));
-    const { data: st } = await sb.from("description_style").select("guide,stats,created_at").order("created_at", { ascending: false }).limit(1).maybeSingle();
-    setStyle(st as never);
-    const { count } = await sb.from("bull_descriptions").select("id", { count: "exact", head: true }).eq("kind", "catalog");
-    setCorpus(count ?? 0);
-  }, [year]);
-  useEffect(() => { reload(); }, [reload]);
+  // This sale year's drafts come from the app-wide cache; any action here reloads them fresh.
+  type Bundle = { descs: Desc[]; catalog: { animal_id: string; lot_number: string }[]; style: typeof style; corpus: number };
+  const apply = useCallback((b: Bundle) => {
+    setDescs(b.descs); setCatalogIds(new Map(b.catalog.map((c) => [c.animal_id, c.lot_number]))); setStyle(b.style); setCorpus(b.corpus);
+  }, []);
+  // Opening the tab shows the saved copy instantly, then always refetches (drafts change often).
+  const reload = useCallback(async (showCached = false) => {
+    if (showCached) { const c = peek<Bundle>(`descriptions:${year}`); if (c) apply(c); }
+    apply(await descriptionsYear<Desc, NonNullable<typeof style>>(year, true) as Bundle);
+  }, [year, apply]);
+  useEffect(() => { reload(true); }, [reload]);
 
-  // The sale group: the published sale book if there is one, otherwise HPG bulls born in that sale's window.
+  // The sale group: bulls marked In for the upcoming sale (Herd tab → Bulls), in lot order (Sale Order tab).
+  const lots = useMemo(() => new Map([...(lineup?.values() ?? [])].filter((r) => r.in_sale && r.lot_number != null).map((r) => [r.animal_id, String(r.lot_number)])), [lineup]);
   const bulls = useMemo(() => {
-    if (!herd) return [];
-    const [a, b] = win(year);
-    const inBook = catalogIds.size > 0;
-    return herd.filter((x) => x.sex === "bull" && (inBook ? catalogIds.has(x.id) : (x.birth_date ?? "") >= a && (x.birth_date ?? "") <= b && x.herd))
-      .sort((x, y) => inBook ? Number(catalogIds.get(x.id)) - Number(catalogIds.get(y.id)) : (x.tattoo ?? "").localeCompare(y.tattoo ?? ""));
-  }, [herd, year, catalogIds]);
+    if (!herd || !lineup) return [];
+    return herd.filter((x) => lineup.get(x.id)?.in_sale)
+      .sort((x, y) => (Number(lots.get(x.id)) || 1e9) - (Number(lots.get(y.id)) || 1e9) || (x.tattoo ?? "").localeCompare(y.tattoo ?? ""));
+  }, [herd, lineup, lots]);
 
   useEffect(() => {
     if (!wantId || !bulls.length) return;
@@ -78,7 +87,7 @@ export default function Descriptions() {
   const notDrafted = bulls.length - counts.approved - counts.drafted;
   const cur = bulls[Math.min(idx, Math.max(bulls.length - 1, 0))];
 
-  useEffect(() => { if (cur) setUrl({ bull: view === "review" ? cur.id : null, view: view === "table" ? "table" : null, year: String(year) }); }, [cur, view, year]);
+  useEffect(() => { if (cur) setUrl({ bull: view === "review" ? cur.id : null, view: view === "table" ? "table" : null, year: null }); }, [cur, view]);
 
   const go = useCallback((d: number) => setIdx((i) => Math.max(0, Math.min(bulls.length - 1, i + d))), [bulls.length]);
   useEffect(() => {
@@ -104,7 +113,7 @@ export default function Descriptions() {
   };
   const exportCsv = () => {
     const rows = [["Lot", "Tattoo", "Name", "Registration", "Description"]];
-    bulls.forEach((b) => { const f = descs.find((d) => d.animal_id === b.id && d.kind === "final"); if (f) rows.push([catalogIds.get(b.id) ?? "", b.tattoo ?? "", b.name ?? "", `${b.association ?? ""} ${b.reg_no ?? ""}`.trim(), f.body]); });
+    bulls.forEach((b) => { const f = descs.find((d) => d.animal_id === b.id && d.kind === "final"); if (f) rows.push([lots.get(b.id) ?? "", b.tattoo ?? "", b.name ?? "", `${b.association ?? ""} ${b.reg_no ?? ""}`.trim(), f.body]); });
     const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `hpg-${year}-bull-descriptions.csv`; a.click();
   };
@@ -114,39 +123,24 @@ export default function Descriptions() {
     const j = await r.json().catch(() => ({})); setBusyStyle(false);
     if (!r.ok) alert(j.error ?? "Could not build the style guide"); else { setStyleOpen(true); reload(); }
   };
+  useEffect(() => { setTpage(0); }, [q, show]);
   const openBull = (id: string) => { const i = bulls.findIndex((b) => b.id === id); if (i >= 0) setIdx(i); setView("review"); window.scrollTo(0, 0); };
 
-  const shown = bulls.filter((b) => (show === "all" || status(b.id) === show) && (!q || [b.name, b.tattoo, b.reg_no, b.sire_label, catalogIds.get(b.id)].some((s) => (s ?? "").toLowerCase().includes(q.toLowerCase()))));
+  const shown = bulls.filter((b) => (show === "all" || status(b.id) === show) && (!q || [b.name, b.tattoo, b.reg_no, b.sire_label, lots.get(b.id)].some((s) => (s ?? "").toLowerCase().includes(q.toLowerCase()))));
   const SORDER: Record<Status, number> = { pending: 0, drafted: 1, approved: 2 };
-  const ds = useSortable(shown, { lot: (b) => { const v = catalogIds.get(b.id); return v == null ? bulls.indexOf(b) + 1 : (Number(v) || String(v)); }, tattoo: (b) => b.tattoo, name: (b) => b.name, sire: (b) => b.sire_label, status: (b) => SORDER[status(b.id)] });
+  const ds = useSortable(shown, { lot: (b) => { const v = lots.get(b.id); return v == null ? bulls.indexOf(b) + 1 : (Number(v) || String(v)); }, tattoo: (b) => b.tattoo, name: (b) => b.name, sire: (b) => b.sire_label, status: (b) => SORDER[status(b.id)] });
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5 px-4 py-6 md:py-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="h1 page-title">Bull descriptions</h1>
-          <p className="text-sm text-stone-500">Three drafts per bull in Brian&apos;s voice, learned from {corpus.toLocaleString()} descriptions he wrote for past sale books. Edit any of them, pick the one you like, move to the next bull.</p>
+    <div className={`mx-auto flex w-full max-w-[1800px] flex-col gap-5 px-4 py-6 md:px-5 md:py-8 ${view === "table" ? "md:h-dvh" : ""}`}>
+      <h1 className="h1 page-title">Bull descriptions</h1>
+      {(view === "review" || isJake) && (
+        <div className="flex shrink-0 flex-wrap items-center gap-3">
+          {view === "review" && <button type="button" className="text-sm font-medium text-stone-600 underline-offset-4 hover:text-stone-900 hover:underline" onClick={() => setView("table")}>← Back to all bulls table</button>}
+          {isJake && <button className="btn-ghost ml-auto min-h-9 py-1.5 text-sm" onClick={() => setStyleOpen((s) => !s)}>Brian&apos;s style guide</button>}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <select className="input w-44" value={year} onChange={(e) => { setYear(+e.target.value); setIdx(0); }}>
-            {Array.from({ length: 6 }, (_, i) => nextSale() - i).map((y) => <option key={y} value={y}>February {y} sale</option>)}
-          </select>
-          {view === "review"
-            ? <button className="btn-ghost" onClick={() => setView("table")}>See all bulls table</button>
-            : <button className="btn-ghost" onClick={() => setView("review")}>Back to one-at-a-time</button>}
-          <button className="btn-ghost" onClick={() => setStyleOpen((s) => !s)}>Brian&apos;s style guide</button>
-        </div>
-      </div>
+      )}
 
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <div className="h-2 min-w-48 flex-1 overflow-hidden rounded-full bg-stone-100">
-          <div className="h-full bg-green-500" style={{ width: `${bulls.length ? (counts.approved / bulls.length) * 100 : 0}%` }} />
-        </div>
-        <span><b>{counts.approved}</b> of {bulls.length} approved</span>
-        {notDrafted > 0 && <span className="text-stone-500">{notDrafted} not drafted yet</span>}
-      </div>
-
-      {(styleOpen || (!style && corpus > 0)) && (
+      {isJake && (styleOpen || (!style && corpus > 0)) && (
         <div className="card space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="h2">How Brian writes</h2>
@@ -160,64 +154,80 @@ export default function Descriptions() {
       )}
 
       {!herd ? <div className="card text-sm">Loading bulls…</div> : !bulls.length ? (
-        <div className="card text-sm text-stone-600">No bulls found for the {year} sale. {catalogIds.size ? "" : `Looking for HPG bulls born ${win(year)[0]} to ${win(year)[1]}.`}</div>
+        <div className="card text-sm text-stone-600">No bulls are marked In for the {year} sale yet. Mark them on the Herd tab (Bulls).</div>
       ) : view === "table" ? (
-        <div className="card space-y-3 p-3">
-          <div className="flex flex-wrap items-center gap-2">
+        <>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <input className="input max-w-xs" placeholder="Search lot, tattoo, name, sire" value={q} onChange={(e) => setQ(e.target.value)} />
-            <div className="flex flex-wrap gap-1 text-xs">
-              {([["all", `All ${bulls.length}`], ["pending", `Not drafted ${notDrafted}`], ["drafted", `Pending ${counts.drafted}`], ["approved", `Approved ${counts.approved}`]] as const).map(([k, l]) =>
-                <button key={k} className={`rounded-full border px-2.5 py-1 ${show === k ? "border-stone-900 bg-stone-900 text-white" : ""}`} onClick={() => setShow(k)}>{l}</button>)}
-            </div>
-            <div className="ml-auto flex gap-2">
+            <Segmented size="sm" label="Show" value={show} onChange={setShow} options={[["all", `All ${bulls.length}`], ["pending", `Not drafted ${notDrafted}`], ["drafted", `Pending ${counts.drafted}`], ["approved", `Approved ${counts.approved}`]] as const} />
+            <Progress done={counts.approved} total={bulls.length} className="min-w-56 flex-1" />
+            <div className="flex gap-2">
               <button className="btn-ghost" disabled={!counts.approved} onClick={exportCsv}>Export approved (CSV)</button>
               <button className="btn" disabled={!!bulk || !style || !notDrafted} onClick={draftMissing}>{bulk ? `Drafting ${bulk.done}/${bulk.total}…` : `Draft all missing (${notDrafted})`}</button>
             </div>
           </div>
-          <div className="overflow-x-auto">
+          <TableBox resetKey={`${tpage}|${q}|${show}`}>
             <table className="grid-t">
-              <thead><tr className="border-b text-left text-xs uppercase tracking-wide text-stone-500">
-                <SortTh k="lot" sort={ds.sort} onSort={ds.toggle} className="p-2">{catalogIds.size ? "Lot" : "#"}</SortTh><SortTh k="tattoo" sort={ds.sort} onSort={ds.toggle} className="p-2">Tattoo</SortTh><SortTh k="name" sort={ds.sort} onSort={ds.toggle} className="p-2">Name</SortTh><SortTh k="sire" sort={ds.sort} onSort={ds.toggle} className="p-2">Sire</SortTh><th className="p-2">Description</th><SortTh k="status" sort={ds.sort} onSort={ds.toggle} className="p-2">Status</SortTh>
+              <thead><tr>
+                <SortTh k="lot" sort={ds.sort} onSort={ds.toggle}>Lot</SortTh><SortTh k="tattoo" sort={ds.sort} onSort={ds.toggle}>Tattoo</SortTh><SortTh k="name" sort={ds.sort} onSort={ds.toggle}>Name</SortTh><SortTh k="sire" sort={ds.sort} onSort={ds.toggle}>Sire</SortTh><th>Description</th><SortTh k="status" sort={ds.sort} onSort={ds.toggle}>Status</SortTh>
               </tr></thead>
               <tbody>
-                {ds.sorted.map((b) => { const s = status(b.id); const f = descs.find((d) => d.animal_id === b.id && d.kind === "final"); return (
-                  <tr key={b.id} onClick={() => openBull(b.id)} className="cursor-pointer border-b align-top hover:bg-stone-50">
-                    <td className="p-2 font-semibold">{catalogIds.get(b.id) ?? bulls.indexOf(b) + 1}</td>
-                    <td className="p-2">{b.tattoo}</td>
-                    <td className="p-2">{b.name}</td>
-                    <td className="p-2 text-stone-600">{b.sire_label}</td>
-                    <td className="max-w-md p-2 text-stone-600"><span className="line-clamp-2">{f?.body ?? (s === "drafted" ? "3 drafts waiting for review" : "—")}</span></td>
-                    <td className="p-2"><StatusPill s={s} /></td>
+                {ds.sorted.slice(tpage * PAGE_SIZE, (tpage + 1) * PAGE_SIZE).map((b) => { const s = status(b.id); const f = descs.find((d) => d.animal_id === b.id && d.kind === "final"); return (
+                  <tr key={b.id} onClick={() => openBull(b.id)} className="cursor-pointer align-top">
+                    <td className="font-semibold tabular-nums">{lots.get(b.id) ?? "—"}</td>
+                    <td className="tabular-nums">{b.tattoo}</td>
+                    <td className="whitespace-nowrap font-medium">{b.name}</td>
+                    <td className="max-w-48 truncate text-stone-600">{b.sire_label}</td>
+                    <td className="wrap max-w-md text-stone-600"><span className="line-clamp-2">{f?.body ?? (s === "drafted" ? "3 drafts waiting for review" : "—")}</span></td>
+                    <td><StatusPill s={s} /></td>
                   </tr>); })}
-                {!shown.length && <tr><td colSpan={6} className="p-3 text-stone-500">No bulls here.</td></tr>}
+                {!shown.length && <tr><td colSpan={6} className="py-6 text-center text-stone-500">No bulls here.</td></tr>}
               </tbody>
             </table>
-          </div>
-        </div>
+          </TableBox>
+          <Pager page={tpage} total={shown.length} onPage={setTpage} noun="bulls" />
+        </>
       ) : cur ? (
         <>
-          <div className="flex items-center justify-between gap-2">
-            <button className="btn-ghost" disabled={idx === 0} onClick={() => go(-1)}>← Previous</button>
-            <span className="text-sm text-stone-500">Bull {idx + 1} of {bulls.length}</span>
-            <button className="btn" disabled={idx >= bulls.length - 1} onClick={() => go(1)}>Next →</button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Progress done={counts.approved} total={bulls.length} className="min-w-56 flex-1" />
+            <PrevNext idx={idx} n={bulls.length} go={go} />
           </div>
-          <Review key={cur.id + year} bull={cur} lot={catalogIds.get(cur.id) ?? null} year={year} descs={descs.filter((d) => d.animal_id === cur.id)}
+          <Review key={cur.id + year} bull={cur} lot={lots.get(cur.id) ?? null} year={year} descs={descs.filter((d) => d.animal_id === cur.id)}
             canDraft={!!style} draft={draft} onChanged={reload} />
-          <div className="flex items-center justify-between gap-2">
-            <button className="btn-ghost" disabled={idx === 0} onClick={() => go(-1)}>← Previous</button>
-            <span className="text-xs text-stone-400">Tip: the ← and → keys also move between bulls.</span>
-            <button className="btn" disabled={idx >= bulls.length - 1} onClick={() => go(1)}>Next →</button>
-          </div>
+          <div className="flex justify-end"><PrevNext idx={idx} n={bulls.length} go={go} /></div>
         </>
       ) : null}
     </div>
   );
 }
 
+/** Approved-so-far bar: a grey track with the filled share, and "27 of 176 approved". */
+function Progress({ done, total, className = "" }: { done: number; total: number; className?: string }) {
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  return (
+    <div className={`flex items-center gap-3 text-sm ${className}`}>
+      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-stone-200" role="progressbar" aria-valuenow={done} aria-valuemin={0} aria-valuemax={total}>
+        <div className="h-full rounded-full bg-emerald-600 transition-[width] duration-500" style={{ width: `${pct}%` }} />
+      </div>
+      <span className="shrink-0 tabular-nums text-stone-600"><b className="text-stone-900">{done}</b> of {total} approved</span>
+    </div>
+  );
+}
+
+function PrevNext({ idx, n, go }: { idx: number; n: number; go: (d: number) => void }) {
+  return (
+    <div className="flex shrink-0 gap-2">
+      <button className="btn-ghost" disabled={idx === 0} onClick={() => go(-1)}>← Previous</button>
+      <button className="btn" disabled={idx >= n - 1} onClick={() => go(1)}>Next →</button>
+    </div>
+  );
+}
+
 function StatusPill({ s }: { s: Status }) {
-  return s === "approved" ? <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">Approved</span>
-    : s === "drafted" ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Pending</span>
-    : <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-semibold text-stone-600">Not drafted</span>;
+  return s === "approved" ? <span className="rounded-lg bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">Approved</span>
+    : s === "drafted" ? <span className="rounded-lg bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Pending</span>
+    : <span className="rounded-lg bg-stone-100 px-2 py-0.5 text-xs font-semibold text-stone-600">Not drafted</span>;
 }
 
 function Review({ bull, lot, year, descs, canDraft, draft, onChanged }: { bull: HA; lot: string | null; year: number; descs: Desc[]; canDraft: boolean; draft: (id: string, extra?: string) => Promise<{ facts: Facts }>; onChanged: () => void }) {
@@ -227,12 +237,9 @@ function Review({ bull, lot, year, descs, canDraft, draft, onChanged }: { bull: 
   const chosen = final ? (options.find((o) => o.option_no === final.option_no) ?? null) : null;
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [finalText, setFinalText] = useState(final?.body ?? "");
-  const [notes, setNotes] = useState(""); const [notesSaved, setNotesSaved] = useState(true);
-  const [extra, setExtra] = useState("");
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [facts, setFacts] = useState<Facts | null>(null);
-  const [redo, setRedo] = useState(false);
   const [history, setHistory] = useState<{ sale_year: number; body: string; name: string | null; who: string }[]>([]);
   const auto = useRef(false);
 
@@ -240,7 +247,6 @@ function Review({ bull, lot, year, descs, canDraft, draft, onChanged }: { bull: 
   useEffect(() => { setFinalText(final?.body ?? ""); }, [final?.id, final?.body]);
 
   useEffect(() => {
-    sb.from("description_notes").select("notes").eq("animal_id", bull.id).eq("sale_year", year).maybeSingle().then(({ data }: { data: { notes: string } | null }) => setNotes(data?.notes ?? ""));
     (async () => {
       const out: typeof history = [];
       const mine = await sb.from("bull_descriptions").select("sale_year,body,catalog_lots(name)").eq("kind", "catalog").eq("animal_id", bull.id);
@@ -259,14 +265,13 @@ function Review({ bull, lot, year, descs, canDraft, draft, onChanged }: { bull: 
   }, [bull.id, bull.sire_id, year]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const flash = (m: string) => { setSaved(m); setTimeout(() => setSaved(null), 1800); };
-  const saveNotes = async () => { await sb.from("description_notes").upsert({ animal_id: bull.id, sale_year: year, notes, updated_at: new Date().toISOString() }); setNotesSaved(true); };
 
   const run = useCallback(async () => {
     setBusy(true); setErr(null);
-    try { if (!notesSaved) await saveNotes(); const j = await draft(bull.id, extra || undefined); setFacts(j.facts); setRedo(false); onChanged(); }
+    try { const j = await draft(bull.id); setFacts(j.facts); onChanged(); }
     catch (e) { setErr(String((e as Error).message)); }
     setBusy(false);
-  }, [bull.id, extra, notesSaved, notes]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [bull.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A bull with no drafts yet gets them written as soon as he's opened.
   useEffect(() => { if (!auto.current && canDraft && options.length === 0 && !final) { auto.current = true; run(); } }, [canDraft, options.length, final, run]);
@@ -297,14 +302,17 @@ function Review({ bull, lot, year, descs, canDraft, draft, onChanged }: { bull: 
     <div className="space-y-4">
       <div className="card space-y-1">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-xl font-bold">{lot ? `Lot ${lot} · ` : ""}{bull.tattoo} <span className="font-normal text-stone-600">{bull.name}</span></h2>
+          <h2 className="flex items-center gap-2 text-xl font-bold">{lot && <span className="rounded-md bg-stone-100 px-2 py-0.5 text-sm font-semibold text-stone-600">Lot {lot}</span>}{bull.name ?? bull.tattoo}</h2>
           <div className="flex items-center gap-3">
             {saved && <span className="text-sm font-semibold text-green-700">{saved} ✓</span>}
             <StatusPill s={final ? "approved" : options.length ? "drafted" : "pending"} />
             <Link className="text-sm underline" href={`/animals/${bull.id}`}>Full record</Link>
           </div>
         </div>
-        <div className="text-sm text-stone-600">{bull.association} {bull.reg_no} · born {bull.birth_date} · sire {bull.sire_label ?? "—"} · dam {bull.dam_label ?? "—"}</div>
+        <div className="flex flex-wrap items-center gap-y-1 text-sm text-stone-600">
+          {([["Tattoo", bull.tattoo], ["Reg", `${bull.association ?? ""} ${bull.reg_no ?? ""}`.trim()], ["Born", shortDate(bull.birth_date)], ["Sire", bull.sire_label], ["Dam", bull.dam_label]] as [string, string | null][])
+            .map(([k, v], i) => <span key={k} className={`whitespace-nowrap ${i ? "ml-4 border-l border-stone-300 pl-4" : ""}`}><b className="font-semibold text-stone-900">{k}:</b> {v || "—"}</span>)}
+        </div>
         {facts?.breed_standing_highlights?.length ? <div className="text-xs text-stone-500">Breed standing the drafts may cite: {facts.breed_standing_highlights.join(" · ")}</div> : null}
       </div>
 
@@ -324,8 +332,8 @@ function Review({ bull, lot, year, descs, canDraft, draft, onChanged }: { bull: 
                 <span className="text-xs font-semibold uppercase tracking-wide text-stone-500">Option {o.option_no} · {ANGLE[o.angle ?? ""] ?? o.angle}</span>
                 <span className="text-xs text-stone-400">{words(t)} words</span>
               </div>
-              <textarea className={`min-h-56 w-full flex-1 resize-y rounded-lg border p-2 text-sm leading-relaxed outline-none focus:ring-2 ${on ? "border-green-300 bg-white/70 focus:ring-green-200" : "border-transparent hover:border-stone-200 focus:border-stone-300 focus:ring-stone-100"}`}
-                value={t} onChange={(e) => setTexts((s) => ({ ...s, [o.id]: e.target.value }))} onBlur={() => saveOption(o)} aria-label={`Option ${o.option_no}`} />
+              <BulletText className={`min-h-56 w-full flex-1 resize-y rounded-lg border p-2 text-sm leading-relaxed outline-none focus:ring-2 ${on ? "border-green-300 bg-white/70 focus:ring-green-200" : "border-transparent hover:border-stone-200 focus:border-stone-300 focus:ring-stone-100"}`}
+                value={t} onChange={(v) => setTexts((s) => ({ ...s, [o.id]: v }))} onBlur={() => saveOption(o)} aria-label={`Option ${o.option_no}`} />
               {o.facts?.check?.length ? <div className="rounded bg-amber-50 p-2 text-xs text-amber-900">Double-check: {o.facts.check.join("; ")}</div> : null}
               <button className={on ? "inline-flex items-center justify-center rounded-lg border border-green-600 bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700" : "btn-ghost"} onClick={() => choose(o)}>
                 {on ? "✓ Selected — click to unselect" : "Select this one"}</button>
@@ -336,26 +344,22 @@ function Review({ bull, lot, year, descs, canDraft, draft, onChanged }: { bull: 
       {final && !chosen && (
         <div className="space-y-2 rounded-xl border-2 border-green-500 bg-green-50 p-4">
           <div className="text-xs font-semibold uppercase tracking-wide text-green-800">Approved description (written by hand)</div>
-          <textarea className="min-h-40 w-full rounded-lg border border-green-300 bg-white/70 p-2 text-sm leading-relaxed" value={finalText} onChange={(e) => setFinalText(e.target.value)} onBlur={() => finalText !== final.body && saveOwn()} />
+          <BulletText className="min-h-40 w-full rounded-lg border border-green-300 bg-white/70 p-2 text-sm leading-relaxed" value={finalText} onChange={setFinalText} onBlur={() => finalText !== final.body && saveOwn()} />
         </div>
       )}
 
-      {(options.length > 0 || final) && (
-        <div className="card space-y-2">
-          <button className="text-sm font-semibold underline" onClick={() => setRedo((r) => !r)}>{redo ? "Hide" : "Not quite right? Add notes and redraft all three"}</button>
-          {redo && <>
-            <label className="label">Brian&apos;s notes on this bull (looks, structure, feet, disposition, who he fits)</label>
-            <textarea className="input min-h-20" placeholder="e.g. Big-topped, deep-sided, great feet, quiet. Heifer bull for commercial guys." value={notes} onChange={(e) => { setNotes(e.target.value); setNotesSaved(false); }} onBlur={saveNotes} />
-            <p className="text-[11px] text-stone-400">Drafts only mention looks, structure and disposition when they&apos;re in these notes. Everything else comes from AAA data and HPG records.</p>
-            <div className="flex flex-wrap items-center gap-2">
-              <input className="input flex-1" placeholder="Direction for this round (e.g. shorter, lead with his dam)" value={extra} onChange={(e) => setExtra(e.target.value)} />
-              <button className="btn" disabled={busy || !canDraft} onClick={run}>{busy ? "Writing three options…" : "Redraft 3 options"}</button>
-            </div>
-            <p className="text-[11px] text-stone-400">Redrafting replaces the three options. An approved description stays until you select a new one.</p>
-            {err && <div className="text-sm text-red-700">{err}</div>}
-          </>}
+      {/* Brian's notes on this bull: saved to the animal's record, used by every draft. Add, edit or delete any time, then redraft. */}
+      <div className="card space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="h2">Brian&apos;s notes on this bull</h2>
+            <p className="text-sm text-stone-500">Looks, structure, feet, disposition, what sort of buyer he&apos;s suited for, etc.</p>
+          </div>
+          <button className="btn shrink-0" disabled={busy || !canDraft} onClick={run}>{busy ? "Writing three options…" : options.length ? "Redraft 3 options" : "Draft 3 options"}</button>
         </div>
-      )}
+        <AnimalNotes animalId={bull.id} placeholder="Type here to add a note" />
+        {err && (options.length > 0 || final) && <div className="text-sm text-red-700">{err}</div>}
+      </div>
 
       {history.length > 0 && (
         <details className="card">

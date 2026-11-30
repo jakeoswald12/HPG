@@ -1,4 +1,5 @@
 "use client";
+import AnimalNotes from "@/components/AnimalNotes";
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
@@ -18,14 +19,13 @@ export default function AnimalPage({ params }: { params: Promise<{ id: string }>
   const [buyerNames, setBuyerNames] = useState<Record<string, string>>({});
   const [hist, setHist] = useState<{ as_of: string; data: Eval }[]>([]);
   const [ref, setRef] = useState<Record<string, number>>({});
-  const [notes, setNotes] = useState("");
   const [descs, setDescs] = useState<{ sale_year: number; kind: string; body: string }[]>([]);
 
   useEffect(() => {
     (async () => {
       const sb = supabase();
       const { data } = await sb.from("v_animal_latest").select("*").eq("id", id).single();
-      setA(data); setNotes(data?.notes ?? "");
+      setA(data);
       sb.from("bull_descriptions").select("sale_year,kind,body").eq("animal_id", id).in("kind", ["catalog", "final"]).order("sale_year", { ascending: false }).then(({ data: d }: { data: { sale_year: number; kind: string; body: string }[] | null }) => setDescs(d ?? []));
       setRef(await breedRef(data?.sex === "female" ? "current_dams" : "non_parent_bulls"));
       // pedigree up to 3 generations
@@ -60,7 +60,7 @@ export default function AnimalPage({ params }: { params: Promise<{ id: string }>
   const s = n(a.sire_id), d = n(a.dam_id);
   const traits = TRAITS.filter((t) => epd(a.eval, t.key) != null);
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 md:py-8">
+    <div className="mx-auto w-full max-w-[1800px] space-y-5 px-4 md:px-5 py-6 md:py-8">
       <div>
         <div className="text-sm text-stone-500">{[a.breed, a.sex, a.association, a.reg_no && `Reg ${a.reg_no}`, a.tattoo && `Tattoo ${a.tattoo}`, a.birth_date && `Born ${a.birth_date}`].filter(Boolean).join(" · ")}</div>
         <h1 className="text-3xl font-bold">{a.name ?? a.reg_no}</h1>
@@ -90,7 +90,8 @@ export default function AnimalPage({ params }: { params: Promise<{ id: string }>
           </>}
           {a.sex === "bull" && <Link className="text-sm underline" href="/descriptions">Write or draft descriptions →</Link>}
           <h2 className="h2 pt-2">Brian&apos;s notes</h2>
-          <textarea className="input" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => supabase().from("animals").update({ notes }).eq("id", id)} />
+          <AnimalNotes animalId={id} />
+          {a.notes && <p className="text-xs text-stone-400">Record: {a.notes}</p>}
         </div>
       </div>
       <div className="card">

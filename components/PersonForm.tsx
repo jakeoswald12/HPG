@@ -6,10 +6,14 @@ import type { PersonHit } from "@/components/PersonPicker";
 export type PersonDraft = {
   id?: string; first_name: string; last_name: string; ranch: string; phone: string; email: string;
   line1: string; city: string; state: string; zip: string; notes: string;
+  /** Only set by screens that edit statuses (the profile). Left undefined, statuses aren't touched on save. */
+  statuses?: string[]; closed_reason?: string;
+  /** Profile editing: an emptied phone/email/ranch removes it instead of keeping the old one. */
+  clearEmpty?: boolean;
 };
 export const emptyDraft: PersonDraft = { first_name: "", last_name: "", ranch: "", phone: "", email: "", line1: "", city: "", state: "", zip: "", notes: "" };
 
-export function draftFrom(p: PersonHit): PersonDraft {
+export function draftFrom(p: PersonHit & { statuses?: string[] | null; closed_reason?: string | null }): PersonDraft {
   const a = p.addresses.find((a) => a.is_primary) ?? p.addresses[0];
   const ph = p.contact_points.find((c) => c.kind === "phone" && c.is_primary) ?? p.contact_points.find((c) => c.kind === "phone");
   const em = p.contact_points.find((c) => c.kind === "email" && c.is_primary) ?? p.contact_points.find((c) => c.kind === "email");
@@ -17,6 +21,7 @@ export function draftFrom(p: PersonHit): PersonDraft {
     id: p.id, first_name: p.first_name, last_name: p.last_name, ranch: p.person_ranch[0]?.ranches?.name ?? "",
     phone: ph?.value ?? "", email: em?.value ?? "", line1: a?.line1 ?? "", city: a?.city ?? "", state: a?.state ?? "", zip: a?.zip ?? "",
     notes: p.notes ?? "",
+    ...(p.statuses !== undefined ? { statuses: p.statuses ?? [], closed_reason: p.closed_reason ?? "" } : {}),
   };
 }
 
@@ -29,7 +34,8 @@ function normPhone(v: string) {
 export async function savePerson(d: PersonDraft): Promise<{ id: string; ranch_id: string | null }> {
   const sb = supabase();
   let id = d.id;
-  const base = { first_name: d.first_name.trim(), last_name: d.last_name.trim(), notes: d.notes.trim() || null };
+  const base: Record<string, unknown> = { first_name: d.first_name.trim(), last_name: d.last_name.trim(), notes: d.notes.trim() || null };
+  if (d.statuses) { base.statuses = d.statuses; base.closed_reason = d.statuses.includes("closed") ? (d.closed_reason ?? "").trim() || null : null; }
   if (id) {
     const { error } = await sb.from("people").update(base).eq("id", id);
     if (error) throw error;
@@ -40,7 +46,10 @@ export async function savePerson(d: PersonDraft): Promise<{ id: string; ranch_id
   }
   // contact points
   for (const [kind, raw] of [["phone", normPhone(d.phone)], ["email", d.email.trim().toLowerCase()]] as const) {
-    if (!raw) continue;
+    if (!raw) {
+      if (d.clearEmpty) await sb.from("contact_points").delete().eq("person_id", id).eq("kind", kind).eq("is_primary", true);
+      continue;
+    }
     const { data: existing } = await sb.from("contact_points").select("id,value,is_primary").eq("person_id", id).eq("kind", kind);
     const same = (existing ?? []).find((c: { value: string }) => c.value.toLowerCase() === raw.toLowerCase());
     if (same) {
@@ -65,6 +74,13 @@ export async function savePerson(d: PersonDraft): Promise<{ id: string; ranch_id
   }
   // ranch
   let ranch_id: string | null = null;
+  if (d.clearEmpty) {
+    // Profile editing: the ranch field replaces their ranch link (the ranch record itself is kept for anyone else on it)
+    const { data: links } = await sb.from("person_ranch").select("ranch_id,ranches(name)").eq("person_id", id);
+    const keep = d.ranch.trim().toLowerCase();
+    for (const l of (links ?? []) as unknown as { ranch_id: string; ranches: { name: string } | null }[])
+      if ((l.ranches?.name ?? "").toLowerCase() !== keep) await sb.from("person_ranch").delete().eq("person_id", id).eq("ranch_id", l.ranch_id);
+  }
   if (d.ranch.trim()) {
     const { data: r } = await sb.from("ranches").select("id").ilike("name", d.ranch.trim()).maybeSingle();
     ranch_id = r?.id ?? null;
@@ -80,7 +96,8 @@ export async function savePerson(d: PersonDraft): Promise<{ id: string; ranch_id
 export default function PersonForm({ draft, onChange }: { draft: PersonDraft; onChange: (d: PersonDraft) => void }) {
   const [d, setD] = useState(draft);
   useEffect(() => setD(draft), [draft]);
-  const f = (k: keyof PersonDraft) => ({
+  type TextKey = "first_name" | "last_name" | "ranch" | "phone" | "email" | "line1" | "city" | "state" | "zip" | "notes";
+  const f = (k: TextKey) => ({
     value: d[k] ?? "",
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => { const n = { ...d, [k]: e.target.value }; setD(n); onChange(n); },
   });

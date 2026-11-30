@@ -61,6 +61,7 @@ async function handle(req: Request) {
         "You draft sale-catalog descriptions for High Point Genetics bulls in Brian Oswald's own voice. Brian will choose one and edit it.\n" +
         "Rules:\n- Sound like Brian: match the style guide and the example descriptions in word choice, rhythm, structure and length.\n" +
         "- Use ONLY the facts provided. Never invent EPDs, percentiles, prices, awards, buyers, or phenotype/disposition claims. Phenotype, structure, foot, disposition or eye-appeal comments may only come from Brian's notes.\n" +
+        "- brians_notes is a list of dated notes Brian added about this bull. Treat them as true and use what fits. They may also give direction for the writing (e.g. 'keep it shorter', 'lead with his dam'): follow it. If two notes disagree, the most recent date wins.\n" +
         "- Percentiles: 'top 1%' means percentile rank 1. Only cite ranks given in breed_standing_highlights.\n" +
         "- Since 2026 Brian opens with a usage line: 'Recommended for use on heifers.' / 'Recommended for use on cows.' / 'A Crossover bull recommended for use on large-frame heifers or cows.' Base it on usage_suggested_by_calving_ease unless Brian's notes say otherwise.\n" +
         "- He often closes with turnout age ('This bull will be 20 months old at spring turnout.') when age_at_spring_turnout_months is 18 or more, and with the Sim/Angus fraction for SimAngus bulls only if the fraction is given in the facts or notes.\n" +
@@ -68,6 +69,7 @@ async function handle(req: Request) {
         "- Brian often tells the cow-family story (dam, granddam, great-granddam: their age, longevity, and notable sons sold in past sales, by lot). Use cow_family for this, citing only what is listed.\n" +
         `- Length: about ${st.median} words (Brian's middle half runs ${st.p25}-${st.p75}).\n` +
         "- Write three genuinely different options, one per angle requested. Don't reuse the same opening.\n" +
+        "- Layout (Brian's current sale-book format since 2026): one point per line, printed as bullet points. The usage line is the first line; then each idea gets its own line of one to three sentences (usually 3-5 lines in all). Separate lines with a single line break, no blank lines, and don't type bullet characters, dashes or numbers at the start of lines.\n" +
         "- In 'check', list any statement Brian should verify (e.g., something inferred from data) — or leave it empty.",
       prompt:
         (style?.guide ? `BRIAN'S STYLE GUIDE\n${style.guide}\n\n` : "") +
@@ -77,10 +79,15 @@ async function handle(req: Request) {
         (body.extra ? `\n\nEXTRA DIRECTION FROM BRIAN FOR THIS ROUND\n${body.extra}` : ""),
     });
     await sb.from("bull_descriptions").delete().eq("animal_id", body.animal_id).eq("sale_year", body.sale_year).eq("kind", "ai_option");
-    const rows = output.options.map((o, i) => ({ animal_id: body.animal_id, sale_year: body.sale_year, lot_number: facts.lot, kind: "ai_option", option_no: i + 1, angle: ANGLES[i]?.label ?? o.angle, body: o.text.trim(), facts: { ...facts, check: o.check }, model: DESCRIPTION_MODEL, created_by: auth.user!.email }));
+    const rows = output.options.map((o, i) => ({ animal_id: body.animal_id, sale_year: body.sale_year, lot_number: facts.lot, kind: "ai_option", option_no: i + 1, angle: ANGLES[i]?.label ?? o.angle, body: asLines(o.text), facts: { ...facts, check: o.check }, model: DESCRIPTION_MODEL, created_by: auth.user!.email }));
     const { data: saved, error } = await sb.from("bull_descriptions").insert(rows).select("*");
     if (error) return Response.json({ error: error.message }, { status: 500 });
     return Response.json({ options: saved, facts, examples_used: examples.length });
   }
   return Response.json({ error: "Unknown action" }, { status: 400 });
+}
+
+// One point per line, matching Brian's sale book copy: drop blank lines and any bullet marks the AI added.
+function asLines(t: string) {
+  return t.split(/\r?\n/).map((l) => l.replace(/^\s*(?:[•\-*·]|\d+[.)])\s+/, "").trim()).filter(Boolean).join("\n");
 }

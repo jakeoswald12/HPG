@@ -75,7 +75,14 @@ export async function gatherFacts(sb: SupabaseClient, animalId: string, saleYear
   const turnoutMonths = a.birth_date ? Math.round((new Date(`${saleYear}-05-01`).getTime() - new Date(a.birth_date).getTime()) / (30.44 * 86400000)) : null;
   const ced = Number(pct.CED), bw = Number(pct.BW);
   const usageHint = Number.isFinite(ced) ? (ced <= 25 && (!Number.isFinite(bw) || bw <= 35) ? "heifers" : ced <= 50 ? "crossover (large-frame heifers, then cows)" : "cows") : null;
+  // Brian's notes on this animal: every note card on his record (oldest first), plus any older per-sale note.
+  const { data: cards } = await sb.from("activities").select("details,occurred_at,updated_at").eq("animal_id", animalId).eq("kind", "note").order("occurred_at", { ascending: true });
   const { data: note } = await sb.from("description_notes").select("notes").eq("animal_id", animalId).eq("sale_year", saleYear).maybeSingle();
+  const brianNotes = [
+    ...((cards ?? []) as { details: string | null; occurred_at: string; updated_at: string | null }[]).filter((c) => c.details?.trim())
+      .map((c) => `(${(c.updated_at ?? c.occurred_at).slice(0, 10)}) ${c.details!.trim()}`),
+    ...(note?.notes?.trim() ? [note.notes.trim()] : []),
+  ];
   const { data: lot } = await sb.from("catalog_lots").select("lot_number").eq("animal_id", animalId).eq("sale_year", saleYear).maybeSingle();
 
   return {
@@ -84,7 +91,7 @@ export async function gatherFacts(sb: SupabaseClient, animalId: string, saleYear
     birth_date: a.birth_date, sire: a.sire_label ?? a.sire_name, dam: a.dam_label ?? a.dam_name, maternal_grandsire: dam?.sire_label ?? null,
     dam_production: damRecord, dam_stats_from_aaa: damStats, cow_family: cowFamily, age_at_spring_turnout_months: turnoutMonths, usage_suggested_by_calving_ease: usageHint, sire_sons_at_hpg: sireSales, brian_on_the_sire: sireWriteup,
     breed_standing_highlights: highlights, epds, performance: perf, genomic: perf["Genomic Type"] ?? null,
-    brians_notes: note?.notes ?? null,
+    brians_notes: brianNotes.length ? brianNotes : null,
   };
 }
 

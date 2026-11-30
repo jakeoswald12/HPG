@@ -54,7 +54,7 @@ export default function ImportAnimals() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 md:py-8">
+    <div className="mx-auto w-full max-w-[1800px] space-y-5 px-4 md:px-5 py-6 md:py-8">
       <h1 className="h1">Load AAA / catalog data</h1>
       <div className="card space-y-2 text-sm">
         <h2 className="h2">Where to get the file</h2>
