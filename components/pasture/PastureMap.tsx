@@ -6,7 +6,7 @@ import "leaflet/dist/leaflet.css";
 import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
 import pointOnFeature from "@turf/point-on-feature";
 import { feature } from "@turf/helpers";
-import { cleanShape, type CountyParcel, type LandData, type Shape } from "@/lib/pasture";
+import { cleanShape, gateLine, type CountyParcel, type LandData, type Shape } from "@/lib/pasture";
 
 /* The map on the Pasture tab. Aerial photo (or USGS topo) underneath; Brian's ground outlined
    (yellow = owned, blue dashed = rented); pastures filled by use. Extra layers: soil types (USDA),
@@ -102,8 +102,10 @@ export default function PastureMap({ land, sel, onSelect, mode, picked, draft, o
     }
     // Gates: a heavy bright-yellow line on the parcel's edge, with a dark edge so it stands out on any background.
     for (const gt of land.gates) {
-      g.addLayer(L.geoJSON(gt.shape as never, { style: { color: "#1c1917", weight: 12, opacity: 0.7, lineCap: "butt" }, interactive: false }));
-      const top = L.geoJSON(gt.shape as never, { style: { color: "#ffe600", weight: 7, opacity: 1, lineCap: "butt" } });
+      // Square caps on both lines: the dark one sticks out 1.5px past the yellow on every side, ends included.
+      const line = gateLine(gt.shape);
+      g.addLayer(L.geoJSON(line as never, { style: { color: "#1c1917", weight: 8, opacity: 0.85, lineCap: "square", lineJoin: "miter" }, interactive: false }));
+      const top = L.geoJSON(line as never, { style: { color: "#ffe600", weight: 5, opacity: 1, lineCap: "square", lineJoin: "miter" } });
       // While placing gates, tapping an existing gate takes it off.
       top.on("click", (e) => { if (!cb.current.onGateClick) return; L.DomEvent.stopPropagation(e); cb.current.onGateClick(gt.id); });
       g.addLayer(top);

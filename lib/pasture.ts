@@ -205,7 +205,7 @@ export async function cutOutParcel(parent: Pasture, cut: Shape, name: string, us
 
 /* ---------- Gates ---------- */
 
-const GATE_M = 30;      // how much of the edge a gate covers on the map (meters); longer than a real gate so it reads when zoomed out
+export const GATE_M = 10; // how much of the edge a gate covers on the map (meters)
 const SNAP_M = 60;      // a tap farther than this from the parcel's edge doesn't place a gate
 
 /** Every edge of a parcel (outer edges and the edges of any holes) as separate lines. */
@@ -232,6 +232,13 @@ export async function addGate(parcel: Pasture, lat: number, lng: number): Promis
   if (error) throw error;
   return data as Gate;
 }
+/** A gate's line trimmed to GATE_M around its middle (gates saved earlier were drawn longer). */
+export function gateLine(g: LineString): LineString {
+  const len = turfLength(feature(g) as never, { units: "meters" });
+  if (len <= GATE_M + 0.5) return g;
+  return lineSliceAlong(feature(g) as never, (len - GATE_M) / 2, (len + GATE_M) / 2, { units: "meters" }).geometry as LineString;
+}
+
 export async function deleteGate(id: string) {
   const { error } = await supabase().from("gates").delete().eq("id", id);
   if (error) throw error;
