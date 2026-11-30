@@ -14,7 +14,7 @@ export default function CheckIn({ params }: { params: Promise<{ year: string }> 
   const [draft, setDraft] = useState<PersonDraft | null>(null);
   const [channel, setChannel] = useState("in_person");
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ number: number; name: string } | null>(null);
+  const [done, setDone] = useState<{ number: number; name: string; person?: string; saved?: number } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [bidders, setBidders] = useState<Bidder[]>([]);
   const edits = useRef<PersonDraft | null>(null);
@@ -46,7 +46,11 @@ export default function CheckIn({ params }: { params: Promise<{ year: string }> 
       const name = [d.first_name, d.last_name].join(" ").trim() || d.ranch;
       const { data, error } = await supabase().rpc("check_in", { p_event: ev.id, p_channel: channel, p_person: id, p_ranch: ranch_id, p_name: name });
       if (error) throw error;
-      setDone({ number: data.number, name });
+      setDone({ number: data.number, name, person: id });
+      // Did they save bulls on the website (or does Brian have picks for them)? Offer to print the list.
+      const { data: lp } = await supabase().from("web_people").select("favorites").eq("person_id", id).maybeSingle();
+      const { count: picks } = await supabase().from("staff_picks").select("person_id", { count: "exact", head: true }).eq("person_id", id);
+      setDone({ number: data.number, name, person: id, saved: ((lp as { favorites: number } | null)?.favorites ?? 0) + (picks ?? 0) });
       show({ type: "number", number: data.number, name });
       setDraft(null); edits.current = null;
     } catch (e: unknown) { setErr(e instanceof Error ? e.message : String(e)); }
@@ -69,6 +73,12 @@ export default function CheckIn({ params }: { params: Promise<{ year: string }> 
             <div className="text-sm font-semibold uppercase text-green-800">Buyer number</div>
             <div className="text-7xl font-black">{done.number}</div>
             <div className="text-lg">{done.name}</div>
+            {!!done.saved && done.person && (
+              <div className="mt-3 flex flex-col items-center gap-1">
+                <p className="text-sm text-green-900">They have <b>{done.saved}</b> bull{done.saved === 1 ? "" : "s"} saved from the website. Want a printed copy?</p>
+                <a className="btn" href={`/print/favorites/${done.person}`} target="_blank" rel="noreferrer">Print their bull list</a>
+              </div>
+            )}
           </div>
         )}
         <div className="card space-y-3">

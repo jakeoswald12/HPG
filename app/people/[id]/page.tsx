@@ -10,6 +10,8 @@ import { refreshPeople } from "@/lib/people";
 import { Mail, Phone } from "lucide-react";
 import type { PersonHit } from "@/components/PersonPicker";
 import { useSortable, SortTh } from "@/components/Sortable";
+import PersonWeb from "@/components/web/PersonWeb";
+import { InterestChip, type Interest } from "@/lib/web";
 
 type Purchase = { share_pct: number; sales: { id: string; price: number; channel: string; description: string | null; sold_on: string | null; rights: string; interest_label: string | null; lots: { lot_number: string; lot_code: string | null; breed: string | null; consignor: string; animals: { id: string; name: string | null; tattoo: string | null } | null } | null; sale_events: { year: number; kind: string } | null } };
 
@@ -22,10 +24,10 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
   const [acts, setActs] = useState<{ id: string; kind: string; details: string | null; occurred_at: string; updated_at: string | null }[]>([]);
   const [rels, setRels] = useState<{ id: string; first_name: string; last_name: string }[]>([]);
   const [draft, setDraft] = useState<PersonDraft | null>(null);
+  const [interest, setInterest] = useState<Interest | null>(null);
   const [saved, setSaved] = useState<PersonDraft | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveErr, setSaveErr] = useState<string | null>(null);
-  const [web, setWeb] = useState<{ visits: number; last: string; recent: { at: string; kind: string; title: string | null; path: string | null }[] } | null>(null);
 
   async function load() {
     const sb = supabase();
@@ -39,13 +41,8 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
     setActs((await sb.from("activities").select("id,kind,details,occurred_at,updated_at").eq("person_id", id).order("occurred_at", { ascending: false })).data ?? []);
     const { data: r } = await sb.from("person_relationships").select("person_a,person_b").or(`person_a.eq.${id},person_b.eq.${id}`);
     const otherIds = (r ?? []).map((x: { person_a: string; person_b: string }) => (x.person_a === id ? x.person_b : x.person_a));
+    setInterest(((await sb.from("web_people").select("interest").eq("person_id", id).maybeSingle()).data as { interest: Interest } | null)?.interest ?? null);
     setRels(otherIds.length ? (await sb.from("people").select("id,first_name,last_name").in("id", otherIds)).data ?? [] : []);
-    const { data: vs } = await sb.from("site_visitors").select("id,visits,last_seen").eq("person_id", id);
-    if (vs?.length) {
-      const ids = vs.map((v: { id: string }) => v.id);
-      const { data: ev } = await sb.from("site_events").select("at,kind,title,path").in("visitor_id", ids).order("at", { ascending: false }).limit(5);
-      setWeb({ visits: vs.reduce((a: number, v: { visits: number }) => a + v.visits, 0), last: vs.map((v: { last_seen: string }) => v.last_seen).sort().reverse()[0], recent: ev ?? [] });
-    } else setWeb(null);
   }
   useEffect(() => { load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -87,6 +84,7 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
           <Inline className="max-w-md text-lg" value={draft.ranch} onChange={set("ranch")} placeholder="Add ranch or company" aria-label="Ranch or company" />
           {rels.length > 0 && <div className="text-sm text-stone-600">Household: {rels.map((r, i) => <span key={r.id}>{i ? ", " : ""}<Link className="underline" href={`/people/${r.id}`}>{r.first_name} {r.last_name}</Link></span>)}</div>}
           <div className="mt-3 flex flex-wrap items-center gap-2">
+            {interest && <InterestChip level={interest} className="!px-3 !py-1.5 !text-sm" />}
             <select className={`input min-h-9 w-52 py-1.5 text-sm font-medium ${shown[0] ? "" : "text-stone-500"}`} aria-label="Status"
               value={shown[0] ?? ""} onChange={(e) => setDraft((d) => d && { ...d, statuses: e.target.value ? [e.target.value] : [] })}>
               <option value="">No status</option>
@@ -120,13 +118,6 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
           </div>
           <Field label="Notes"><InlineArea value={draft.notes} onChange={set("notes")} placeholder="Add notes" /></Field>
           {p.source && <p className="text-xs text-stone-400">From: {p.source}</p>}
-          {web && (
-            <div className="mt-3 space-y-1.5 border-t border-stone-100 pt-3">
-              <div className="label">On the website</div>
-              <div className="text-sm"><b>{web.visits}</b> visit{web.visits === 1 ? "" : "s"} · last {new Date(web.last).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</div>
-              <ul className="space-y-0.5 text-xs text-stone-500">{web.recent.map((e, i) => <li key={i}>{e.kind === "catalog" ? (e.title ?? "Requested a sale book") : (e.title?.replace(/\s*[|–-]\s*High Point.*$/i, "") || e.path)}</li>)}</ul>
-            </div>
-          )}
         </div>
         <div className="card md:col-span-2">
           <div className="flex items-baseline justify-between"><h2 className="h2">Purchases</h2><div className="text-sm">{purchases.length} head · {money(total)}</div></div>
@@ -152,6 +143,7 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
           {credits.length > 0 && <h3 className="mt-3 font-semibold">Credits</h3>}
           {credits.map((c) => <div key={c.id} className="text-sm">{money(c.amount)} · {c.status} {c.reason ? `· ${c.reason}` : ""}</div>)}
         </div>
+        <PersonWeb personId={id} />
         <div className="card md:col-span-2">
           <h2 className="h2 mb-2">History & notes</h2>
           {/* Notes can be typed or spoken, then edited or deleted. Other history (check-ins, sales…) is shown as-is. */}

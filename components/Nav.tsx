@@ -7,7 +7,7 @@ import { refreshHerd } from "@/lib/animals";
 import { refreshPeople } from "@/lib/people";
 import { preloadAll } from "@/lib/preload";
 import {
-  BarChart3, BookOpen, Dna, FileText, Gavel, HandCoins, Handshake, History, LayoutGrid, Lightbulb, MessageCircle,
+  BarChart3, BookOpen, Dna, FileText, Gavel, Globe, HandCoins, Handshake, History, LayoutGrid, Lightbulb, MessageCircle,
   ListOrdered, PenLine, Settings, Users, Wheat, type LucideIcon,
 } from "lucide-react";
 
@@ -29,6 +29,7 @@ const MORE: Item[] = [
   { href: "/reports", label: "Reports", icon: FileText, hint: "Balances due, buyer lists" },
   { href: "/credits", label: "Credits", icon: HandCoins, hint: "Credits owed to customers" },
   { href: "/insights", label: "Insights", icon: Lightbulb, hint: "Research reports on sales and the herd" },
+  { href: "/web-activity", label: "Web Activity", icon: Globe, hint: "Website visitors, catalog requests and bull interest" },
   { href: "/admin", label: "Admin", icon: Settings, hint: "Access and sale settings" },
 ];
 const TABS: Item[] = [
@@ -37,7 +38,7 @@ const TABS: Item[] = [
   { href: "/herd", label: "Herd", icon: Wheat },
 ];
 // Phone "More" panel, three across: Analytics, Genetics, Sale Books / Reports, Sales History, Credits / Insights, Descriptions, Sale Order / Sale Day, Admin.
-const SHEET_ORDER = ["/analytics", "/genetics", "/catalogs", "/reports", "/history", "/credits", "/insights", "/descriptions", "/sale-order", "/sale", "/admin"];
+const SHEET_ORDER = ["/analytics", "/genetics", "/catalogs", "/reports", "/history", "/credits", "/insights", "/web-activity", "/descriptions", "/sale-order", "/sale", "/admin"];
 const ORDER: Item = { href: "/sale-order", label: "Sale Order", icon: ListOrdered, hint: "Lot numbers for the next sale" };
 const ALL = [...PRIMARY, ...MORE, ORDER, { href: "/private-treaty", label: "Private Treaty", icon: Handshake }];
 
@@ -45,7 +46,7 @@ const ALL = [...PRIMARY, ...MORE, ORDER, { href: "/private-treaty", label: "Priv
 const byHref = (h: string) => ALL.find((i) => i.href === h)!;
 const GROUPS: { title: string; items: Item[] }[] = [
   { title: "Main", items: ["/", "/people", "/herd"].map(byHref) },
-  { title: "Tools", items: ["/analytics", "/genetics", "/reports", "/insights"].map(byHref) },
+  { title: "Tools", items: ["/analytics", "/genetics", "/reports", "/insights", "/web-activity"].map(byHref) },
   { title: "Sale", items: ["/history", "/descriptions", "/sale-order", "/catalogs", "/credits", "/sale"].map(byHref) },
 ];
 const ADMIN = byHref("/admin");

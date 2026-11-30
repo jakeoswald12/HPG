@@ -8,6 +8,8 @@ import { Search } from "lucide-react";
 import { ListPage, PAGE_SIZE as PAGE, Pager, Segmented, TableBox } from "@/components/DataTable";
 import { SALE_YEAR, cachedLineup, moveToLot, saleLineup, setInSale, type Lineup } from "@/lib/sale";
 import { SortTh, compareValues, type SortState } from "@/components/Sortable";
+import { useLotInterest } from "@/lib/web";
+import { Heart } from "lucide-react";
 
 export default function Herd() {
   const [rows, setRows] = useState<HerdRow[] | null>(null);
@@ -24,6 +26,7 @@ export default function Herd() {
   const [lineup, setLineup] = useState<Lineup | undefined>(() => cachedLineup());
   useEffect(() => { saleLineup().then(setLineup).catch(() => {}); }, []);
   const saleCols = sex === "bull";
+  const interest = useLotInterest();
   useEffect(() => { setPage(0); }, [q, origin, sex, when, sort]);
 
   const shown = useMemo(() => {
@@ -37,10 +40,10 @@ export default function Herd() {
       .sort((a, b) => {
         const get = (r: HerdRow): unknown => sort.key === "birth_date" ? r.birth_date : sort.key === "name" ? r.name : sort.key === "reg_no" ? r.reg_no : sort.key === "tattoo" ? r.tattoo
           : sort.key === "sire" ? (r.sire_label ?? r.sire_name) : sort.key === "sale" ? (lineup?.get(r.id)?.in_sale ? 0 : 1)
-          : sort.key === "lot" ? (lineup?.get(r.id)?.in_sale ? lineup?.get(r.id)?.lot_number : null) : epd(r.eval, sort.key);
+          : sort.key === "lot" ? (lineup?.get(r.id)?.in_sale ? lineup?.get(r.id)?.lot_number : null) : sort.key === "favs" ? (interest?.get(r.id)?.favorites ?? 0) : epd(r.eval, sort.key);
         return compareValues(get(a), get(b), sort.dir);
       });
-  }, [rows, q, origin, sex, when, sort, lineup]);
+  }, [rows, q, origin, sex, when, sort, lineup, interest]);
   const pages = Math.max(1, Math.ceil(shown.length / PAGE));
   const slice = shown.slice(page * PAGE, page * PAGE + PAGE);
   const go = (p: number) => { setPage(Math.max(0, Math.min(pages - 1, p))); if (window.innerWidth < 768) window.scrollTo({ top: 0 }); };
@@ -71,15 +74,15 @@ export default function Herd() {
         </div>
         <TableBox resetKey={`${page}|${q}|${origin}|${sex}|${when}|${sort.key}|${sort.dir}`}>
           <table className="grid-t">
-            <thead><tr><SortTh k="name" sort={sort} onSort={toggle}>Name</SortTh><SortTh k="reg_no" sort={sort} onSort={toggle}>Reg #</SortTh><SortTh k="tattoo" sort={sort} onSort={toggle}>Tattoo</SortTh><SortTh k="birth_date" sort={sort} onSort={toggle}>Born</SortTh><SortTh k="sire" sort={sort} onSort={toggle}>Sire</SortTh>{saleCols && <><SortTh k="sale" sort={sort} onSort={toggle}>{SALE_YEAR} Sale</SortTh><SortTh k="lot" sort={sort} onSort={toggle}>Lot #</SortTh></>}{KEY_TRAITS.map((k) => <SortTh key={k} k={k} sort={sort} onSort={toggle} right>{k}</SortTh>)}</tr></thead>
+            <thead><tr><SortTh k="name" sort={sort} onSort={toggle}>Name</SortTh><SortTh k="reg_no" sort={sort} onSort={toggle}>Reg #</SortTh><SortTh k="tattoo" sort={sort} onSort={toggle}>Tattoo</SortTh><SortTh k="birth_date" sort={sort} onSort={toggle}>Born</SortTh><SortTh k="sire" sort={sort} onSort={toggle}>Sire</SortTh>{saleCols && <><SortTh k="sale" sort={sort} onSort={toggle}>{SALE_YEAR} Sale</SortTh><SortTh k="lot" sort={sort} onSort={toggle}>Lot #</SortTh><SortTh k="favs" sort={sort} onSort={toggle} right><span title="People who saved him on the website"><Heart className="inline h-3.5 w-3.5" /></span></SortTh></>}{KEY_TRAITS.map((k) => <SortTh key={k} k={k} sort={sort} onSort={toggle} right>{k}</SortTh>)}</tr></thead>
             <tbody>{slice.map((a) => (
               <tr key={a.id}>
                 <td className="whitespace-nowrap"><Link className="font-medium underline" href={`/animals/${a.id}`}>{a.name ?? "(no name)"}</Link></td><td className="font-mono text-xs text-stone-500">{a.reg_no}</td><td>{a.tattoo}</td><td className="whitespace-nowrap text-stone-600">{shortDate(a.birth_date)}</td>
                 <td className="max-w-48 truncate text-xs text-stone-600" title={a.sire_label ?? a.sire_name ?? ""}>{a.sire_label ?? a.sire_name}</td>
-                {saleCols && <><td><SaleCell id={a.id} lineup={lineup} onChange={setLineup} /></td><td><LotCell id={a.id} lineup={lineup} onChange={setLineup} /></td></>}
+                {saleCols && <><td><SaleCell id={a.id} lineup={lineup} onChange={setLineup} /></td><td><LotCell id={a.id} lineup={lineup} onChange={setLineup} /></td><td className="text-right text-xs tabular-nums" title={interest?.get(a.id) ? `${interest.get(a.id)!.viewers} looked at him online` : ""}>{interest?.get(a.id)?.favorites || ""}</td></>}
                 {KEY_TRAITS.map((k) => <td key={k} className="text-right text-xs tabular-nums">{fmt(k, epd(a.eval, k))}</td>)}
               </tr>))}
-              {!slice.length && <tr><td colSpan={5 + (saleCols ? 2 : 0) + KEY_TRAITS.length} className="py-6 text-center text-stone-500">No animals match.</td></tr>}
+              {!slice.length && <tr><td colSpan={5 + (saleCols ? 3 : 0) + KEY_TRAITS.length} className="py-6 text-center text-stone-500">No animals match.</td></tr>}
             </tbody>
           </table>
         </TableBox>
