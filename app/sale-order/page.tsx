@@ -8,6 +8,7 @@ import { SALE_YEAR, breedLabel, cachedLineup, estPrice, lotOrder, moveToLot, sal
 import { TableBox } from "@/components/DataTable";
 import { epd, fmt } from "@/lib/traits";
 import { shortDate } from "@/lib/format";
+import { useLotInterest } from "@/lib/web";
 
 /* Sale order for the upcoming sale. Drag a row (or click its lot number and type) to move a bull;
    every lot after it renumbers itself. Bulls are shown in breed runs so you can see how the breeds alternate. */
@@ -16,6 +17,7 @@ const COLS = ["CED", "BW", "WW", "YW", "Marb", "$B"];
 const usd = (n: number) => `$${(Math.round(n / 250) * 250).toLocaleString()}`;
 
 export default function SaleOrder() {
+  const interest = useLotInterest();
   const [herd, setHerd] = useState<HA[] | null>(() => peek<HA[]>("herdAnalytics") ?? null);
   const [lineup, setLineup] = useState<Lineup | undefined>(() => cachedLineup());
   const [order, setOrd] = useState<string[] | null>(null); // local copy while dragging/saving
@@ -83,7 +85,7 @@ export default function SaleOrder() {
 
       <TableBox>
         <table className="grid-t">
-          <thead><tr><th className="w-8" /><th>Lot</th><th>Sale</th><th>Tattoo</th><th>Name</th><th>Born</th><th>Sire</th>{COLS.map((k) => <th key={k} className="text-right">{k}</th>)}<th className="text-right">Est. price</th></tr></thead>
+          <thead><tr><th className="w-8" /><th>Lot</th><th>Sale</th><th>Tattoo</th><th>Name</th><th>Born</th><th>Sire</th>{COLS.map((k) => <th key={k} className="text-right">{k}</th>)}<th className="text-right">Est. price</th><th className="text-right" title="People who saved him on the website (views in the tooltip)">♥ Saves</th></tr></thead>
           <tbody onDragOver={(e) => e.preventDefault()}>
             {rows.map(({ id, i, a }) => {
               const breed = breedLabel(a);
@@ -93,7 +95,7 @@ export default function SaleOrder() {
               return (
                 <Fragment key={id}>
                   {newRun && (
-                    <tr className="!bg-transparent hover:!bg-transparent"><td colSpan={8 + COLS.length} className={`!border-b-0 px-3 pb-1 ${i ? "pt-5" : "pt-2"}`}>
+                    <tr className="!bg-transparent hover:!bg-transparent"><td colSpan={9 + COLS.length} className={`!border-b-0 px-3 pb-1 ${i ? "pt-5" : "pt-2"}`}>
                       <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${breed === "Angus" ? "bg-stone-100 text-stone-700 ring-stone-200" : "bg-amber-50 text-amber-800 ring-amber-200"}`}>{breed}</span>
                       <span className="ml-2 text-xs text-stone-500">Lots {i + 1}–{last} · {last - i} bulls</span>
                     </td></tr>
@@ -111,12 +113,13 @@ export default function SaleOrder() {
                     <td className="max-w-48 truncate text-xs text-stone-600" title={a.sire_label ?? ""}>{a.sire_label}</td>
                     {COLS.map((k) => <td key={k} className="text-right text-xs tabular-nums">{fmt(k, epd(a.eval, k))}</td>)}
                     <td className="text-right text-xs tabular-nums text-stone-600">{a.eval ? usd(estPrice(a)) : ""}</td>
+                    <td className="text-right text-xs tabular-nums" title={interest?.get(id) ? `${interest.get(id)!.viewers} looked at him online` : ""}>{interest?.get(id)?.favorites || ""}</td>
                   </tr>
                 </Fragment>
               );
             })}
             {out.length > 0 && <>
-              <tr className="!bg-transparent hover:!bg-transparent"><td colSpan={8 + COLS.length} className="!border-b-0 px-3 pb-1 pt-5">
+              <tr className="!bg-transparent hover:!bg-transparent"><td colSpan={9 + COLS.length} className="!border-b-0 px-3 pb-1 pt-5">
                 <span className="rounded-md bg-stone-100 px-2 py-0.5 text-xs font-semibold text-stone-500 ring-1 ring-inset ring-stone-200">Out of the sale</span>
                 <span className="ml-2 text-xs text-stone-500">{out.length} bulls · mark one In and he goes to the end of the order</span>
               </td></tr>
@@ -130,10 +133,11 @@ export default function SaleOrder() {
                   <td className="max-w-48 truncate text-xs">{a.sire_label}</td>
                   {COLS.map((k) => <td key={k} className="text-right text-xs tabular-nums">{fmt(k, epd(a.eval, k))}</td>)}
                   <td className="text-right text-xs tabular-nums">{a.eval ? usd(estPrice(a)) : ""}</td>
+                  <td className="text-right text-xs tabular-nums">{interest?.get(a.id)?.favorites || ""}</td>
                 </tr>
               ))}
             </>}
-            {!rows.length && <tr><td colSpan={8 + COLS.length} className="py-6 text-center text-stone-500">{inSale.length ? "Numbering the bulls…" : `No bulls are marked In for the ${SALE_YEAR} sale yet.`}</td></tr>}
+            {!rows.length && <tr><td colSpan={9 + COLS.length} className="py-6 text-center text-stone-500">{inSale.length ? "Numbering the bulls…" : `No bulls are marked In for the ${SALE_YEAR} sale yet.`}</td></tr>}
           </tbody>
         </table>
       </TableBox>
