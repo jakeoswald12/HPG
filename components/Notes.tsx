@@ -5,7 +5,7 @@ import { useRecorder } from "@/lib/useRecorder";
 
 /* Notes you can type or speak, then edit or delete later.
    NoteComposer: a box with a microphone. While recording, the mic turns into a send button; tap it and the
-   recording is transcribed (same AI transcription as Ask) and added. Typed text is added with the Add button
+   recording is transcribed (same AI transcription as Voice) and added. Typed text is added with the Add button
    or Cmd/Ctrl+Enter. */
 
 export function NoteComposer({ onSubmit, placeholder = "Add a note", initial = "", submitLabel = "Add", onCancel, autoFocus, compact }: {

@@ -1,6 +1,7 @@
 import { generateText, tool, isStepCount } from "ai";
 import { z } from "zod";
 import { serverSupabase } from "@/lib/supabase/server";
+import { voiceTools, type Change } from "@/lib/server/voiceActions";
 
 export const maxDuration = 200;
 
@@ -16,6 +17,7 @@ export async function POST(req: Request) {
   const { messages } = (await req.json()) as { messages: { role: "user" | "assistant"; content: string }[] };
   const cards: Card[] = [];
   const blocks: Block[] = [];
+  const changes: Change[] = [];
   const gaps: string[] = [];
   const calls: { tool: string; input: unknown; ms: number; error?: string }[] = [];
   const started = Date.now();
@@ -114,8 +116,12 @@ export async function POST(req: Request) {
           .or(`name.ilike.%${q}%,reg_no.eq.${q},tattoo.ilike.${q},sire_name.ilike.%${q}%`).limit(12);
         const ids = (data ?? []).map((a: { id: string }) => a.id);
         const { data: s } = ids.length ? await sb.from("v_animal_sales").select("animal_id,year,lot_code,lot_number,price,channel,buyers,interest_label").in("animal_id", ids) : { data: [] };
+        const { data: where } = ids.length ? await sb.from("animals").select("id,pasture_id,owner,pastures(name,land_tracts(name))").in("id", ids) : { data: [] };
+        type Where = { id: string; pasture_id: string | null; owner: string | null; pastures: { name: string; land_tracts: { name: string } | null } | null };
+        const wm = new Map(((where ?? []) as unknown as Where[]).map((w) =>
+          [w.id, { pasture_id: w.pasture_id, pasture: w.pastures ? [w.pastures.land_tracts?.name, w.pastures.name].filter(Boolean).join(" · ") : null, owner: w.owner }]));
         (data ?? []).slice(0, 6).forEach((a: { id: string; name: string | null; reg_no: string | null; tattoo: string | null }) => animalCard(a));
-        return (data ?? []).map((a: { id: string; eval: { epd?: Record<string, number> } | null }) => ({ ...a, eval: a.eval?.epd, sales: (s ?? []).filter((x: { animal_id: string }) => x.animal_id === a.id) }));
+        return (data ?? []).map((a: { id: string; eval: { epd?: Record<string, number> } | null }) => ({ ...a, ...wm.get(a.id), eval: a.eval?.epd, sales: (s ?? []).filter((x: { animal_id: string }) => x.animal_id === a.id) }));
       },
     }),
     sire_results: tool({
@@ -228,14 +234,7 @@ export async function POST(req: Request) {
       inputSchema: z.object({ missing: z.string() }),
       execute: async ({ missing }) => { gaps.push(missing); return { logged: true }; },
     }),
-    add_note: tool({
-      description: "Save a note on a person's record (a call, visit, what they're looking for). Only use when the user asks to add or save a note.",
-      inputSchema: z.object({ person_id: z.string(), note: z.string() }),
-      execute: async ({ person_id, note }) => {
-        const { error } = await sb.from("activities").insert({ person_id, kind: "note", details: note, created_by: auth.user!.email });
-        return error ? { error: error.message } : { saved: true };
-      },
-    }),
+    ...voiceTools(sb, auth.user.email ?? "", changes, (href, title, kind) => { if (!cards.find((c) => c.href === href)) cards.push({ kind, href, title }); }),
   };
 
   // Record every lookup (name, input, time, errors) so failures can be diagnosed later.
@@ -257,20 +256,26 @@ export async function POST(req: Request) {
 Answer from the tools only, never from memory. Look things up with as many tools as you need, calling independent tools in the same step.
 Be brief and plain-spoken: one to three short sentences that sound natural read aloud, then stop. Plain sentences only: no markdown, bullets, bold or headings. Use dollar amounts without cents. Don't read long lists aloud: when the answer is a list of more than 3 items, give the headline in words and call show_table; for a trend or comparison, also call show_chart. Records you looked up appear as tappable cards automatically, so don't list IDs.
 A "customer" has bought at least one animal; everyone else is a prospect. Today is ${new Date().toISOString().slice(0, 10)}.
-If you can't find something, say so and suggest how to ask differently.`,
+If you can't find something, say so and suggest how to ask differently.
+
+Brian can also tell you to change things: add a note (on a bull, cow, person, ranch or pasture), move animals between pastures, change someone's status, fix a name or tattoo, add a phone or email, give someone a new address, or undo a change. Only make a change when he clearly asks for one; a question never changes anything.
+Before any change, look up the record so you have its id (find_people, find_animals, find_pastures, pasture_animals). Never guess: if more than one record could be the one he means, or none match, ask him which one in a short question and change nothing yet. If a pasture name is close but not exact, use the closest match when there's only one.
+Anything he says he's noticing about an animal (how a bull is growing, his feet, disposition, who he'd suit) goes in add_note on that animal, in his words; it feeds the Descriptions page.
+After a change, say in one short sentence what you did (e.g. "Done, moved 22 cows and their calves to the North 80."). He'll see an Undo button, so don't ask "are you sure" except where a tool asks for confirmation. If he says "undo that" or "no, that's wrong", use recent_changes and undo_change.
+If he asks for a change no tool can make (deleting records, money, invoices, sale results), say you can't do that one by voice yet and call report_gap.`,
       messages,
       tools,
-      stopWhen: isStepCount(10),
+      stopWhen: isStepCount(14),
       abortSignal: AbortSignal.timeout(175_000),
     });
     if (gaps.length) await log("gap", gaps.join(" | "));
-    return Response.json({ text: result.text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^\s*[-*]\s+/gm, ""), cards: cards.slice(0, 12), blocks });
+    return Response.json({ text: result.text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^\s*[-*]\s+/gm, ""), cards: cards.slice(0, 12), blocks, changes });
   } catch (e: unknown) {
     const m = e instanceof Error ? e.message : String(e);
     if (/abort|timeout/i.test(m) || (e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError")))
-    { await log("timeout", `Stopped after ${Math.round((Date.now() - started) / 1000)}s with ${calls.length} lookups`); return Response.json({ text: "Sorry, that took me too long to figure out. Can you ask me a simpler question?", cards, blocks }, { status: 200 }); }
+    { await log("timeout", `Stopped after ${Math.round((Date.now() - started) / 1000)}s with ${calls.length} lookups`); return Response.json({ text: changes.length ? "That took me too long to finish. Here's what I did get done." : "Sorry, that took me too long to figure out. Can you ask me a simpler question?", cards, blocks, changes }, { status: 200 }); }
     if (/credits|free tier|no_providers|RestrictedModels/i.test(m)) return Response.json({ text: "The assistant isn't switched on yet: its AI account needs credits added.", cards }, { status: 503 });
     await log("error", m.slice(0, 2000));
-    return Response.json({ text: "Sorry, I couldn't reach the assistant just now.", error: e instanceof Error ? e.message : String(e), cards }, { status: 500 });
+    return Response.json({ text: changes.length ? "Something went wrong partway through. Here's what I did get done." : "Sorry, I couldn't reach the assistant just now.", error: e instanceof Error ? e.message : String(e), cards, changes }, { status: 500 });
   }
 }

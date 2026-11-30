@@ -4,9 +4,9 @@ import { Mic } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { trackEvent } from "@/lib/usage";
 
-import { AskCards, AskChart, AskTable, type Block, type Card } from "@/components/AskBlocks";
+import { AskCards, AskChart, AskTable, ChangeCards, type Block, type Card, type Change } from "@/components/AskBlocks";
 
-type Msg = { role: "user" | "assistant"; content: string; cards?: Card[]; blocks?: Block[] };
+type Msg = { role: "user" | "assistant"; content: string; cards?: Card[]; blocks?: Block[]; changes?: Change[] };
 
 type SR = { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void; abort: () => void;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
@@ -41,7 +41,7 @@ export default function Ask(_props: { name?: string | null }) { void _props;
       const r = await fetch("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(195000),
         body: JSON.stringify({ messages: next.map(({ role, content }) => ({ role, content })) }) });
       const j = await r.json().catch(() => null);
-      if (j?.text) answer = { role: "assistant", content: j.text, cards: j.cards, blocks: j.blocks };
+      if (j?.text) answer = { role: "assistant", content: j.text, cards: j.cards, blocks: j.blocks, changes: j.changes };
       else {
         answer = { role: "assistant", content: r.status === 504 ? TOO_LONG : "Sorry, something went wrong. Try asking again." };
         logFailure(q, next, r.status === 504 ? "timeout" : "error", `HTTP ${r.status}`, (Date.now() - t0) / 1000);
@@ -63,7 +63,7 @@ export default function Ask(_props: { name?: string | null }) { void _props;
     if (voice === "listening") { stopAndSend(); return; }
     setNote(null); setText(""); heard.current = "";
     window.speechSynthesis?.cancel();
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { setNote("Voice isn't available here. Type your question instead."); return; }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { setNote("Voice isn't available here. Type it instead."); return; }
     try {
       const s = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.current = s;
@@ -76,7 +76,7 @@ export default function Ask(_props: { name?: string | null }) { void _props;
       setVoice("listening");
       autoStop.current = setTimeout(() => stopAndSend(), 90_000);
     } catch {
-      setNote("I need permission to use the microphone. Allow it in your phone's settings for this app, or type your question.");
+      setNote("I need permission to use the microphone. Allow it in your phone's settings for this app, or type it instead.");
       return;
     }
     // Live words in the box, where supported (a bonus; the recording is what we rely on).
@@ -112,7 +112,7 @@ export default function Ask(_props: { name?: string | null }) { void _props;
         const j = await res.json().catch(() => ({}));
         q = (j.text ?? "").trim();
         if (!q && j.error) problem = j.error;
-      } catch { problem = "I couldn't hear that clearly. Try again, or type your question."; }
+      } catch { problem = "I couldn't hear that clearly. Try again, or type it instead."; }
       if (!q) q = heard.current.trim();
       setVoice("idle");
       if (q) { setText(q); ask(q, "voice"); }
@@ -127,6 +127,7 @@ export default function Ask(_props: { name?: string | null }) { void _props;
         {msgs.map((m, i) => (
           <div key={i} className={m.role === "user" ? "text-right" : ""}>
             <div className={`inline-block max-w-full rounded-2xl px-4 py-3 text-lg ${m.role === "user" ? "bg-stone-900 text-white" : "border border-stone-200 bg-white"}`}>{m.content}</div>
+            {m.changes && m.changes.length > 0 && <div className="mt-3 text-left"><ChangeCards changes={m.changes} /></div>}
             {m.blocks?.map((b, j) => <div key={j} className="mt-3 text-left">{b.type === "table" ? <AskTable b={b} /> : <AskChart b={b} />}</div>)}
             {m.cards && m.cards.length > 0 && <div className="mt-3 text-left"><AskCards cards={m.cards} /></div>}
           </div>
@@ -138,10 +139,10 @@ export default function Ask(_props: { name?: string | null }) { void _props;
         <div className="my-auto space-y-4 py-6">
           <button onClick={mic} disabled={busy || voice === "transcribing"}
             className={`flex h-28 w-full items-center justify-center gap-3 rounded-3xl text-2xl font-semibold text-white shadow-lg transition ${listening ? "animate-pulse bg-red-600 shadow-red-600/30" : "bg-brand-600 shadow-brand-600/25 hover:bg-brand-700"} disabled:opacity-80`}>
-            {listening ? "Listening / Tap to Send" : voice === "transcribing" ? <>Transcribing<span className="thinking-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></> : <><Mic className="h-8 w-8" />Tap and ask</>}
+            {listening ? "Listening / Tap to Send" : voice === "transcribing" ? <>Transcribing<span className="thinking-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></> : <><Mic className="h-8 w-8" />Tap and Talk</>}
           </button>
           <form onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-            <input className="input min-h-14 text-lg" placeholder={listening ? "Your words will show up here…" : "Or type a question"} value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="send" />
+            <input className="input min-h-14 text-lg" placeholder={listening ? "Your words will show up here…" : "Or type a question or a change"} value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="send" />
           </form>
           {note && <p className="text-center text-[15px] text-brand-700">{note}</p>}
           <label className="flex items-center justify-center gap-2 text-stone-600"><input type="checkbox" className="h-5 w-5" checked={speak} onChange={(e) => setSpeak(e.target.checked)} /> Read answers out loud</label>
@@ -149,8 +150,8 @@ export default function Ask(_props: { name?: string | null }) { void _props;
       ) : (
         <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] -mx-4 border-t border-stone-200/70 bg-[var(--bg)]/95 px-4 pb-3 pt-3 backdrop-blur md:bottom-0">
           <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-            <input className="input min-h-14 min-w-0 flex-1 rounded-lg px-5 text-lg" placeholder={listening ? "Listening…" : voice === "transcribing" ? "Transcribing…" : "Ask a follow-up"} value={text} onChange={(e) => setText(e.target.value)} />
-            <button type="button" onClick={mic} disabled={busy || voice === "transcribing"} aria-label={listening ? "Tap to Send" : "Tap and ask"}
+            <input className="input min-h-14 min-w-0 flex-1 rounded-lg px-5 text-lg" placeholder={listening ? "Listening…" : voice === "transcribing" ? "Transcribing…" : "Say or type more"} value={text} onChange={(e) => setText(e.target.value)} />
+            <button type="button" onClick={mic} disabled={busy || voice === "transcribing"} aria-label={listening ? "Tap to Send" : "Tap and Talk"}
               className={`flex h-14 shrink-0 items-center justify-center rounded-lg font-semibold text-white shadow-lg transition ${listening ? "animate-pulse bg-red-600 px-5" : "w-14 bg-brand-600 hover:bg-brand-700"} disabled:opacity-70`}>
               {listening ? "Tap to Send" : <Mic className="h-6 w-6" />}
             </button>

@@ -7,7 +7,7 @@ import { refreshHerd } from "@/lib/animals";
 import { refreshPeople } from "@/lib/people";
 import { preloadAll } from "@/lib/preload";
 import {
-  BarChart3, BookOpen, Dna, FileText, Gavel, HandCoins, Handshake, History, LayoutGrid, Lightbulb, MessageCircle,
+  BarChart3, BookOpen, Dna, FileText, Gavel, HandCoins, Handshake, History, LayoutGrid, Lightbulb, Mic,
   ListOrdered, Map as MapIcon, PenLine, Settings, Tag, Users, type LucideIcon,
 } from "lucide-react";
 
@@ -15,7 +15,7 @@ type Item = { href: string; label: string; icon: LucideIcon; hint?: string };
 
 // Main pages, then tools. The phone's bottom bar shows TABS; everything else is under More.
 const PRIMARY: Item[] = [
-  { href: "/", label: "Ask", icon: MessageCircle, hint: "Ask anything by voice or text" },
+  { href: "/", label: "Voice", icon: Mic, hint: "Ask questions or make changes by voice or text" },
   { href: "/people", label: "People", icon: Users, hint: "Customers and prospects" },
   { href: "/herd", label: "Herd", icon: Tag, hint: "Every animal, EPDs and pedigree" },
   { href: "/pasture", label: "Farms", icon: MapIcon, hint: "Farms, pastures and who's on them" },
@@ -33,7 +33,7 @@ const MORE: Item[] = [
   { href: "/admin", label: "Admin", icon: Settings, hint: "Access and sale settings" },
 ];
 const TABS: Item[] = [
-  { href: "/", label: "Ask", icon: MessageCircle },
+  { href: "/", label: "Voice", icon: Mic },
   { href: "/people", label: "People", icon: Users },
   { href: "/herd", label: "Herd", icon: Tag },
 ];
