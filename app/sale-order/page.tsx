@@ -6,7 +6,7 @@ import type { HA } from "@/lib/analytics";
 import { herdAnalytics, peek } from "@/lib/preload";
 import { SALE_YEAR, breedLabel, cachedLineup, estPrice, lotOrder, moveToLot, saleLineup, setInSale, setOrder, suggestOrder, type Lineup } from "@/lib/sale";
 import { TableBox } from "@/components/DataTable";
-import { epd, fmt } from "@/lib/traits";
+import { TRAIT, epd, fmt } from "@/lib/traits";
 import { shortDate } from "@/lib/format";
 import { useLotInterest } from "@/lib/web";
 
@@ -66,6 +66,13 @@ export default function SaleOrder() {
 
   // Breed runs: consecutive lots of the same breed, with a header between runs.
   const rows = numbered.map((id, i) => ({ id, i, a: byId.get(id)! })).filter((r) => r.a);
+  // Totals for the numbered lots, pinned under the table.
+  const avgOf = (vals: (number | null | undefined)[]) => { const v = vals.filter((x): x is number => x != null && Number.isFinite(x)); return v.length ? v.reduce((t, x) => t + x, 0) / v.length : null; };
+  const avgEpd = (k: string) => { const v = avgOf(rows.map((r) => epd(r.a.eval, k))); if (v == null) return "—"; const dec = TRAIT[k]?.decimals ?? 2; const d = k.startsWith("$") ? 0 : dec === 0 ? 1 : dec; return `${v > 0 && !k.startsWith("$") ? "+" : ""}${k.startsWith("$") ? "$" : ""}${v.toFixed(d)}`; };
+  const prices = rows.filter((r) => r.a.eval).map((r) => estPrice(r.a));
+  const priceTotal = prices.reduce((t, x) => t + x, 0);
+  const saves = rows.map((r) => interest?.get(r.id)?.favorites ?? 0);
+  const savesTotal = saves.reduce((t, x) => t + x, 0);
   return (
     <div className="mx-auto flex w-full max-w-[1800px] flex-col gap-3 px-4 py-6 md:h-dvh md:px-5 md:py-8">
       <h1 className="h1 page-title">Sale Order</h1>
@@ -139,6 +146,23 @@ export default function SaleOrder() {
             </>}
             {!rows.length && <tr><td colSpan={9 + COLS.length} className="py-6 text-center text-stone-500">{inSale.length ? "Numbering the bulls…" : `No bulls are marked In for the ${SALE_YEAR} sale yet.`}</td></tr>}
           </tbody>
+          {rows.length > 0 && (
+            <tfoot className="sticky bottom-0 z-[1] bg-white shadow-[inset_0_1px_0_#d6d3d1]">
+              <tr className="font-semibold text-stone-900">
+                <td className="!border-b-0" />
+                <td colSpan={6} className="!border-b-0 whitespace-nowrap">{rows.length} lots <span className="font-normal text-stone-500">· averages and totals</span></td>
+                {COLS.map((k) => <td key={k} className="!border-b-0 text-right text-xs tabular-nums" title={`Average ${k}`}>{avgEpd(k)}</td>)}
+                <td className="!border-b-0 text-right text-xs tabular-nums">
+                  <div title="Average est. price per bull">{prices.length ? `${usd(priceTotal / prices.length)} avg` : "—"}</div>
+                  <div className="font-normal text-stone-500" title="All lots added up">{prices.length ? `${usd(priceTotal)} total` : ""}</div>
+                </td>
+                <td className="!border-b-0 text-right text-xs tabular-nums">
+                  <div title="Average saves per bull">{interest ? `${(savesTotal / rows.length).toFixed(1)} avg` : "—"}</div>
+                  <div className="font-normal text-stone-500" title="Saves across all lots">{interest ? `${savesTotal.toLocaleString()} total` : ""}</div>
+                </td>
+              </tr>
+            </tfoot>
+          )}
         </table>
       </TableBox>
 
