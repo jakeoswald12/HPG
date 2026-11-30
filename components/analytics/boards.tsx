@@ -6,11 +6,13 @@ import { BendersBoard, CorrBoard, DistBoard, ExplorerBoard } from "./explore";
 import { CowsBoard, DamsBoard, GenomicsBoard, SireProgBoard, SireUseBoard } from "./herd";
 import { LineupBoard, MoversBoard, ShowcaseBoard } from "./sale";
 import { MatingBoard, PriceBoard, ReportCardBoard, SireLinesBoard } from "./genetics";
+import { SireFinderBoard } from "./sireFinder";
 
 export type { BoardProps };
 type Board = { title: string; blurb: string; C: ComponentType<BoardProps>; ownFilters?: boolean };
 
 export const BOARDS: Record<string, Board> = {
+  sirefinder: { title: "Sire Finder", blurb: "Herd sires for sale across the country and AI sires, matched to the genetics you want", C: SireFinderBoard, ownFilters: true },
   card: { title: "Herd report card", blurb: "Where the herd beats or trails the breed, trait by trait", C: ReportCardBoard, ownFilters: true },
   sirelines: { title: "Sire lines", blurb: "Every sire's progeny, sale prices and index averages", C: SireLinesBoard, ownFilters: true },
   price: { title: "What drives price", blurb: "Which EPDs buyers actually pay for at auction", C: PriceBoard, ownFilters: true },
@@ -34,6 +36,7 @@ export const BOARDS: Record<string, Board> = {
 };
 export const SECTIONS: { label: string; boards: string[] }[] = [
   { label: "Herd summary", boards: ["card", "sirelines", "price", "mating"] },
+  { label: "Sire Finder", boards: ["sirefinder"] },
   { label: "Herd over time", boards: ["trend", "spread", "standing", "pheno"] },
   { label: "Explore", boards: ["explorer", "corr", "dist", "benders"] },
   { label: "Cows & sires", boards: ["cows", "dams", "sireuse", "sireprog", "genomics"] },
