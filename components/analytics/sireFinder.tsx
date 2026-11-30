@@ -1,9 +1,8 @@
 "use client";
 // Sire Finder: herd sires for sale across the country (catalog bulls at upcoming sales) and AI sires (semen from the studs),
 // filtered by ranch, date, predicted price and EPDs, either as breed percentiles or as exact ranges.
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Check, ChevronDown, Gavel, RefreshCw, Save, Syringe, Upload, X } from "lucide-react";
+import { BookOpen, Check, ChevronDown, Gavel, Save, Syringe, X } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { geneticsData, peek } from "@/lib/preload";
 import { mean, priceDrivers } from "@/lib/genetics";
@@ -27,7 +26,6 @@ export function SireFinderBoard() {
   const [saved, setSaved] = useState<{ id: string; name: string; filters: Filters; created_at: string }[]>([]);
   const [g, setG] = useState<G | undefined>(() => peek<G>("genetics"));
   const [f, setF] = useState<Filters>(emptyFilters);
-  const [sync, setSync] = useState<string | null>(null);
   const [saveName, setSaveName] = useState<string | null>(null);
   // Sale-book bulls come without EPD values; Angus Media's own search applies the EPD filters and returns who matches.
   const [match, setMatch] = useState<{ key: string; regs: Set<string> | null; error?: string } | null>(null);
@@ -44,17 +42,7 @@ export function SireFinderBoard() {
   }
   useEffect(() => { load(); geneticsData().then((d) => setG(d as unknown as G)); }, []);
 
-  async function refreshAll() {
-    setSync("Pulling the AAA sale calendar, the studs' Angus lineups and the Angus sale books…");
-    const res = await fetch("/api/sire-finder/sync", { method: "POST" });
-    const j = await res.json().catch(() => ({}));
-    if (!res.ok) { setSync(`Couldn't update: ${j.error ?? res.status}`); return; }
-    const ai = Object.entries((j.ai ?? {}) as Record<string, { sires: number } | string>).map(([k, v]) => (typeof v === "string" ? `${k} ${v}` : `${k} ${v.sires}`)).join(", ");
-    const sb = typeof j.saleBooks === "string" ? `sale books ${j.saleBooks}` : `${j.saleBooks?.bulls ?? 0} sale-book bulls in ${j.saleBooks?.books ?? 0} catalogs`;
-    const cal = j.calendar?.error ? `calendar ${j.calendar.error}` : `${j.calendar?.sales ?? 0} sales on the calendar`;
-    setSync(`Updated: ${sb} · AI sires: ${ai} · ${cal}.`);
-    load();
-  }
+
 
   // Breed percentiles from AAA's own ranks on the herd data; price model from High Point's own auction results.
   const pct = useMemo(() => percentileTable((g?.animals ?? []).map((a) => a.eval)), [g]);
@@ -129,12 +117,6 @@ export function SireFinderBoard() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-stone-200 bg-white p-3 text-sm">
         <span><b>{nPasture}</b> sale bulls · <b>{nAi}</b> AI sires · <b>{sales.length}</b> Angus sales on the calendar <span className="text-xs text-stone-500">· updates itself every Saturday morning, after AAA&apos;s Friday EPD run</span></span>
-        <div className="ml-auto flex flex-wrap gap-2">
-          <button type="button" className="btn-ghost inline-flex items-center gap-1.5" onClick={refreshAll} disabled={!!sync?.endsWith("…")}><RefreshCw className={`h-4 w-4 ${sync?.endsWith("…") ? "animate-spin" : ""}`} /> Refresh now</button>
-          <Link className="btn-ghost inline-flex items-center gap-1.5" href="/sire-finder/import"><Upload className="h-4 w-4" /> Import a catalog or AI list</Link>
-          <Link className="btn-ghost inline-flex items-center gap-1.5" href="/sire-finder/import#ranches">Ranch list</Link>
-        </div>
-        {sync && <div className="w-full text-xs text-stone-600">{sync}</div>}
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)]">
@@ -208,8 +190,7 @@ export function SireFinderBoard() {
             </div>
             {offers.length === 0 ? (
               <div className="space-y-2 py-6 text-center text-sm text-stone-500">
-                <p>Nothing loaded yet. Tap <b>Refresh now</b> to pull the AI studs&apos; Angus lineups and every bull in the posted Angus sale books.</p>
-                <p>After that it refreshes itself every Saturday morning. Other studs or catalogs can be <Link className="underline" href="/sire-finder/import">imported from a spreadsheet</Link>.</p>
+                <p>Nothing loaded yet. The AI studs&apos; Angus lineups and the bulls in posted Angus sale books load every Saturday morning.</p>
               </div>
             ) : (
               <table className="grid-t">
@@ -232,7 +213,7 @@ export function SireFinderBoard() {
 
           <div className="card overflow-x-auto">
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2"><h3 className="font-semibold">Upcoming sales{f.ranches.length ? " for the ranches picked" : " at ranches on the list"} ({upcoming.length})</h3><span className="text-xs text-stone-500">From the AAA sale calendar</span></div>
-            {sales.length === 0 ? <p className="text-sm text-stone-500">Tap <b>Refresh sale calendar</b> to load the next 12 months of Angus sales.</p> : upcoming.length === 0 ? <p className="text-sm text-stone-500">No sales in this window.</p> : (
+            {sales.length === 0 ? <p className="text-sm text-stone-500">The AAA sale calendar loads with the Saturday refresh.</p> : upcoming.length === 0 ? <p className="text-sm text-stone-500">No sales in this window.</p> : (
               <table className="grid-t"><thead><tr><th>Date</th><th>Sale</th><th>Where</th><th>Catalog</th></tr></thead>
                 <tbody>{upcoming.slice(0, 200).map((s) => (
                   <tr key={s.id}><td className="whitespace-nowrap">{s.start_date}</td><td>{s.name}<div className="text-xs text-stone-500">{ranchById.get(s.ranch_id ?? "")?.name}</div></td><td className="whitespace-nowrap text-sm">{[s.city, s.state].filter(Boolean).join(", ")}</td>
