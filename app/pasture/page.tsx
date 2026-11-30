@@ -2,11 +2,11 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Check, MapPin, Pencil, Plus, Scissors, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, DoorOpen, MapPin, Pencil, Plus, Scissors, Trash2, X } from "lucide-react";
 import { useCached } from "@/lib/cache";
 import { cachedHerd, onHerd, refreshHerd, type HerdRow } from "@/lib/animals";
 import {
-  USES, cutOutParcel, acresOf, addPasture, addTract, ageText, clipTo, deletePasture, deleteTract, landData, parcelAt, reloadLand, round1, unionAll,
+  USES, addGate, cutOutParcel, deleteGate, acresOf, addPasture, addTract, ageText, clipTo, deletePasture, deleteTract, landData, parcelAt, reloadLand, round1, unionAll,
   TENURES, isCurrent, tenureLabel, updatePasture, updateTract, usageLabel, type CountyParcel, type LandData, type Pasture, type PastureUse, type Shape, type Tenure, type Tract,
 } from "@/lib/pasture";
 import MoveForm from "@/components/pasture/MoveForm";
@@ -22,6 +22,7 @@ type Panel =
   | { k: "add"; how: "pick" | "draw" | "type" | null; shape?: Shape | null }
   | { k: "newPasture"; tractId: string; shape: Shape | null }
   | { k: "cutout"; parentId: string; shape: Shape | null }
+  | { k: "gates"; parentId: string }
   | { k: "editShape"; target: NonNullable<Sel> };
 
 export default function PasturePage() {
@@ -34,10 +35,16 @@ export default function PasturePage() {
   const [herd, setHerd] = useState<HerdRow[] | null>(() => cachedHerd());
   useEffect(() => { const off = onHerd(setHerd); refreshHerd().then(setHerd); return off; }, []);
   useEffect(() => { if (!err) return; const t = setTimeout(() => setErr(null), 7000); return () => clearTimeout(t); }, [err]);
+  const gatesDone = (parentId: string) => {
+    const parent = land?.pastures.find((x) => x.id === parentId);
+    const lone = parent && land!.pastures.filter((x) => x.tract_id === parent.tract_id).length === 1;
+    go(lone ? { k: "tract", id: parent!.tract_id } : { k: "pasture", id: parentId });
+  };
   // Escape (or Cancel) drops whatever is being drawn or edited and goes back.
   const cancelDraw = () => {
     if (panel.k === "newPasture") go({ k: "tract", id: panel.tractId });
     else if (panel.k === "add") { setPicked([]); go({ k: "list" }); }
+    else if (panel.k === "gates") gatesDone(panel.parentId);
     else if (panel.k === "cutout") {
       const parent = land?.pastures.find((x) => x.id === panel.parentId);
       const lone = parent && land!.pastures.filter((x) => x.tract_id === parent.tract_id).length === 1;
@@ -57,10 +64,15 @@ export default function PasturePage() {
   const safe = async (f: () => Promise<unknown>) => { try { await f(); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } };
   const go = (p: Panel, f?: Sel | "all") => { setPanel(p); if (f !== undefined) setFocus(f); };
 
-  const sel: Sel = panel.k === "tract" ? { kind: "tract", id: panel.id } : panel.k === "pasture" ? { kind: "pasture", id: panel.id } : panel.k === "newPasture" ? { kind: "tract", id: panel.tractId } : panel.k === "cutout" ? { kind: "pasture", id: panel.parentId } : null;
-  const mode: Mode = panel.k === "add" && panel.how === "pick" ? "pick" : (panel.k === "add" && panel.how === "draw" && !panel.shape) || (panel.k === "newPasture" && !panel.shape) || (panel.k === "cutout" && !panel.shape) ? "draw" : panel.k === "editShape" ? "edit" : "view";
+  const sel: Sel = panel.k === "tract" ? { kind: "tract", id: panel.id } : panel.k === "pasture" ? { kind: "pasture", id: panel.id } : panel.k === "newPasture" ? { kind: "tract", id: panel.tractId } : panel.k === "cutout" || panel.k === "gates" ? { kind: "pasture", id: panel.parentId } : null;
+  const mode: Mode = (panel.k === "add" && panel.how === "pick") || panel.k === "gates" ? "pick" : (panel.k === "add" && panel.how === "draw" && !panel.shape) || (panel.k === "newPasture" && !panel.shape) || (panel.k === "cutout" && !panel.shape) ? "draw" : panel.k === "editShape" ? "edit" : "view";
 
   const onPick = async (lat: number, lng: number) => {
+    if (panel.k === "gates") {
+      const parent = land?.pastures.find((x) => x.id === panel.parentId);
+      if (parent) await safe(async () => { await addGate(parent, lat, lng); await reload(); });
+      return;
+    }
     try {
       const p = await parcelAt(lat, lng);
       if (!p) { setErr("No county parcel there."); return; }
@@ -97,11 +109,11 @@ export default function PasturePage() {
             if (p && !lone && openFarm === p.tract_id) go({ k: "pasture", id: p.id });
             else go({ k: "tract", id: p?.tract_id ?? s.id }, { kind: "tract", id: p?.tract_id ?? s.id });
           }}
-          mode={mode} picked={picked} draft={panel.k === "add" || panel.k === "newPasture" || panel.k === "cutout" ? panel.shape ?? null : null} onPick={onPick} onDrawn={onDrawn} focus={focus}
+          mode={mode} picked={picked} onGateClick={panel.k === "gates" ? (id) => safe(async () => { await deleteGate(id); await reload(); }) : undefined} draft={panel.k === "add" || panel.k === "newPasture" || panel.k === "cutout" ? panel.shape ?? null : null} onPick={onPick} onDrawn={onDrawn} focus={focus}
           edit={panel.k === "editShape" ? panel.target : null} editApi={(a) => { editApi.current = a; }} />
           : <div className="h-full w-full animate-pulse bg-stone-200" />}
         {mode !== "view" && <div className="absolute inset-x-2 top-2 z-[600] mx-auto max-w-md rounded-xl bg-stone-900/90 px-3 py-2 text-center text-sm text-white shadow-lg md:right-14">
-          {mode === "pick" ? "Tap each parcel to add it. Tap again to take it off."
+          {mode === "pick" ? (panel.k === "gates" ? "Tap the fence where each gate is. Tap a gate to remove it. Esc when done." : "Tap each parcel to add it. Tap again to take it off.")
             : mode === "draw" ? "Tap around the edge to draw it. Tap the first point (or double-click) to finish. Esc cancels."
             : "Drag the corners to fix the shape, then press Save shape."}
         </div>}
@@ -114,6 +126,7 @@ export default function PasturePage() {
             : panel.k === "tract" ? <TractPanel key={panel.id} land={land} id={panel.id} herd={herd} go={go} reload={reload} safe={safe} />
             : panel.k === "pasture" ? <PasturePanel key={panel.id} land={land} id={panel.id} herd={herd} go={go} reload={reload} safe={safe} />
             : panel.k === "add" ? <AddGround land={land} panel={panel} setPanel={setPanel} picked={picked} setPicked={setPicked} go={go} reload={reload} safe={safe} />
+            : panel.k === "gates" ? <GatesPanel land={land} parentId={panel.parentId} done={() => gatesDone(panel.parentId)} reload={reload} safe={safe} />
             : panel.k === "cutout" ? <CutOut land={land} panel={panel} setPanel={setPanel} go={go} reload={reload} safe={safe} />
             : panel.k === "newPasture" ? <NewPasture land={land} panel={panel} setPanel={setPanel} go={go} reload={reload} safe={safe} />
             : <EditShape land={land} target={panel.target} go={go} reload={reload} safe={safe} editApi={editApi} />}
@@ -223,6 +236,7 @@ function TractPanel({ land, id, herd, go, reload, safe }: { land: LandData; id: 
       {single ? <>
         <PasturePanel land={land} id={single.id} herd={herd} go={go} reload={reload} safe={safe} embedded />
         {t.shape && <button className="btn-ghost min-h-9 px-3 text-sm" onClick={() => go({ k: "newPasture", tractId: t.id, shape: null }, { kind: "tract", id: t.id })}><Pencil className="h-4 w-4" />Split into parcels</button>}
+        {single.shape && <button className="btn-ghost min-h-9 px-3 text-sm" onClick={() => go({ k: "gates", parentId: single.id }, { kind: "tract", id: t.id })}><DoorOpen className="h-4 w-4" />Add or remove gates</button>}
         {single.shape && <button className="btn-ghost min-h-9 px-3 text-sm" onClick={() => go({ k: "cutout", parentId: single.id, shape: null }, { kind: "tract", id: t.id })}><Scissors className="h-4 w-4" />Cut out an area</button>}
       </> : <>
         {!t.shape && <label className="block"><span className="label">Total acres</span>
@@ -321,6 +335,7 @@ function PasturePanel({ land, id, herd, go, reload, safe, embedded }: { land: La
         </div>
       </> : <p className="text-sm text-stone-600">{round1(ac)} acres of {usageLabel(p.use).toLowerCase()}. Not counted as pasture; its acres come off any pasture it sits inside.</p>}
       {!embedded && <div className="flex flex-wrap gap-2">
+        {p.shape && <button className="btn-ghost min-h-9 px-3 text-sm" onClick={() => go({ k: "gates", parentId: p.id }, { kind: "pasture", id: p.id })}><DoorOpen className="h-4 w-4" />Add or remove gates</button>}
         {p.shape && <button className="btn-ghost min-h-9 px-3 text-sm" onClick={() => go({ k: "cutout", parentId: p.id, shape: null }, { kind: "pasture", id: p.id })}><Scissors className="h-4 w-4" />Cut out an area</button>}
         {p.shape ? <button className="btn-ghost min-h-9 px-3 text-sm" onClick={() => go({ k: "editShape", target: { kind: "pasture", id: p.id } })}><MapPin className="h-4 w-4" />Fix shape</button>
           : t?.shape ? <button className="btn-ghost min-h-9 px-3 text-sm" onClick={() => go({ k: "newPasture", tractId: p.tract_id, shape: null })}><Pencil className="h-4 w-4" />Draw it on the map</button> : null}
@@ -376,6 +391,27 @@ function AddGround({ land, panel, setPanel, picked, setPicked, go, reload, safe 
         </div>
       </div>}
       <p className="text-xs text-stone-400">{land.tracts.length} farms so far.</p>
+    </>
+  );
+}
+
+/** Placing gates: every tap on the parcel's edge adds one. */
+function GatesPanel({ land, parentId, done, reload, safe }: { land: LandData; parentId: string; done: () => void; reload: () => Promise<unknown>; safe: Safe }) {
+  const parent = land.pastures.find((x) => x.id === parentId);
+  const gates = land.gates.filter((g) => g.pasture_id === parentId);
+  if (!parent) return null;
+  const lone = land.pastures.filter((x) => x.tract_id === parent.tract_id).length === 1;
+  const name = lone ? land.tracts.find((t) => t.id === parent.tract_id)?.name ?? parent.name : parent.name;
+  const last = gates[gates.length - 1];
+  return (
+    <>
+      <h1 className="h1">Gates</h1>
+      <p className="text-sm text-stone-600">Tap the edge of {name} on the map wherever there&apos;s a gate. Tap a yellow gate to take it off.</p>
+      <p className="text-sm font-semibold">{gates.length} gate{gates.length === 1 ? "" : "s"} on {name}</p>
+      <div className="flex gap-2">
+        <button className="btn" onClick={done}><Check className="h-4 w-4" />Done</button>
+        {last && <button className="btn-ghost" onClick={() => safe(async () => { await deleteGate(last.id); await reload(); })}>Undo last gate</button>}
+      </div>
     </>
   );
 }

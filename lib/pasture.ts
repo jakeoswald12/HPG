@@ -7,7 +7,10 @@ import turfDifference from "@turf/difference";
 import turfUnion from "@turf/union";
 import { feature, featureCollection } from "@turf/helpers";
 import unkinkPolygon from "@turf/unkink-polygon";
-import type { Feature, Geometry, MultiPolygon, Polygon } from "geojson";
+import type { Feature, Geometry, LineString, MultiPolygon, Polygon } from "geojson";
+import nearestPointOnLine from "@turf/nearest-point-on-line";
+import lineSliceAlong from "@turf/line-slice-along";
+import turfLength from "@turf/length";
 
 /* Ground Brian owns or rents (land_tracts), the county parcels behind it (land_parcels),
    and the pastures he draws inside it (pastures). Animals point at a pasture (animals.pasture_id);
@@ -24,7 +27,8 @@ export type PastureStats = {
   pasture_id: string; head: number; calves: number; cows: number; heifers: number; bulls: number; pairs: number;
   avg_age_mo: number | null; days_total: number; days_year: number; tracked_since: string | null; last_move: string | null;
 };
-export type LandData = { tracts: Tract[]; parcels: Parcel[]; pastures: Pasture[]; stats: Map<string, PastureStats> };
+export type Gate = { id: string; pasture_id: string; shape: LineString; name: string | null };
+export type LandData = { tracts: Tract[]; parcels: Parcel[]; pastures: Pasture[]; stats: Map<string, PastureStats>; gates: Gate[] };
 
 export const USES: { key: PastureUse; label: string; hint: string }[] = [
   { key: "pasture", label: "Pasture", hint: "Cattle graze it" },
@@ -45,11 +49,12 @@ export const usageLabel = (u: string) => USES.find((x) => x.key === u)?.label ??
 const KEY = "land";
 async function loadLand(): Promise<LandData> {
   const sb = supabase();
-  const [t, pa, p, s] = await Promise.all([
+  const [t, pa, p, s, g] = await Promise.all([
     sb.from("land_tracts").select("*").order("sort_order").order("name"),
     sb.from("land_parcels").select("*").order("parcel_no"),
     sb.from("pastures").select("*").order("sort_order").order("name"),
     sb.rpc("pasture_stats"),
+    sb.from("gates").select("id,pasture_id,shape,name").order("created_at"),
   ]);
   if (t.error) throw t.error;
   const num = (v: unknown) => (v == null ? null : Number(v));
@@ -58,6 +63,7 @@ async function loadLand(): Promise<LandData> {
     parcels: (pa.data ?? []).map((x: Parcel) => ({ ...x, acres: num(x.acres) })),
     pastures: (p.data ?? []).map((x: Pasture) => ({ ...x, acres: num(x.acres) })),
     stats: new Map(((s.data ?? []) as PastureStats[]).map((x) => [x.pasture_id, x])),
+    gates: (g.data ?? []) as Gate[],
   };
 }
 export const landData = (force = false) => load<LandData>(KEY, loadLand, force);
@@ -195,6 +201,40 @@ export async function cutOutParcel(parent: Pasture, cut: Shape, name: string, us
   if (error) throw error;
   await updatePasture(parent, { shape: rest });
   return data as Pasture;
+}
+
+/* ---------- Gates ---------- */
+
+const GATE_M = 30;      // how much of the edge a gate covers on the map (meters); longer than a real gate so it reads when zoomed out
+const SNAP_M = 60;      // a tap farther than this from the parcel's edge doesn't place a gate
+
+/** Every edge of a parcel (outer edges and the edges of any holes) as separate lines. */
+function edgesOf(g: Shape): LineString[] {
+  const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+  return polys.flatMap((rings) => rings.map((r) => ({ type: "LineString", coordinates: r }) as LineString));
+}
+
+/** Put a gate on the parcel's edge nearest to where Brian tapped. */
+export async function addGate(parcel: Pasture, lat: number, lng: number): Promise<Gate> {
+  if (!parcel.shape) throw new Error("This parcel has no shape on the map.");
+  const pt = [lng, lat];
+  let best: { line: LineString; at: number; dist: number } | null = null;
+  for (const line of edgesOf(parcel.shape)) {
+    const n = nearestPointOnLine(feature(line) as never, pt, { units: "meters" });
+    const dist = Number(n.properties.dist), at = Number(n.properties.location);
+    if (!best || dist < best.dist) best = { line, at, dist };
+  }
+  if (!best || best.dist > SNAP_M) throw new Error("Tap right on the parcel's edge to put a gate there.");
+  const len = turfLength(feature(best.line) as never, { units: "meters" });
+  const from = Math.max(0, Math.min(best.at - GATE_M / 2, len - GATE_M));
+  const seg = lineSliceAlong(feature(best.line) as never, from, Math.min(len, from + GATE_M), { units: "meters" }).geometry as LineString;
+  const { data, error } = await supabase().from("gates").insert({ pasture_id: parcel.id, shape: seg }).select("id,pasture_id,shape,name").single();
+  if (error) throw error;
+  return data as Gate;
+}
+export async function deleteGate(id: string) {
+  const { error } = await supabase().from("gates").delete().eq("id", id);
+  if (error) throw error;
 }
 
 export async function updatePasture(p: Pasture, patch: Partial<Pick<Pasture, "name" | "use" | "shape" | "acres" | "notes">>) {

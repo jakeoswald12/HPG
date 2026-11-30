@@ -18,9 +18,9 @@ export type EditApi = { shape: () => Shape | null };
 
 const COLORS = { owned: "#facc15", rented: "#38bdf8", former: "#d6d3d1", pasture: "#22c55e", timber: "#78716c", row_crop: "#78716c", lots: "#78716c", misc: "#78716c", picked: "#e879f9" };
 
-export default function PastureMap({ land, sel, onSelect, mode, picked, draft, onPick, onDrawn, edit, editApi, focus }: {
+export default function PastureMap({ land, sel, onSelect, mode, picked, draft, onPick, onDrawn, onGateClick, edit, editApi, focus }: {
   land: LandData; sel: Sel; onSelect: (s: Sel, direct?: boolean) => void; mode: Mode;
-  picked?: CountyParcel[]; draft?: Shape | null; onPick?: (lat: number, lng: number) => void; onDrawn?: (g: Shape) => void;
+  picked?: CountyParcel[]; draft?: Shape | null; onPick?: (lat: number, lng: number) => void; onDrawn?: (g: Shape) => void; onGateClick?: (id: string) => void;
   edit?: Sel; editApi?: (api: EditApi | null) => void; focus?: Sel | "all";
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -28,8 +28,8 @@ export default function PastureMap({ land, sel, onSelect, mode, picked, draft, o
   const shapes = useRef<L.FeatureGroup | null>(null);
   const pickLayer = useRef<L.FeatureGroup | null>(null);
   const byId = useRef(new Map<string, L.Polygon>());
-  const cb = useRef({ onSelect, onPick, onDrawn, mode });
-  cb.current = { onSelect, onPick, onDrawn, mode };
+  const cb = useRef({ onSelect, onPick, onDrawn, onGateClick, mode });
+  cb.current = { onSelect, onPick, onDrawn, onGateClick, mode };
 
   // Build the map once.
   useEffect(() => {
@@ -100,6 +100,14 @@ export default function PastureMap({ land, sel, onSelect, mode, picked, draft, o
       lyr.eachLayer((l) => byId.current.set(`pasture:${p.id}`, l as L.Polygon));
       g.addLayer(lyr);
     }
+    // Gates: a heavy bright-yellow line on the parcel's edge, with a dark edge so it stands out on any background.
+    for (const gt of land.gates) {
+      g.addLayer(L.geoJSON(gt.shape as never, { style: { color: "#1c1917", weight: 12, opacity: 0.7, lineCap: "butt" }, interactive: false }));
+      const top = L.geoJSON(gt.shape as never, { style: { color: "#ffe600", weight: 7, opacity: 1, lineCap: "butt" } });
+      // While placing gates, tapping an existing gate takes it off.
+      top.on("click", (e) => { if (!cb.current.onGateClick) return; L.DomEvent.stopPropagation(e); cb.current.onGateClick(gt.id); });
+      g.addLayer(top);
+    }
   }, [land, sel]);
 
   // Zoom to what's selected (or everything).
@@ -149,16 +157,17 @@ export default function PastureMap({ land, sel, onSelect, mode, picked, draft, o
       <div ref={box} className="h-full w-full" />
       <div className="pointer-events-none absolute bottom-6 left-2 z-[500] grid grid-cols-2 gap-x-3 rounded-lg bg-white/90 px-2 py-1 text-[10px] leading-4 text-stone-700 shadow md:block md:px-2.5 md:py-1.5 md:text-[11px] md:leading-5">
         <Key c={COLORS.owned} line>Owned</Key><Key c={COLORS.rented} line dashed>Rented</Key>
-        <Key c={COLORS.pasture}>Pasture</Key><Key c={COLORS.timber}>Not grazed</Key><Key c={COLORS.former} line dashed>Former farm</Key>
+        <Key c={COLORS.pasture}>Pasture</Key><Key c={COLORS.timber}>Not grazed</Key><Key c={COLORS.former} line dashed>Former farm</Key><Key c="#ffe600" heavy>Gate</Key>
       </div>
     </div>
   );
 }
 
-function Key({ c, line, dashed, children }: { c: string; line?: boolean; dashed?: boolean; children: string }) {
+function Key({ c, line, dashed, heavy, children }: { c: string; line?: boolean; dashed?: boolean; heavy?: boolean; children: string }) {
   return (
     <div className="flex items-center gap-1.5">
-      {line ? <span className="inline-block w-4 border-t-[3px]" style={{ borderColor: c, borderStyle: dashed ? "dashed" : "solid" }} />
+      {heavy ? <span className="inline-block h-[5px] w-4 rounded-[1px] ring-1 ring-stone-800" style={{ background: c }} />
+        : line ? <span className="inline-block w-4 border-t-[3px]" style={{ borderColor: c, borderStyle: dashed ? "dashed" : "solid" }} />
         : <span className="inline-block h-2.5 w-4 rounded-sm" style={{ background: c, opacity: 0.7 }} />}
       {children}
     </div>
