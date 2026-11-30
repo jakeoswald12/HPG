@@ -14,7 +14,7 @@ import type { Feature, Geometry, MultiPolygon, Polygon } from "geojson";
 
 export type Shape = Polygon | MultiPolygon;
 export type Tenure = "owned" | "rented" | "previously_owned" | "previously_rented";
-export type PastureUse = "pasture" | "timber" | "row_crop";
+export type PastureUse = "pasture" | "timber" | "row_crop" | "misc";
 
 export type Tract = { id: string; name: string; tenure: Tenure; county: string | null; notes: string | null; source: string; shape: Shape | null; acres: number | null; sort_order: number };
 export type Parcel = { id: string; tract_id: string; county: string | null; parcel_no: string | null; deed_holder: string | null; class: string | null; acres: number | null; shape: Shape | null };
@@ -29,6 +29,7 @@ export const USES: { key: PastureUse; label: string; hint: string }[] = [
   { key: "pasture", label: "Pasture", hint: "Cattle graze it" },
   { key: "timber", label: "Timber", hint: "Not grazed" },
   { key: "row_crop", label: "Row crop", hint: "Not grazed" },
+  { key: "misc", label: "Misc", hint: "Yard, lots, buildings, ponds" },
 ];
 export const TENURES: { key: Tenure; label: string }[] = [
   { key: "owned", label: "Owned" }, { key: "rented", label: "Rented" },

@@ -200,7 +200,7 @@ function TractPanel({ land, id, herd, go, reload, safe }: { land: LandData; id: 
           <div className="flex items-center justify-between px-1"><h2 className="h2">Fields</h2>
             <button className="btn-ghost min-h-9 px-3 text-sm" onClick={() => go({ k: "newPasture", tractId: t.id, shape: null }, { kind: "tract", id: t.id })}><Pencil className="h-4 w-4" />Draw a field</button></div>
           {ps.map((p) => <PastureRow key={p.id} p={p} land={land} onClick={() => go({ k: "pasture", id: p.id }, { kind: "pasture", id: p.id })} />)}
-          <p className="px-1 pt-1 text-xs text-stone-500">Draw each field inside the yellow line and mark it Pasture, Timber or Row crop. A timber or row-crop field drawn inside a pasture takes its acres out of that pasture.</p>
+          <p className="px-1 pt-1 text-xs text-stone-500">Draw each field inside the yellow line and mark it Pasture, Timber, Row crop or Misc. A timber, row-crop or misc field drawn inside a pasture takes its acres out of that pasture.</p>
         </div>
       </>}
       <label className="block"><span className="label">Notes</span>
