@@ -10,6 +10,7 @@ import {
   TENURES, isCurrent, tenureLabel, updatePasture, updateTract, usageLabel, type CountyParcel, type LandData, type Pasture, type PastureUse, type Shape, type Tenure, type Tract,
 } from "@/lib/pasture";
 import MoveForm from "@/components/pasture/MoveForm";
+import LandNotes from "@/components/pasture/LandNotes";
 import { shortDate } from "@/lib/format";
 import type { EditApi, Mode, Sel } from "@/components/pasture/PastureMap";
 
@@ -215,7 +216,6 @@ function PastureRow({ p, land, onClick }: { p: Pasture; land: LandData; onClick:
 function TractPanel({ land, id, herd, go, reload, safe }: { land: LandData; id: string; herd: HerdRow[] | null; go: Nav; reload: () => Promise<unknown>; safe: Safe }) {
   const t = land.tracts.find((x) => x.id === id);
   const [name, setName] = useState(t?.name ?? "");
-  const [notes, setNotes] = useState(t?.notes ?? "");
   const [acres, setAcres] = useState(t?.acres != null ? String(t.acres) : "");
   if (!t) return <Back go={go} />;
   const ps = land.pastures.filter((p) => p.tract_id === t.id);
@@ -249,8 +249,7 @@ function TractPanel({ land, id, herd, go, reload, safe }: { land: LandData; id: 
           <p className="px-1 pt-1 text-xs text-stone-500">Draw each parcel inside the yellow line and mark it Pasture, Timber/Ponds, Row crop, Lots or Misc. Any parcel other than Pasture drawn inside a pasture takes its acres out of that pasture.</p>
         </div>
       </>}
-      <label className="block"><span className="label">Notes</span>
-        <textarea className="input min-h-20" value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (t.notes ?? "") && save({ notes })} /></label>
+      <LandNotes notes={land.notes} on={{ tract_id: t.id }} reload={reload} safe={safe} />
       <div className="flex flex-wrap gap-2">
         {t.shape && <button className="btn-ghost min-h-9 px-3 text-sm" onClick={() => go({ k: "editShape", target: { kind: "tract", id: t.id } })}><MapPin className="h-4 w-4" />Fix outline</button>}
         <button className="btn-danger" onClick={() => { if (confirm(`Delete ${t.name}${ps.length > 1 ? ` and its ${ps.length} parcels` : ""}? Animals on it will show no pasture.`)) safe(async () => { await deleteTract(t.id); await reload(); go({ k: "list" }, "all"); }); }}><Trash2 className="h-4 w-4" />Delete farm</button>
@@ -334,6 +333,7 @@ function PasturePanel({ land, id, herd, go, reload, safe, embedded }: { land: La
           </div>
         </div>
       </> : <p className="text-sm text-stone-600">{round1(ac)} acres of {usageLabel(p.use).toLowerCase()}. Not counted as pasture; its acres come off any pasture it sits inside.</p>}
+      {!embedded && <LandNotes notes={land.notes} on={{ pasture_id: p.id }} reload={reload} safe={safe} />}
       {!embedded && <div className="flex flex-wrap gap-2">
         {p.shape && <button className="btn-ghost min-h-9 px-3 text-sm" onClick={() => go({ k: "gates", parentId: p.id }, { kind: "pasture", id: p.id })}><DoorOpen className="h-4 w-4" />Add or remove gates</button>}
         {p.shape && <button className="btn-ghost min-h-9 px-3 text-sm" onClick={() => go({ k: "cutout", parentId: p.id, shape: null }, { kind: "pasture", id: p.id })}><Scissors className="h-4 w-4" />Cut out an area</button>}

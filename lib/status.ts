@@ -4,12 +4,14 @@
    - Customer: has bought, and bought or attended at one of the last two sales held (or bought private treaty since).
    - Cold customer: has bought before, but neither bought nor attended at either of the last two sales.
    - Warm prospect: never bought, but has attended a sale (ever) or requested a catalog in the last two years.
-   - Cold lead: everyone else.
+   - Target: came from the Angus sale-report prospect list and hasn't engaged yet.
+   - Cold lead: everyone else, including a target who scanned a mailer QR code or visited the website.
    Brian can also pick a status by hand (the person's `statuses` column). A hand pick sticks, with one exception:
-   a lead pinned as Cold lead or Warm prospect who then buys a bull becomes a Customer automatically.
+   a lead pinned as Target, Cold lead or Warm prospect who then buys a bull becomes a Customer automatically.
    Closed is only ever set by hand (died, sold out, etc.). */
 
 export const STATUSES = [
+  { key: "target", label: "Target", tone: "bg-violet-50 text-violet-800 ring-violet-200", bar: "bg-violet-300" },
   { key: "cold", label: "Cold lead", tone: "bg-sky-50 text-sky-800 ring-sky-200", bar: "bg-sky-400" },
   { key: "warm", label: "Warm prospect", tone: "bg-amber-50 text-amber-800 ring-amber-200", bar: "bg-amber-400" },
   { key: "customer", label: "Customer", tone: "bg-emerald-100 text-emerald-800 ring-emerald-300", bar: "bg-emerald-700" },
@@ -30,7 +32,9 @@ export function currentStatus(p: { statuses: string[] | null | undefined; auto_s
   const pin = pinnedStatus(p.statuses);
   const auto: StatusKey = isKey(p.auto_status) ? p.auto_status : p.head > 0 ? "customer" : "cold";
   if (!pin) return auto;
-  if ((pin === "cold" || pin === "warm") && p.head > 0) return auto;
+  if ((pin === "target" || pin === "cold" || pin === "warm") && p.head > 0) return auto;
+  // A hand-picked target who has since requested a catalog or come to a sale moves up on their own.
+  if (pin === "target" && auto === "warm") return auto;
   return pin;
 }
 

@@ -35,7 +35,7 @@ export default function Funnel({ rows, onError }: { rows: PersonRow[]; onError: 
         const n = limit[s.key] ?? STEP;
         return (
           <section key={s.key} aria-label={s.label}
-            className={`flex w-72 shrink-0 flex-col rounded-xl border bg-stone-50 transition-colors lg:w-auto lg:min-w-60 lg:flex-1 ${over === s.key ? "border-stone-400 bg-stone-100" : "border-stone-200"}`}
+            className={`flex w-72 shrink-0 flex-col rounded-xl border bg-stone-50 transition-colors lg:w-auto lg:min-w-52 lg:flex-1 ${over === s.key ? "border-stone-400 bg-stone-100" : "border-stone-200"}`}
             onDragOver={(e) => { if (dragging) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; if (over !== s.key) setOver(s.key); } }}
             onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver((o) => (o === s.key ? null : o)); }}
             onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData("text/plain") || dragging; setOver(null); setDragging(null); if (id) move(id, s.key); }}>

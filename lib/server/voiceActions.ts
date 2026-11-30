@@ -21,8 +21,8 @@ type Undo =
 const CONFIRM_OVER = 30;
 const PERSON_FIELDS = ["first_name", "last_name", "nickname", "display_name"] as const;
 const ANIMAL_FIELDS = ["name", "tattoo"] as const;
-const STATUS = ["cold", "warm", "customer", "cold_customer", "closed"] as const;
-const STATUS_LABEL: Record<string, string> = { cold: "Cold lead", warm: "Warm prospect", customer: "Customer", cold_customer: "Cold customer", closed: "Closed" };
+const STATUS = ["target", "cold", "warm", "customer", "cold_customer", "closed"] as const;
+const STATUS_LABEL: Record<string, string> = { target: "Target", cold: "Cold lead", warm: "Warm prospect", customer: "Customer", cold_customer: "Cold customer", closed: "Closed" };
 const DAYS_CALF = 240; // same as the pasture page: under ~8 months follows its mother
 
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });

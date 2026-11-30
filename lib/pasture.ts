@@ -28,7 +28,8 @@ export type PastureStats = {
   avg_age_mo: number | null; days_total: number; days_year: number; tracked_since: string | null; last_move: string | null;
 };
 export type Gate = { id: string; pasture_id: string; shape: LineString; name: string | null };
-export type LandData = { tracts: Tract[]; parcels: Parcel[]; pastures: Pasture[]; stats: Map<string, PastureStats>; gates: Gate[] };
+export type LandNote = { id: string; tract_id: string | null; pasture_id: string | null; body: string; created_by: string | null; created_at: string; updated_at: string };
+export type LandData = { tracts: Tract[]; parcels: Parcel[]; pastures: Pasture[]; stats: Map<string, PastureStats>; gates: Gate[]; notes: LandNote[] };
 
 export const USES: { key: PastureUse; label: string; hint: string }[] = [
   { key: "pasture", label: "Pasture", hint: "Cattle graze it" },
@@ -49,12 +50,13 @@ export const usageLabel = (u: string) => USES.find((x) => x.key === u)?.label ??
 const KEY = "land";
 async function loadLand(): Promise<LandData> {
   const sb = supabase();
-  const [t, pa, p, s, g] = await Promise.all([
+  const [t, pa, p, s, g, n] = await Promise.all([
     sb.from("land_tracts").select("*").order("sort_order").order("name"),
     sb.from("land_parcels").select("*").order("parcel_no"),
     sb.from("pastures").select("*").order("sort_order").order("name"),
     sb.rpc("pasture_stats"),
     sb.from("gates").select("id,pasture_id,shape,name").order("created_at"),
+    sb.from("land_notes").select("*").order("created_at", { ascending: false }),
   ]);
   if (t.error) throw t.error;
   const num = (v: unknown) => (v == null ? null : Number(v));
@@ -64,6 +66,7 @@ async function loadLand(): Promise<LandData> {
     pastures: (p.data ?? []).map((x: Pasture) => ({ ...x, acres: num(x.acres) })),
     stats: new Map(((s.data ?? []) as PastureStats[]).map((x) => [x.pasture_id, x])),
     gates: (g.data ?? []) as Gate[],
+    notes: (n.data ?? []) as LandNote[],
   };
 }
 export const landData = (force = false) => load<LandData>(KEY, loadLand, force);
@@ -241,6 +244,23 @@ export function gateLine(g: LineString): LineString {
 
 export async function deleteGate(id: string) {
   const { error } = await supabase().from("gates").delete().eq("id", id);
+  if (error) throw error;
+}
+
+/* ---------- Notes on a farm or a parcel ---------- */
+
+export async function addLandNote(on: { tract_id?: string; pasture_id?: string }, body: string) {
+  const sb = supabase();
+  const { data: me } = await sb.auth.getUser();
+  const { error } = await sb.from("land_notes").insert({ ...on, body: body.trim(), created_by: me.user?.email ?? null });
+  if (error) throw error;
+}
+export async function updateLandNote(id: string, body: string) {
+  const { error } = await supabase().from("land_notes").update({ body: body.trim() }).eq("id", id);
+  if (error) throw error;
+}
+export async function deleteLandNote(id: string) {
+  const { error } = await supabase().from("land_notes").delete().eq("id", id);
   if (error) throw error;
 }
 

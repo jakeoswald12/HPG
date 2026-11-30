@@ -13,7 +13,7 @@ export type PersonRow = {
   ranch?: string;
 };
 
-const KEY = "hpg_people_v3";
+const KEY = "hpg_people_v4";
 let mem: PersonRow[] | null = null;
 let loading: Promise<PersonRow[]> | null = null;
 const listeners = new Set<(rows: PersonRow[]) => void>();
@@ -30,13 +30,13 @@ export function refreshPeople(): Promise<PersonRow[]> {
     const sb = supabase();
     const all: PersonRow[] = [];
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await sb.from("v_customer_summary").select("*").range(from, from + 999);
+      const { data, error } = await sb.from("v_customer_summary").select("*").order("person_id").range(from, from + 999);
       if (error) return mem ?? [];
       all.push(...((data ?? []) as PersonRow[])); if (!data || data.length < 1000) break;
     }
     const ranch = new Map<string, string[]>();
     for (let from = 0; ; from += 1000) {
-      const { data } = await sb.from("person_ranch").select("person_id,ranches(name)").range(from, from + 999);
+      const { data } = await sb.from("person_ranch").select("person_id,ranches(name)").order("person_id").order("ranch_id").range(from, from + 999);
       for (const r of (data ?? []) as unknown as { person_id: string; ranches: { name: string } | null }[]) {
         if (r.ranches?.name) ranch.set(r.person_id, [...(ranch.get(r.person_id) ?? []), r.ranches.name]);
       }
