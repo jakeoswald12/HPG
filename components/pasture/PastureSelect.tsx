@@ -14,7 +14,7 @@ export default function PastureSelect({ land, value, onChange, className = "", n
         if (!ps.length) return null;
         return (
           <optgroup key={t.id} label={`${t.name}${t.tenure === "rented" ? " (rented)" : ""}`}>
-            {ps.map((p) => <option key={p.id} value={p.id}>{ps.length === 1 && p.name === "Whole farm" ? t.name : `${t.name} · ${p.name}`}</option>)}
+            {ps.map((p) => <option key={p.id} value={p.id}>{land!.pastures.filter((x) => x.tract_id === t.id).length === 1 ? t.name : `${t.name} · ${p.name}`}</option>)}
           </optgroup>
         );
       })}

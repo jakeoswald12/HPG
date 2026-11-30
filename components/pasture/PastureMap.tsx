@@ -85,7 +85,7 @@ export default function PastureMap({ land, sel, onSelect, mode, picked, draft, o
       const c = gone ? COLORS.former : COLORS[p.use] ?? COLORS.pasture;
       const lyr = L.geoJSON(p.shape as never, { style: { color: on ? "#ffffff" : c, weight: on ? 4 : 1.5, fillColor: c, fillOpacity: on ? 0.4 : gone ? 0.08 : p.use === "pasture" ? 0.18 : 0.38 } });
       const s = land.stats.get(p.id);
-      lyr.bindTooltip(`<b>${esc(p.name === "Whole farm" ? t?.name ?? p.name : p.name)}</b>${gone ? "<br>former ground" : p.use === "pasture" && s && (s.head || s.calves) ? `<br>${s.head} hd${s.calves ? ` + ${s.calves} calves` : ""}` : p.use !== "pasture" ? `<br>${p.use === "row_crop" ? "row crop" : "timber"}` : ""}`,
+      lyr.bindTooltip(`<b>${esc(land.pastures.filter((x) => x.tract_id === p.tract_id).length === 1 ? t?.name ?? p.name : p.name)}</b>${gone ? "<br>former ground" : p.use === "pasture" && s && (s.head || s.calves) ? `<br>${s.head} hd${s.calves ? ` + ${s.calves} calves` : ""}` : p.use !== "pasture" ? `<br>${p.use === "row_crop" ? "row crop" : "timber"}` : ""}`,
         { permanent: true, direction: "center", className: "pasture-label" });
       lyr.on("click", (e) => { if (cb.current.mode !== "view") return; L.DomEvent.stopPropagation(e); cb.current.onSelect({ kind: "pasture", id: p.id }); });
       lyr.eachLayer((l) => byId.current.set(`pasture:${p.id}`, l as L.Polygon));

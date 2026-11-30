@@ -154,7 +154,9 @@ export async function addPasture(p: { tract_id: string; name: string; use: Pastu
   const { data, error } = await sb.from("pastures").insert({ tract_id: p.tract_id, name: p.name, use: p.use, shape: p.shape, acres }).select("*").single();
   if (error) throw error;
   const mine = all.pastures.filter((x) => x.tract_id === p.tract_id);
-  const placeholder = mine.length === 1 && mine[0].name === "Whole farm" ? mine[0] : null;
+  const tract = all.tracts.find((t) => t.id === p.tract_id);
+  // The starting area that covers the whole ground (same acres as the ground).
+  const placeholder = mine.length === 1 && mine[0].use === "pasture" && Math.abs((mine[0].acres ?? 0) - (tract?.acres ?? 0)) < 1 ? mine[0] : null;
   if (placeholder && p.use === "pasture") {
     const s = all.stats.get(placeholder.id);
     if (!s || (s.head === 0 && s.calves === 0 && s.days_total === 0)) await sb.from("pastures").delete().eq("id", placeholder.id);
@@ -200,7 +202,13 @@ export function pastureLabel(id: string | null | undefined, land: LandData | und
   if (!p) return "";
   const t = land.tracts.find((x) => x.id === p.tract_id);
   const mine = land.pastures.filter((x) => x.tract_id === p.tract_id);
-  return mine.length === 1 && p.name === "Whole farm" ? t?.name ?? p.name : `${t?.name ?? ""} · ${p.name}`;
+  return mine.length === 1 ? t?.name ?? p.name : `${t?.name ?? ""} · ${p.name}`;
+}
+
+/** The name to show for an area: a piece of ground that's still one area just goes by the ground's name. */
+export function areaName(p: Pasture, land: LandData) {
+  const mine = land.pastures.filter((x) => x.tract_id === p.tract_id);
+  return mine.length === 1 ? land.tracts.find((t) => t.id === p.tract_id)?.name ?? p.name : p.name;
 }
 
 export const ageText = (mo: number | null | undefined) => {
