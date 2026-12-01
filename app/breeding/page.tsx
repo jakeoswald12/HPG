@@ -79,7 +79,7 @@ export default function BreedingPage() {
       </div>
       <p className="-mt-2 text-sm text-stone-500">Calves due {day(from, true)} – {day(to, true)}. <Link href="/" className="inline-flex items-center gap-1 font-medium text-brand-700 underline"><Mic className="h-3.5 w-3.5" />Or just tell Voice</Link>: &ldquo;I AI&apos;d 3257 to Sitz Cowboy this morning.&rdquo;</p>
 
-      <PendingBanner data={data} tables={["events"]} label={(b) => { const e = data.events.find((x) => x.batch_id === b); return e ? `Said ${day(e.created_at.slice(0, 10))}` : "From Voice"; }} />
+      <PendingBanner data={data} tables={["events"]} label={(b) => { const e = data.events.find((x) => x.batch_id === b); return e ? `Said ${day(new Date(e.created_at).toLocaleDateString("en-CA", { timeZone: "America/Chicago" }))}` : "From Voice"; }} />
       {entry === "one" && <OneRecord data={data} herd={herd} onDone={() => setEntry(null)} />}
       {entry === "preg" && <PregDay herd={herd} onDone={() => setEntry(null)} />}
 

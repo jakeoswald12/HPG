@@ -87,7 +87,7 @@ export function WeekBars({ items, from, to, picked, onPick, labelDone = "Calved"
           const d = count(w, true), o = count(w, false);
           return (
             <button key={w} type="button" onClick={() => onPick(picked === w ? null : w)} title={`Week of ${day(w)}: ${o} ${labelOpen.toLowerCase()}${d ? `, ${d} ${labelDone.toLowerCase()}` : ""}`}
-              className={`group flex h-full min-w-0 flex-1 flex-col justify-end rounded-t ${picked === w ? "bg-stone-100" : ""}`}>
+              className={`group flex h-full min-w-0 max-w-14 flex-1 flex-col justify-end rounded-t ${picked === w ? "bg-stone-100" : ""}`}>
               {o + d > 0 && <span className="mb-0.5 text-center text-[10px] tabular-nums text-stone-500">{o + d}</span>}
               {o > 0 && <span className={`w-full ${d ? "" : "rounded-t"} ${w === thisWeek ? "bg-brand-700" : "bg-brand-600/80 group-hover:bg-brand-600"}`} style={{ height: `${(o / max) * 100}%` }} />}
               {d > 0 && <span className={`w-full bg-stone-300 ${o ? "" : "rounded-t"}`} style={{ height: `${(d / max) * 100}%` }} />}
@@ -96,7 +96,7 @@ export function WeekBars({ items, from, to, picked, onPick, labelDone = "Calved"
         })}
       </div>
       <div className="mt-1 flex gap-[3px] border-t border-stone-200 pt-1">
-        {weeks.map((w, i) => <span key={w} className={`min-w-0 flex-1 text-center text-[10px] ${w === thisWeek ? "font-bold text-brand-700" : "text-stone-400"}`}>{i % 2 === 0 || weeks.length < 14 ? day(w).replace(/, \d{4}/, "") : ""}</span>)}
+        {weeks.map((w, i) => <span key={w} className={`min-w-0 max-w-14 flex-1 text-center text-[10px] ${w === thisWeek ? "font-bold text-brand-700" : "text-stone-400"}`}>{i % 2 === 0 || weeks.length < 14 ? day(w).replace(/, \d{4}/, "") : ""}</span>)}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-500">
         <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-brand-600/80" />{labelOpen}</span>
@@ -158,7 +158,7 @@ export function AaaPanel({ kind, season, data }: { kind: "breeding" | "calving_w
         </li>
       </ol>
       {err && <p className="mt-2 text-sm text-brand-700">{err}</p>}
-      {subs.some((s) => s.sent_at) && <div className="mt-3 border-t pt-2 text-xs text-stone-500">{subs.filter((s) => s.sent_at).map((s) => <div key={s.id} className="flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />Sent {day(s.sent_at!.slice(0, 10), true)}: {s.row_count} rows ({s.filename})</div>)}</div>}
+      {subs.some((s) => s.sent_at) && <div className="mt-3 border-t pt-2 text-xs text-stone-500">{subs.filter((s) => s.sent_at).map((s) => <div key={s.id} className="flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />Sent {day(new Date(s.sent_at!).toLocaleDateString("en-CA", { timeZone: "America/Chicago" }), true)}: {s.row_count} rows ({s.filename})</div>)}</div>}
     </Card>
   );
 }
