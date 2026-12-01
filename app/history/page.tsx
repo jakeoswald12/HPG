@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SortTh, compareValues, type SortState } from "@/components/Sortable";
 import { useEffect, useMemo, useState } from "react";
 import { money } from "@/lib/format";
+import BalancesDue from "@/components/BalancesDue";
 
 type Row = { id: string; price: number; channel: string; description: string | null; rights: string; notes: string | null; interest_label: string | null;
   lots: { lot_number: string; lot_code: string | null; lot_key: number | null; breed: string | null; consignor: string; sale_order: number | null;
@@ -72,6 +73,7 @@ export default function History() {
         <div className="card"><div className="label">Private treaty</div><div className="text-2xl font-bold tracking-tight">{money(pt.reduce((a, x) => a + Number(x.price), 0))}</div><div className="text-sm text-stone-500">{pt.length} sales</div></div>
         <div className="card"><div className="label">Top price</div><div className="text-2xl font-bold tracking-tight">{money(Math.max(0, ...auction.map((x) => Number(x.price))))}</div><div className="text-sm text-stone-500">{noSale.length} lots didn&apos;t sell</div></div>
       </div>
+      <BalancesDue />
       <div className="flex flex-col gap-2 sm:flex-row">
         <input className="input" placeholder="Buyer, ranch, lot (10 or 26-10), bull name, tattoo or reg #" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="input sm:w-48" value={sort} onChange={(e) => { setSort(e.target.value as never); setHsort(null); }}><option value="order">Sale order</option><option value="lot">Lot number</option><option value="price">Highest price</option></select>

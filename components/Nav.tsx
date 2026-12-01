@@ -7,7 +7,7 @@ import { refreshHerd } from "@/lib/animals";
 import { refreshPeople } from "@/lib/people";
 import { preloadAll } from "@/lib/preload";
 import {
-  BarChart3, BookOpen, Dna, FileText, Gavel, HandCoins, Handshake, History, LayoutGrid, Lightbulb, Mic,
+  BarChart3, BookOpen, Dna, Gavel, HandCoins, Handshake, History, LayoutGrid, Lightbulb, Mic,
   ListOrdered, Map as MapIcon, PenLine, Settings, Users, Weight, type LucideIcon,
 } from "lucide-react";
 import EarTag from "@/components/icons/EarTag";
@@ -22,7 +22,7 @@ const PRIMARY: Item[] = [
   { href: "/herd", label: "Herd", icon: EarTag, hint: "Every animal, EPDs and pedigree" },
   { href: "/pasture", label: "Farms", icon: MapIcon, hint: "Farms, pastures and who's on them" },
   { href: "/sale", label: "Sale Day", icon: Gavel, hint: "Check-in, clerking, invoices, private treaty" },
-  { href: "/history", label: "Sales History", icon: History, hint: "Every lot, buyer and price" },
+  { href: "/history", label: "Sales History", icon: History, hint: "Every lot, buyer and price; balances due" },
   { href: "/descriptions", label: "Descriptions", icon: PenLine, hint: "Sale book write-ups" },
   { href: "/catalogs", label: "Sale Books", icon: BookOpen, hint: "Flip through past sale catalogs" },
 ];
@@ -30,7 +30,6 @@ const MORE: Item[] = [
   { href: "/breeding", label: "Breeding", icon: Sperm as LucideIcon, hint: "Breeding book: AI, bulls out, preg checks, due dates, AAA upload" },
   { href: "/calving", label: "Calves", icon: Weight, hint: "Calving book, weaning weights, sire checks, AAA upload" },
   { href: "/analytics", label: "Genetics", icon: Dna, hint: "Report card, sire lines, price drivers, matings, herd trends" },
-  { href: "/reports", label: "Reports", icon: FileText, hint: "Balances due, buyer lists" },
   { href: "/credits", label: "Credits", icon: HandCoins, hint: "Credits owed to customers" },
   { href: "/insights", label: "Insights", icon: Lightbulb, hint: "Research reports on sales and the herd" },
   { href: "/web-activity", label: "Analytics", icon: BarChart3, hint: "Website visitors, catalog requests and bull interest" },
@@ -41,8 +40,8 @@ const TABS: Item[] = [
   { href: "/people", label: "People", icon: Users },
   { href: "/herd", label: "Herd", icon: EarTag },
 ];
-// Phone "More" panel, three across: Farms, Breeding, Calves / Genetics, Sale Books, Reports / Sales History, Credits, Insights / …
-const SHEET_ORDER = ["/pasture", "/breeding", "/calving", "/analytics", "/catalogs", "/reports", "/history", "/credits", "/insights", "/web-activity", "/descriptions", "/sale-order", "/sale", "/admin"];
+// Phone "More" panel, three across: Farms, Breeding, Calves / Genetics, Sale Books, Sales History / Credits, Insights, Analytics / …
+const SHEET_ORDER = ["/pasture", "/breeding", "/calving", "/analytics", "/catalogs", "/history", "/credits", "/insights", "/web-activity", "/descriptions", "/sale-order", "/sale", "/admin"];
 const ORDER: Item = { href: "/sale-order", label: "Sale Order", icon: ListOrdered, hint: "Lot numbers for the next sale" };
 const ALL = [...PRIMARY, ...MORE, ORDER, { href: "/private-treaty", label: "Private Treaty", icon: Handshake }];
 
@@ -50,7 +49,7 @@ const ALL = [...PRIMARY, ...MORE, ORDER, { href: "/private-treaty", label: "Priv
 const byHref = (h: string) => ALL.find((i) => i.href === h)!;
 const GROUPS: { title: string; items: Item[] }[] = [
   { title: "Main", items: ["/", "/people", "/herd", "/pasture"].map(byHref) },
-  { title: "Tools", items: ["/breeding", "/calving", "/analytics", "/reports", "/insights", "/web-activity"].map(byHref) },
+  { title: "Tools", items: ["/breeding", "/calving", "/analytics", "/insights", "/web-activity"].map(byHref) },
   { title: "Sale", items: ["/history", "/descriptions", "/sale-order", "/catalogs", "/credits", "/sale"].map(byHref) },
 ];
 const ADMIN = byHref("/admin");
