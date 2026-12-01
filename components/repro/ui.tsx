@@ -143,7 +143,7 @@ export function AaaPanel({ kind, season, data }: { kind: "breeding" | "calving_w
           <button className="btn min-h-10" disabled={!!busy || !check?.rows} onClick={() => run("file", async () => { await aaaDownload(kind, season, all); })}>
             <Download className="h-4 w-4" />{busy === "file" ? "Making the file…" : `Download ${name}`}
           </button>
-          <span className="text-xs text-stone-500">Filled into AAA&apos;s own spreadsheet{tpl ? ` (saved from AAA Login ${day(tpl.fetched_at.slice(0, 10), true)})` : ""}. Keep the file name as is.</span>
+          <span className="text-xs text-stone-500">Filled into AAA&apos;s own spreadsheet{tpl ? ` (saved from AAA Login ${day(new Date(tpl.fetched_at).toLocaleDateString("en-CA", { timeZone: "America/Chicago" }), true)})` : ""}. Keep the file name as is.</span>
         </li>
         <li className="flex flex-wrap items-center gap-2">
           <span className="font-semibold">3.</span>
