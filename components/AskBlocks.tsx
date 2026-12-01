@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, ChevronRight, FileText, Undo2, UserRound, X } from "lucide-react";
 import { HBars } from "@/components/viz/More";
 import { LineChart } from "@/components/viz/LineChart";
@@ -13,9 +13,38 @@ export type Card = { kind: string; href: string; title: string; subtitle?: strin
 export type Block =
   | { type: "table"; title: string; columns: { key: string; label: string; align?: "left" | "right"; format?: "money" | "number" | "text" }[]; rows: Record<string, string | number | null>[] }
   | { type: "chart"; title: string; kind: "bar" | "line"; unit?: "money" | "number"; series: { label: string; points: { x: string; y: number }[] }[] }
+  | ChoicesBlockT
   | RecordsBlockT;
 
-export type RecordsBlockT = { type: "records"; batch_id: string; title: string; rows: { id: string; type: string; cells: [string, string][]; guessed: string[]; warn?: string }[]; highlight: Record<string, string[]>; problems: string[] };
+export type RecordsBlockT = { type: "records"; batch_id: string; title: string; rows: { id: string; type: string; cells: [string, string][]; guessed: string[]; warn?: string }[]; highlight: Record<string, string[]>; problems: string[]; approved?: boolean };
+export type ChoicesBlockT = { type: "choices"; question: string; options: { label: string; detail?: string; reply: string; href?: string }[] };
+
+/** When Brian approves or throws out records by voice, the card on screen catches up. */
+export function announceRecords(updates: { batch_id: string; state: "approved" | "discarded" }[] | undefined) {
+  (updates ?? []).forEach((u) => window.dispatchEvent(new CustomEvent("hpg-records", { detail: u })));
+}
+
+/* More than one record could be the one he meant: tap one (or just say which). */
+export function ChoicesCard({ b, onPick }: { b: ChoicesBlockT; onPick: (reply: string, label: string) => void }) {
+  const [picked, setPicked] = useState<number | null>(null);
+  return (
+    <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+      <div className="border-b border-stone-100 px-4 py-3 text-[15px] font-semibold">{b.question}</div>
+      <div className="divide-y divide-stone-100">
+        {b.options.map((o, i) => (
+          <div key={i} className={`flex items-center gap-2 px-2 ${picked !== null && picked !== i ? "opacity-40" : ""}`}>
+            <button type="button" disabled={picked !== null} onClick={() => { setPicked(i); onPick(o.reply, o.label); }}
+              className={`flex min-h-14 flex-1 flex-col items-start justify-center rounded-lg px-2 py-2 text-left ${picked === i ? "bg-brand-50 ring-1 ring-brand-300" : "hover:bg-stone-50"}`}>
+              <span className="text-[16px] font-medium">{o.label}</span>
+              {o.detail && <span className="text-sm text-stone-500">{o.detail}</span>}
+            </button>
+            {o.href && <Link href={o.href} className="rounded-lg p-2 text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Open record"><ChevronRight className="h-5 w-5" /></Link>}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const fmtVal = (v: string | number | null, f?: string) =>
   v == null || v === "" ? "—" : f === "money" ? money(Number(v)) : f === "number" && typeof v === "number" ? v.toLocaleString() : String(v);
@@ -127,7 +156,12 @@ function ChangeCard({ c }: { c: Change }) {
 /* What Voice heard, as a table to approve before it goes in the breeding/calving book.
    Cells the app filled in itself (the bull in that pasture, today's date, the due date…) are highlighted. */
 export function RecordsCard({ b }: { b: RecordsBlockT }) {
-  const [state, setState] = useState<"pending" | "busy" | "approved" | "discarded" | "undone">("pending");
+  const [state, setState] = useState<"pending" | "busy" | "approved" | "discarded" | "undone">(b.approved ? "approved" : "pending");
+  useEffect(() => {
+    const on = (e: Event) => { const d = (e as CustomEvent<{ batch_id: string; state: "approved" | "discarded" }>).detail; if (d.batch_id === b.batch_id) setState(d.state); };
+    window.addEventListener("hpg-records", on);
+    return () => window.removeEventListener("hpg-records", on);
+  }, [b.batch_id]);
   const [removed, setRemoved] = useState<Set<string>>(new Set());
   const [err, setErr] = useState<string | null>(null);
   const cols = [...new Set(b.rows.flatMap((r) => r.cells.map(([k]) => k)))];

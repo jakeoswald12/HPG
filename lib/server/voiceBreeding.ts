@@ -9,7 +9,7 @@ import { addDays, cowSeason, currentBreedingSeason, day, daysBetween, heatWatch,
    highlighted. Nothing counts until he taps Approve (or says "approve"/"looks good"). */
 
 type SB = Awaited<ReturnType<typeof serverSupabase>>;
-export type RecordsBlock = { type: "records"; batch_id: string; title: string; rows: ShownRow[]; highlight: Record<string, string[]>; problems: string[] };
+export type RecordsBlock = { type: "records"; batch_id: string; title: string; rows: ShownRow[]; highlight: Record<string, string[]>; problems: string[]; approved?: boolean };
 
 const recordSchema = z.object({
   type: z.enum(["ai", "natural", "preg_check", "calving", "weaning"]).describe("ai = artificially inseminated; natural = bred by a bull in the pasture (seen bred, or he says she's bred); preg_check = pregnancy check result; calving = a calf was born; weaning = a weaning weight"),
@@ -30,7 +30,17 @@ const recordSchema = z.object({
   notes: z.string().optional(),
 });
 
-export function breedingTools(sb: SB, email: string, said: () => string, addBlock: (b: RecordsBlock) => void) {
+export function breedingTools(sb: SB, email: string, said: () => string, addBlock: (b: RecordsBlock) => void, onUpdate: (u: { batch_id: string; state: "approved" | "discarded" }) => void = () => {}) {
+  async function settle(batch_id: string, action: "approve" | "discard") {
+    let n = 0;
+    for (const t of ["breeding_events", "calvings", "weanings"] as const) {
+      const q = action === "approve"
+        ? sb.from(t).update({ status: "confirmed", confirmed_at: new Date().toISOString(), confirmed_by: email }).eq("batch_id", batch_id).eq("status", "pending").select("id")
+        : sb.from(t).delete().eq("batch_id", batch_id).eq("status", "pending").select("id");
+      const { data } = await q; n += data?.length ?? 0;
+    }
+    return n;
+  }
   return {
     log_herd_records: tool({
       description: `Log breeding records (AI, natural/pasture breeding, preg check), calvings and weaning weights from what Brian says. Give one record per cow; several at once is fine (a whole preg-check run). The app finds each cow by tag, matches the bull, uses the bull in her pasture when he doesn't name one, figures the due date, and shows Brian a table to approve. Records stay pending until he approves. Don't ask him to confirm details first: log it, and the table shows him what the app guessed. Only ask a question when the tool returns a problem it can't solve (unknown tag, no bull).`,
@@ -39,7 +49,15 @@ export function breedingTools(sb: SB, email: string, said: () => string, addBloc
         const { prepared, problems } = await prepareRecords(sb, records, { voice: true, said: said() });
         let saved: { batch_id: string; rows: ShownRow[] } | null = null;
         if (prepared.length) saved = await saveRecords(sb, prepared, { voice: true, said: said(), email });
-        if (saved) addBlock({ type: "records", batch_id: saved.batch_id, title: titleFor(records.map((r) => r.type)), rows: saved.rows, highlight: GUESS_COLUMNS, problems: problems.map((p) => p.error) });
+        // One clean record (one cow, nothing the app had to warn about) goes straight in, with Undo on the card.
+        // Several at once, or anything with a warning or a problem, waits for Brian's okay.
+        const clean = !!saved && saved.rows.length === 1 && !problems.length && !saved.rows[0].warn;
+        if (clean && saved) await settle(saved.batch_id, "approve");
+        if (saved) addBlock({ type: "records", batch_id: saved.batch_id, title: titleFor(records.map((r) => r.type)), rows: saved.rows, highlight: GUESS_COLUMNS, problems: problems.map((p) => p.error), approved: clean });
+        if (clean) return {
+          saved: true, rows: saved?.rows.map((r) => ({ ...Object.fromEntries(r.cells), filled_in_by_app: r.guessed })),
+          tell_brian: "It's saved (he can tap Undo). Say in one short sentence what you recorded.",
+        };
         return {
           logged_pending_approval: saved?.rows.length ?? 0,
           rows: saved?.rows.map((r) => ({ ...Object.fromEntries(r.cells), filled_in_by_app: r.guessed, warning: r.warn })),
@@ -53,13 +71,8 @@ export function breedingTools(sb: SB, email: string, said: () => string, addBloc
       description: "Approve or throw out the records just logged, when Brian says 'approve', 'looks good', 'save it', or 'scrap that'. Uses the batch from the last log_herd_records.",
       inputSchema: z.object({ batch_id: z.string(), action: z.enum(["approve", "discard"]) }),
       execute: async ({ batch_id, action }) => {
-        let n = 0;
-        for (const t of ["breeding_events", "calvings", "weanings"] as const) {
-          const q = action === "approve"
-            ? sb.from(t).update({ status: "confirmed", confirmed_at: new Date().toISOString(), confirmed_by: email }).eq("batch_id", batch_id).eq("status", "pending").select("id")
-            : sb.from(t).delete().eq("batch_id", batch_id).eq("status", "pending").select("id");
-          const { data } = await q; n += data?.length ?? 0;
-        }
+        const n = await settle(batch_id, action);
+        if (n) onUpdate({ batch_id, state: action === "approve" ? "approved" : "discarded" });
         return { [action === "approve" ? "approved" : "discarded"]: n };
       },
     }),

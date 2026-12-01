@@ -129,6 +129,31 @@ export function watchForSilence(stream: MediaStream, h: { onSpeech?: () => void;
   return stop;
 }
 
+/** Listens alongside a recording and reports whether anyone actually spoke, so an accidental tap
+    with nothing said can be thrown away instead of sent. If the phone can't measure it, assume he spoke. */
+export function speechMeter(stream: MediaStream) {
+  let heard = false, stopped = false;
+  const c = beepCtx();
+  if (!c) return { heard: () => true, stop: () => {} };
+  let src: MediaStreamAudioSourceNode;
+  try { src = c.createMediaStreamSource(stream); } catch { return { heard: () => true, stop: () => {} }; }
+  const an = c.createAnalyser(); an.fftSize = 1024; src.connect(an);
+  const buf = new Float32Array(an.fftSize);
+  const t0 = performance.now(); let floor = 0.01, loudFor = 0;
+  const tick = () => {
+    if (stopped) return;
+    an.getFloatTimeDomainData(buf);
+    let sum = 0; for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+    const rms = Math.sqrt(sum / buf.length);
+    if (performance.now() - t0 < 300) floor = Math.max(floor, rms);
+    else if (rms > Math.max(0.03, floor * 2.5)) { loudFor += 80; if (loudFor >= 240) heard = true; }
+    else { loudFor = 0; floor = floor * 0.98 + rms * 0.02; }
+    setTimeout(tick, 80);
+  };
+  tick();
+  return { heard: () => heard, stop: () => { stopped = true; try { src.disconnect(); } catch { /* ignore */ } } };
+}
+
 /* Keep the phone's screen awake during a hands-free conversation (a locked phone stops listening). */
 let lock: { release: () => Promise<void> } | null = null;
 export async function keepAwake(on: boolean) {
