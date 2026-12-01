@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Mic } from "lucide-react";
+import { Headphones, Mic } from "lucide-react";
+import { chime, getVoicePref, keepAwake, setVoicePref, speak as say, stopSpeaking, unlockAudio, watchForSilence, type VoicePref } from "@/lib/speech";
 import { supabase } from "@/lib/supabase/client";
 import { trackEvent } from "@/lib/usage";
 
@@ -24,7 +25,17 @@ export default function Ask(_props: { name?: string | null }) { void _props;
   const autoStop = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState(0);
-  const [speak, setSpeak] = useState(true);
+  const [voicePref, setVoicePrefState] = useState<VoicePref>("doug");
+  useEffect(() => { setVoicePrefState(getVoicePref()); }, []);
+  const pickVoice = (v: VoicePref) => { setVoicePrefState(v); setVoicePref(v); unlockAudio(); if (v !== "off") say(v === "doug" ? "Doug here." : "Betty here.", v); else stopSpeaking(); };
+  // Hands-free: after each answer is read out, it listens again on its own and sends when he stops talking.
+  const [hands, setHandsState] = useState(false);
+  const handsRef = useRef(false);
+  const setHands = (on: boolean) => { handsRef.current = on; setHandsState(on); keepAwake(on); };
+  const vadStop = useRef<(() => void) | null>(null);
+  const micRef = useRef<() => void>(() => {});
+  const [speaking, setSpeaking] = useState(false);
+  const starting = useRef(false);
   const rec = useRef<SR | null>(null);
   const heard = useRef("");
   const bottom = useRef<HTMLDivElement>(null);
@@ -53,7 +64,9 @@ export default function Ask(_props: { name?: string | null }) { void _props;
     } finally { clearInterval(stageTimer); setBusy(false); setStage(0); }
     trackEvent("ask", { mode: via, ok: answer.content !== TOO_LONG && !/^(Sorry|I couldn't get)/.test(answer.content), seconds: (Date.now() - t0) / 1000 });
     setMsgs([...next, answer]);
-    if (speak && answer.content && "speechSynthesis" in window) { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(answer.content)); }
+    const voice = handsRef.current && voicePref === "off" ? "doug" : voicePref; // hands-free always talks back
+    if (answer.content && voice !== "off") { setSpeaking(true); await say(answer.content, voice); setSpeaking(false); }
+    if (handsRef.current) setTimeout(() => { if (handsRef.current && !recorder.current && !starting.current) micRef.current(); }, 250);
   }
 
   // Voice: record the audio (works on iPhone home-screen apps too) and transcribe it on our server.
@@ -62,8 +75,9 @@ export default function Ask(_props: { name?: string | null }) { void _props;
     if (voice === "transcribing" || busy) return;
     if (voice === "listening") { stopAndSend(); return; }
     setNote(null); setText(""); heard.current = "";
-    window.speechSynthesis?.cancel();
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { setNote("Voice isn't available here. Type it instead."); return; }
+    stopSpeaking(); setSpeaking(false); unlockAudio();
+    starting.current = true;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { starting.current = false; setNote("Voice isn't available here. Type it instead."); return; }
     try {
       const s = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.current = s;
@@ -74,8 +88,17 @@ export default function Ask(_props: { name?: string | null }) { void _props;
       recorder.current = r;
       r.start(250);
       setVoice("listening");
+      starting.current = false;
       autoStop.current = setTimeout(() => stopAndSend(), 90_000);
+      if (handsRef.current) {
+        chime("up");
+        vadStop.current = watchForSilence(s, {
+          onDone: () => stopAndSend(),
+          onIdle: () => { cancelListening(); setHands(false); chime("down"); setNote("Hands-free paused: I didn't hear anything. Tap the button to keep going."); },
+        });
+      }
     } catch {
+      starting.current = false;
       setNote("I need permission to use the microphone. Allow it in your phone's settings for this app, or type it instead.");
       return;
     }
@@ -95,7 +118,21 @@ export default function Ask(_props: { name?: string | null }) { void _props;
     } catch { /* live text is optional */ }
   }
 
+  // Hands-free gave up waiting: stop the mic without sending anything.
+  function cancelListening() {
+    vadStop.current?.(); vadStop.current = null;
+    if (autoStop.current) clearTimeout(autoStop.current);
+    try { rec.current?.stop(); } catch { /* ignore */ }
+    rec.current = null;
+    const r = recorder.current; recorder.current = null;
+    if (r) { r.onstop = () => stream.current?.getTracks().forEach((t) => t.stop()); try { r.stop(); } catch { /* ignore */ } }
+    else stream.current?.getTracks().forEach((t) => t.stop());
+    setVoice("idle");
+  }
+
   function stopAndSend() {
+    vadStop.current?.(); vadStop.current = null;
+    if (handsRef.current) chime("down");
     if (autoStop.current) clearTimeout(autoStop.current);
     try { rec.current?.stop(); } catch { /* ignore */ }
     rec.current = null;
@@ -115,11 +152,44 @@ export default function Ask(_props: { name?: string | null }) { void _props;
       } catch { problem = "I couldn't hear that clearly. Try again, or type it instead."; }
       if (!q) q = heard.current.trim();
       setVoice("idle");
+      if (q && handsRef.current && /^\W*(that'?s (all|it)|that is all|we'?re done|i'?m done|stop listening|goodbye|bye)\b/i.test(q)) {
+        setHands(false); setText(""); say("Okay. Talk to you later.", voicePref === "off" ? "doug" : voicePref); return;
+      }
       if (q) { setText(q); ask(q, "voice"); }
+      else if (handsRef.current) setTimeout(() => { if (!recorder.current && !starting.current) micRef.current(); }, 300);
       else { trackEvent("ask_voice_missed", { mode: "voice", ok: false }); setNote(problem ?? "I didn't catch anything. Tap the button and try again."); }
     };
     try { r.stop(); } catch { setVoice("idle"); }
   }
+
+  micRef.current = mic;
+  function toggleHands() {
+    unlockAudio();
+    if (hands) { setHands(false); cancelListening(); stopSpeaking(); setSpeaking(false); chime("down"); return; }
+    setHands(true); setNote(null);
+    if (voice === "idle" && !busy) mic();
+  }
+  const voicePicker = (big: boolean) => (
+    <div className={`flex flex-wrap items-center gap-2 ${big ? "justify-center" : ""}`}>
+      <span className={`text-stone-600 ${big ? "" : "text-sm"}`}>Voice</span>
+      <div className="inline-flex rounded-lg bg-stone-100 p-0.5">
+        {(["doug", "betty", "off"] as const).map((v) => (
+          <button key={v} type="button" onClick={() => pickVoice(v)} className={`rounded-md px-3 font-semibold ${big ? "py-1.5 text-[15px]" : "py-1 text-sm"} ${voicePref === v ? "bg-white text-stone-900 shadow-sm" : "text-stone-500"}`}>
+            {v === "doug" ? "Doug" : v === "betty" ? "Betty" : "Off"}
+          </button>))}
+      </div>
+      <button type="button" onClick={toggleHands} className={`inline-flex items-center gap-1.5 rounded-lg px-3 font-semibold ring-1 ring-inset ${big ? "py-1.5 text-[15px]" : "py-1 text-sm"} ${hands ? "bg-emerald-600 text-white ring-emerald-600" : "bg-white text-stone-700 ring-stone-200"}`}>
+        <Headphones className="h-4 w-4" />Hands-free {hands ? "on" : "off"}
+      </button>
+    </div>
+  );
+  const handsBanner = hands && (
+    <div className="flex items-center gap-3 rounded-xl bg-emerald-50 px-4 py-2.5 text-[15px] text-emerald-900 ring-1 ring-emerald-200">
+      <Headphones className="h-5 w-5 shrink-0" />
+      <span className="flex-1">{listening ? "Listening… just talk. It sends when you stop." : voice === "transcribing" ? "Got it…" : busy ? "Working on it…" : speaking ? "Talking… tap the mic to cut in." : "Hands-free is on."} <span className="text-emerald-700">Say &ldquo;that&apos;s all&rdquo; to stop.</span></span>
+      <button type="button" onClick={toggleHands} className="rounded-lg bg-white px-3 py-1 text-sm font-semibold ring-1 ring-emerald-300">Stop</button>
+    </div>
+  );
 
   return (
     <div className="mx-auto w-full max-w-[1800px] flex min-h-[calc(100dvh-164px)] flex-col md:min-h-dvh px-4 md:px-5 py-6 md:py-8">
@@ -145,10 +215,12 @@ export default function Ask(_props: { name?: string | null }) { void _props;
             <input className="input min-h-14 text-lg" placeholder={listening ? "Your words will show up here…" : "Or type a question or a change"} value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="send" />
           </form>
           {note && <p className="text-center text-[15px] text-brand-700">{note}</p>}
-          <label className="flex items-center justify-center gap-2 text-stone-600"><input type="checkbox" className="h-5 w-5" checked={speak} onChange={(e) => setSpeak(e.target.checked)} /> Read answers out loud</label>
+          {voicePicker(true)}
+          {handsBanner}
         </div>
       ) : (
         <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] -mx-4 border-t border-stone-200/70 bg-[var(--bg)]/95 px-4 pb-3 pt-3 backdrop-blur md:bottom-0">
+          {handsBanner && <div className="mb-2">{handsBanner}</div>}
           <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
             <input className="input min-h-14 min-w-0 flex-1 rounded-lg px-5 text-lg" placeholder={listening ? "Listening…" : voice === "transcribing" ? "Transcribing…" : "Say or type more"} value={text} onChange={(e) => setText(e.target.value)} />
             <button type="button" onClick={mic} disabled={busy || voice === "transcribing"} aria-label={listening ? "Tap to Send" : "Tap and Talk"}
@@ -158,8 +230,8 @@ export default function Ask(_props: { name?: string | null }) { void _props;
           </form>
           {note && <p className="mt-2 text-sm text-brand-700">{note}</p>}
           <div className="mt-2 flex items-center justify-between text-sm text-stone-500">
-            <label className="flex items-center gap-2"><input type="checkbox" checked={speak} onChange={(e) => setSpeak(e.target.checked)} /> Read answers out loud</label>
-            <button type="button" className="font-medium underline" onClick={() => { setMsgs([]); window.speechSynthesis?.cancel(); window.scrollTo(0, 0); }}>Start over</button>
+            {voicePicker(false)}
+            <button type="button" className="font-medium underline" onClick={() => { setMsgs([]); stopSpeaking(); setSpeaking(false); window.scrollTo(0, 0); }}>Start over</button>
           </div>
         </div>
       )}
