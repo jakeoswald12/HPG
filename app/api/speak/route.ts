@@ -22,7 +22,8 @@ export async function GET(req: Request) {
 
   const key = process.env.ELEVENLABS_API_KEY;
   const pick = u.searchParams.get("m"); // for speed tests: ?m=elevenlabs/eleven-flash-v2.5 (gateway) or ?m=direct:eleven_multilingual_v2
-  const directModel = pick?.startsWith("direct:") ? pick.slice(7) : process.env.ELEVENLABS_MODEL || "eleven_flash_v2_5";
+  const directModel = pick?.startsWith("direct:") ? pick.slice(7) : process.env.ELEVENLABS_MODEL || "eleven_multilingual_v2";
+  // Multilingual v2: ElevenLabs' most natural steady voice, ~0.8s to first sound in testing (Flash ~0.5–1.2s, gateway v4 Turbo ~11s).
   if (key && (!pick || pick.startsWith("direct:"))) {
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice.id}/stream?output_format=mp3_44100_128`, {
       method: "POST", headers: { "xi-api-key": key, "Content-Type": "application/json", Accept: "audio/mpeg" },
