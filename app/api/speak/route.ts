@@ -3,6 +3,7 @@ import { serverSupabase } from "@/lib/supabase/server";
 import { VOICES, type VoiceName } from "@/lib/voices";
 
 export const maxDuration = 60;
+const MODELS = ["elevenlabs/eleven-v4-turbo", "elevenlabs/eleven-flash-v2.5"];
 
 /* Read an answer out loud in a real voice (ElevenLabs): Doug or Betty.
    GET so the phone can start playing while the audio is still coming in.
@@ -29,12 +30,16 @@ export async function GET(req: Request) {
     console.error("elevenlabs direct failed", r.status, await r.text().catch(() => ""));
   }
 
-  for (const model of ["elevenlabs/eleven-v4-turbo", "elevenlabs/eleven-flash-v2.5"]) {
+  const pick = u.searchParams.get("m"); // for speed tests: ?m=elevenlabs/eleven-flash-v2.5
+  const models = pick && /^elevenlabs\/[a-z0-9.\-]+$/.test(pick) ? [pick] : MODELS;
+  for (const model of models) {
     try {
       const s = streamSpeech({ model: gateway.speechModel(model), text, voice: voice.id, outputFormat: { type: "audio/mpeg" }, abortSignal: AbortSignal.timeout(40_000) });
       // Wait for the first chunk so a failure here can fall through to the next model (or the phone's own voice).
       const it = s.audioStream[Symbol.asyncIterator]();
+      const t0 = Date.now();
       const first = await it.next();
+      console.log("speech first chunk", model, Date.now() - t0, "ms");
       if (first.done || !first.value?.length) throw new Error("no audio");
       const body = new ReadableStream<Uint8Array>({
         start(c) { c.enqueue(first.value); },
