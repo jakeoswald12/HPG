@@ -4,7 +4,7 @@ import { Mic } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { trackEvent } from "@/lib/usage";
 
-import { AskCards, AskChart, AskTable, ChangeCards, type Block, type Card, type Change } from "@/components/AskBlocks";
+import { AskCards, AskChart, AskTable, ChangeCards, RecordsCard, type Block, type Card, type Change } from "@/components/AskBlocks";
 
 type Msg = { role: "user" | "assistant"; content: string; cards?: Card[]; blocks?: Block[]; changes?: Change[] };
 
@@ -128,7 +128,7 @@ export default function Ask(_props: { name?: string | null }) { void _props;
           <div key={i} className={m.role === "user" ? "text-right" : ""}>
             <div className={`inline-block max-w-full rounded-2xl px-4 py-3 text-lg ${m.role === "user" ? "bg-stone-900 text-white" : "border border-stone-200 bg-white"}`}>{m.content}</div>
             {m.changes && m.changes.length > 0 && <div className="mt-3 text-left"><ChangeCards changes={m.changes} /></div>}
-            {m.blocks?.map((b, j) => <div key={j} className="mt-3 text-left">{b.type === "table" ? <AskTable b={b} /> : <AskChart b={b} />}</div>)}
+            {m.blocks?.map((b, j) => <div key={j} className="mt-3 text-left">{b.type === "table" ? <AskTable b={b} /> : b.type === "records" ? <RecordsCard b={b} /> : <AskChart b={b} />}</div>)}
             {m.cards && m.cards.length > 0 && <div className="mt-3 text-left"><AskCards cards={m.cards} /></div>}
           </div>
         ))}

@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { CheckCircle2, ChevronRight, FileText, Undo2, UserRound } from "lucide-react";
+import { Fragment, useState } from "react";
+import { AlertTriangle, CheckCircle2, ChevronRight, FileText, Undo2, UserRound, X } from "lucide-react";
 import { HBars } from "@/components/viz/More";
 import { LineChart } from "@/components/viz/LineChart";
 import { SERIES } from "@/components/viz/core";
@@ -12,7 +12,10 @@ import { useSortable, SortTh } from "@/components/Sortable";
 export type Card = { kind: string; href: string; title: string; subtitle?: string };
 export type Block =
   | { type: "table"; title: string; columns: { key: string; label: string; align?: "left" | "right"; format?: "money" | "number" | "text" }[]; rows: Record<string, string | number | null>[] }
-  | { type: "chart"; title: string; kind: "bar" | "line"; unit?: "money" | "number"; series: { label: string; points: { x: string; y: number }[] }[] };
+  | { type: "chart"; title: string; kind: "bar" | "line"; unit?: "money" | "number"; series: { label: string; points: { x: string; y: number }[] }[] }
+  | RecordsBlockT;
+
+export type RecordsBlockT = { type: "records"; batch_id: string; title: string; rows: { id: string; type: string; cells: [string, string][]; guessed: string[]; warn?: string }[]; highlight: Record<string, string[]>; problems: string[] };
 
 const fmtVal = (v: string | number | null, f?: string) =>
   v == null || v === "" ? "—" : f === "money" ? money(Number(v)) : f === "number" && typeof v === "number" ? v.toLocaleString() : String(v);
@@ -117,6 +120,69 @@ function ChangeCard({ c }: { c: Change }) {
           {state === "undoing" ? "Undoing…" : "Undo"}
         </button>
       )}
+    </div>
+  );
+}
+
+/* What Voice heard, as a table to approve before it goes in the breeding/calving book.
+   Cells the app filled in itself (the bull in that pasture, today's date, the due date…) are highlighted. */
+export function RecordsCard({ b }: { b: RecordsBlockT }) {
+  const [state, setState] = useState<"pending" | "busy" | "approved" | "discarded" | "undone">("pending");
+  const [removed, setRemoved] = useState<Set<string>>(new Set());
+  const [err, setErr] = useState<string | null>(null);
+  const cols = [...new Set(b.rows.flatMap((r) => r.cells.map(([k]) => k)))];
+  const live = b.rows.filter((r) => !removed.has(r.id));
+  async function act(action: "approve" | "discard" | "undo") {
+    setState("busy"); setErr(null);
+    try {
+      const r = await fetch("/api/records/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ batch_id: b.batch_id, action, remove: [...removed] }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error ?? "That didn't save.");
+      setState(action === "approve" ? "approved" : action === "discard" ? "discarded" : "undone");
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setState(action === "undo" ? "approved" : "pending"); }
+  }
+  const guessedCols = (r: RecordsBlockT["rows"][number]) => new Set(r.guessed.flatMap((g) => b.highlight[g] ?? [g]));
+  const done = state === "approved", gone = state === "discarded" || state === "undone";
+  const anyGuess = b.rows.some((r) => r.guessed.length);
+  return (
+    <div className={`overflow-hidden rounded-2xl border bg-white shadow-sm ${done ? "border-emerald-300" : gone ? "border-stone-200 opacity-60" : "border-amber-300"}`}>
+      <div className={`flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 ${done ? "border-emerald-100 bg-emerald-50/70" : gone ? "border-stone-100" : "border-amber-100 bg-amber-50/60"}`}>
+        <div className="text-[15px] font-semibold">{done ? `Saved: ${b.title.replace(/ to approve$/, "")}` : gone ? (state === "undone" ? "Undone" : "Thrown out") : b.title}</div>
+        {!done && !gone && anyGuess && <div className="flex items-center gap-1.5 text-xs text-amber-900"><span className="inline-block h-3 w-3 rounded-sm bg-amber-200" /> Filled in by the app: check these</div>}
+      </div>
+      <div className="max-h-[60vh] overflow-auto">
+        <table className="grid-t">
+          <thead className="sticky top-0 bg-white"><tr>{cols.map((c) => <th key={c}>{c}</th>)}{state === "pending" && <th className="w-8" />}</tr></thead>
+          <tbody>
+            {b.rows.map((r) => {
+              const g = guessedCols(r); const off = removed.has(r.id);
+              const cell = new Map(r.cells);
+              return (<Fragment key={r.id}>
+                <tr className={off ? "opacity-40 line-through" : ""}>
+                  {cols.map((c) => <td key={c} className={`whitespace-nowrap ${g.has(c) && !done && !gone ? "bg-amber-100 font-medium text-amber-950" : ""}`}>{cell.get(c) ?? ""}</td>)}
+                  {state === "pending" && <td><button type="button" aria-label="Leave this one out" title="Leave this one out" className="rounded p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+                    onClick={() => setRemoved((cur) => { const n = new Set(cur); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })}><X className="h-4 w-4" /></button></td>}
+                </tr>
+                {(r.warn || (r.guessed.length > 0 && !done && !gone)) && !off && <tr className="!border-t-0"><td colSpan={cols.length + 1} className="!pt-0 text-xs text-amber-900">
+                  {r.warn && <span className="mr-3 inline-flex items-start gap-1"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{r.warn}</span>}
+                </td></tr>}
+              </Fragment>);
+            })}
+          </tbody>
+        </table>
+      </div>
+      {b.problems.length > 0 && <div className="space-y-1 border-t border-stone-100 px-4 py-2 text-sm text-brand-700">{b.problems.map((p, i) => <p key={i}>Not logged: {p}</p>)}</div>}
+      <div className="flex flex-wrap items-center gap-2 border-t border-stone-100 px-4 py-3">
+        {(state === "pending" || state === "busy") && <>
+          <button type="button" disabled={state === "busy" || !live.length} onClick={() => act("approve")} className="btn min-h-12 flex-1 bg-brand-600 text-base hover:bg-brand-700 sm:flex-none sm:px-8">
+            {state === "busy" ? "Saving…" : `Approve${live.length > 1 ? ` all ${live.length}` : ""}`}
+          </button>
+          <button type="button" disabled={state === "busy"} onClick={() => act("discard")} className="btn-ghost min-h-12">Throw out</button>
+        </>}
+        {done && <><span className="flex items-center gap-1.5 text-sm text-emerald-800"><CheckCircle2 className="h-4 w-4" /> In the book.</span>
+          <button type="button" onClick={() => act("undo")} className="ml-auto rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-sm font-medium text-emerald-900 hover:bg-emerald-50">Undo</button></>}
+        {err && <p className="w-full text-sm text-brand-700">{err}</p>}
+      </div>
     </div>
   );
 }

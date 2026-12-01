@@ -26,6 +26,7 @@
     "@turf/union": "^7.4.0",
     "@turf/unkink-polygon": "^7.4.0",
     "ai": "^7.0.184",
+    "jszip": "^3.10.2",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.83.0",
     "next": "15.5.29",

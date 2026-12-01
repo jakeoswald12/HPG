@@ -2,13 +2,15 @@ import { generateText, tool, isStepCount } from "ai";
 import { z } from "zod";
 import { serverSupabase } from "@/lib/supabase/server";
 import { voiceTools, type Change } from "@/lib/server/voiceActions";
+import { breedingTools, type RecordsBlock } from "@/lib/server/voiceBreeding";
 
 export const maxDuration = 200;
 
 type Card = { kind: "person" | "lot" | "invoice" | "page"; href: string; title: string; subtitle?: string };
 type Block =
   | { type: "table"; title: string; columns: { key: string; label: string; align?: "left" | "right"; format?: "money" | "number" | "text" }[]; rows: Record<string, string | number | null>[] }
-  | { type: "chart"; title: string; kind: "bar" | "line"; unit?: "money" | "number"; series: { label: string; points: { x: string; y: number }[] }[] };
+  | { type: "chart"; title: string; kind: "bar" | "line"; unit?: "money" | "number"; series: { label: string; points: { x: string; y: number }[] }[] }
+  | RecordsBlock;
 
 export async function POST(req: Request) {
   const sb = await serverSupabase();
@@ -234,6 +236,7 @@ export async function POST(req: Request) {
       inputSchema: z.object({ missing: z.string() }),
       execute: async ({ missing }) => { gaps.push(missing); return { logged: true }; },
     }),
+    ...breedingTools(sb, auth.user.email ?? "", () => question, (b) => blocks.push(b)),
     ...voiceTools(sb, auth.user.email ?? "", changes, (href, title, kind) => { if (!cards.find((c) => c.href === href)) cards.push({ kind, href, title }); }),
   };
 
@@ -262,10 +265,11 @@ Brian can also tell you to change things: add a note (on a bull, cow, person, ra
 Before any change, look up the record so you have its id (find_people, find_animals, find_pastures, pasture_animals). Never guess: if more than one record could be the one he means, or none match, ask him which one in a short question and change nothing yet. If a pasture name is close but not exact, use the closest match when there's only one.
 Anything he says he's noticing about an animal (how a bull is growing, his feet, disposition, who he'd suit) goes in add_note on that animal, in his words; it feeds the Descriptions page.
 After a change, say in one short sentence what you did (e.g. "Done, moved 22 cows and their calves to the North 80."). He'll see an Undo button, so don't ask "are you sure" except where a tool asks for confirmation. If he says "undo that" or "no, that's wrong", use recent_changes and undo_change.
+Breeding, calving and weaning (his old spiral notebook): when he tells you a cow was AI'd, bred by a bull, preg checked, calved, or a calf's weaning weight, call log_herd_records right away with one record per cow, even a long list from a preg-check run ("4145 sixty days, 3301 open, 2207 ninety"). Months along = days ÷ 30. Brian refers to cows by tag number ("the 4145 cow"). Work out dates from what he says; today is ${new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" })}. If he says "bred in the last day or two", date it yesterday with a date_note. If he names the bull, pass it; if not, leave it out for a pasture breeding and the app uses the bull in that pasture. Don't read the table back: say one short sentence like "Got it, 4145 bred to Roughage Buster, due about September 9th. Check the highlighted spots and tap Approve." and read out any warning (like the app showing a different bull in that pasture) as a short question. When he says "approve", "looks good" or "save it", call approve_records with the batch_id. Turning a bull in with cows or pulling him is pasture_bull. Questions like who's due, who to watch for heat, or a cow's breeding history use breeding_status.
 If he asks for a change no tool can make (deleting records, money, invoices, sale results), say you can't do that one by voice yet and call report_gap.`,
       messages,
       tools,
-      stopWhen: isStepCount(14),
+      stopWhen: isStepCount(16),
       abortSignal: AbortSignal.timeout(175_000),
     });
     if (gaps.length) await log("gap", gaps.join(" | "));
