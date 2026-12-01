@@ -3,7 +3,8 @@ import { serverSupabase } from "@/lib/supabase/server";
 import { VOICES, type VoiceName } from "@/lib/voices";
 
 export const maxDuration = 60;
-const MODELS = ["elevenlabs/eleven-v4-turbo", "elevenlabs/eleven-flash-v2.5"];
+// Flash starts talking in well under a second; v4 Turbo through the gateway took ~11s to first sound in testing.
+const MODELS = ["elevenlabs/eleven-flash-v2.5", "elevenlabs/eleven-v4-turbo"];
 
 /* Read an answer out loud in a real voice (ElevenLabs): Doug or Betty.
    GET so the phone can start playing while the audio is still coming in.
@@ -20,18 +21,19 @@ export async function GET(req: Request) {
   const headers = { "Content-Type": "audio/mpeg", "Cache-Control": "no-store" };
 
   const key = process.env.ELEVENLABS_API_KEY;
-  if (key) {
+  const pick = u.searchParams.get("m"); // for speed tests: ?m=elevenlabs/eleven-flash-v2.5 (gateway) or ?m=direct:eleven_multilingual_v2
+  const directModel = pick?.startsWith("direct:") ? pick.slice(7) : process.env.ELEVENLABS_MODEL || "eleven_flash_v2_5";
+  if (key && (!pick || pick.startsWith("direct:"))) {
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice.id}/stream?output_format=mp3_44100_128`, {
       method: "POST", headers: { "xi-api-key": key, "Content-Type": "application/json", Accept: "audio/mpeg" },
-      body: JSON.stringify({ text, model_id: process.env.ELEVENLABS_MODEL || "eleven_flash_v2_5", voice_settings: { stability: 0.5, similarity_boost: 0.8, speed: 1.0 } }),
+      body: JSON.stringify({ text, model_id: directModel, voice_settings: { stability: 0.5, similarity_boost: 0.8, speed: 1.0 } }),
       signal: AbortSignal.timeout(30_000),
     });
-    if (r.ok && r.body) return new Response(r.body, { headers });
+    if (r.ok && r.body) return new Response(r.body, { headers: { ...headers, "X-Voice-Source": `elevenlabs:${directModel}` } });
     console.error("elevenlabs direct failed", r.status, await r.text().catch(() => ""));
   }
 
-  const pick = u.searchParams.get("m"); // for speed tests: ?m=elevenlabs/eleven-flash-v2.5
-  const models = pick && /^elevenlabs\/[a-z0-9.\-]+$/.test(pick) ? [pick] : MODELS;
+  const models = pick && !pick.startsWith("direct:") && /^elevenlabs\/[a-z0-9.\-]+$/.test(pick) ? [pick] : MODELS;
   for (const model of models) {
     try {
       const s = streamSpeech({ model: gateway.speechModel(model), text, voice: voice.id, outputFormat: { type: "audio/mpeg" }, abortSignal: AbortSignal.timeout(40_000) });
@@ -46,7 +48,7 @@ export async function GET(req: Request) {
         async pull(c) { const n = await it.next(); if (n.done) c.close(); else c.enqueue(n.value); },
         cancel() { it.return?.(); },
       });
-      return new Response(body, { headers });
+      return new Response(body, { headers: { ...headers, "X-Voice-Source": `gateway:${model}` } });
     } catch (e) {
       console.error("speech failed", model, e instanceof Error ? e.message : e);
     }
