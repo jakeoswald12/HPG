@@ -28,7 +28,7 @@ const PRIMARY: Item[] = [
 ];
 const MORE: Item[] = [
   { href: "/breeding", label: "Breeding", icon: Sperm as LucideIcon, hint: "Breeding book: AI, bulls out, preg checks, due dates, AAA upload" },
-  { href: "/calving", label: "Calving & Weaning", icon: Weight, hint: "Calving book, weaning weights, sire checks, AAA upload" },
+  { href: "/calving", label: "Calves", icon: Weight, hint: "Calving book, weaning weights, sire checks, AAA upload" },
   { href: "/analytics", label: "Genetics", icon: Dna, hint: "Report card, sire lines, price drivers, matings, herd trends" },
   { href: "/reports", label: "Reports", icon: FileText, hint: "Balances due, buyer lists" },
   { href: "/credits", label: "Credits", icon: HandCoins, hint: "Credits owed to customers" },
@@ -41,7 +41,7 @@ const TABS: Item[] = [
   { href: "/people", label: "People", icon: Users },
   { href: "/herd", label: "Herd", icon: EarTag },
 ];
-// Phone "More" panel, three across: Farms, Breeding, Calving & Weaning / Genetics, Sale Books, Reports / Sales History, Credits, Insights / …
+// Phone "More" panel, three across: Farms, Breeding, Calves / Genetics, Sale Books, Reports / Sales History, Credits, Insights / …
 const SHEET_ORDER = ["/pasture", "/breeding", "/calving", "/analytics", "/catalogs", "/reports", "/history", "/credits", "/insights", "/web-activity", "/descriptions", "/sale-order", "/sale", "/admin"];
 const ORDER: Item = { href: "/sale-order", label: "Sale Order", icon: ListOrdered, hint: "Lot numbers for the next sale" };
 const ALL = [...PRIMARY, ...MORE, ORDER, { href: "/private-treaty", label: "Private Treaty", icon: Handshake }];

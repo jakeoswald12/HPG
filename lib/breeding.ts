@@ -5,7 +5,7 @@ import { loadAll } from "@/lib/animals";
 import { addDays, todayISO, type BreedingEvent, type Calving, type PastureBull, type Sire, type Weaning } from "@/lib/repro";
 import type { RecordIn, ShownRow } from "@/lib/server/records";
 
-/* Everything the Breeding and Calving & Weaning tabs show, in one cached load (a few thousand rows at most). */
+/* Everything the Breeding and Calves tabs show, in one cached load (a few thousand rows at most). */
 export type Submission = { id: string; kind: "breeding" | "calving_weaning"; filename: string; row_count: number; label: string | null; created_by: string | null; created_at: string; sent_at: string | null };
 export type Repro = { sires: Sire[]; bulls: PastureBull[]; events: BreedingEvent[]; calvings: Calving[]; weanings: Weaning[]; submissions: Submission[]; templates: { kind: string; fetched_at: string }[] };
 

@@ -78,7 +78,7 @@ export default function CalvingPage() {
   return (
     <div className="mx-auto w-full max-w-[1800px] space-y-4 px-4 py-6 md:px-5 md:py-8">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="h1 page-title mr-auto">Calving &amp; Weaning</h1>
+        <h1 className="h1 page-title mr-auto">Calves</h1>
         <SeasonPicker value={season} options={seasons} onChange={(v) => { setSeason(v); setWeek(null); }} />
         <button className={adding ? "btn" : "btn-ghost"} onClick={() => setAdding(!adding)}><Plus className="h-4 w-4" />Log a calf</button>
       </div>

@@ -5,7 +5,7 @@ import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Upload } from "
 import { aaaCheck, aaaDownload, aaaMarkSent, approveBatch, type AaaCheck, type Repro } from "@/lib/breeding";
 import { day, seasonLabel, weekOf, addDays, todayISO, daysBetween } from "@/lib/repro";
 
-/* Pieces shared by the Breeding and Calving & Weaning tabs. */
+/* Pieces shared by the Breeding and Calves tabs. */
 
 export function SeasonPicker({ value, options, onChange }: { value: string; options: string[]; onChange: (v: string) => void }) {
   return (
