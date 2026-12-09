@@ -1,12 +1,13 @@
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_URL } from "@/lib/config";
+import { isCronRequest } from "@/lib/server/cronAuth";
 
 // Daily website summary for Brian (Vercel Cron, 7:05am Central). Emails once RESEND_API_KEY and WEB_SUMMARY_TO are set;
 // the same numbers are always on the Web Activity page.
 export async function GET(req: Request) {
-  if (process.env.CRON_SECRET && req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) return new Response("unauthorized", { status: 401 });
+  if (!isCronRequest(req)) return new Response("unauthorized", { status: 401 });
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!key) return Response.json({ skipped: "SUPABASE_SERVICE_ROLE_KEY not set" });
+  if (!key) { console.error("web-summary: SUPABASE_SERVICE_ROLE_KEY not set"); return Response.json({ skipped: "SUPABASE_SERVICE_ROLE_KEY not set" }); }
   const sb = createClient(SUPABASE_URL, key, { auth: { persistSession: false } });
   const since = new Date(Date.now() - 864e5).toISOString();
   const [{ data: reqs }, { count: unmailed }, { data: hot }, { count: visitors }, { count: favs }] = await Promise.all([
@@ -32,5 +33,6 @@ export async function GET(req: Request) {
       body: JSON.stringify({ from: process.env.EMAIL_FROM || "High Point Website <bulls@highpointbulls.com>", to: to.split(","), subject: `Website: ${reqs?.length ?? 0} new catalog request${reqs?.length === 1 ? "" : "s"}, ${unmailed ?? 0} to mail`, html: lines }) });
     sent = r.ok;
   }
+  console.log("web-summary ran", JSON.stringify({ sent, requests: reqs?.length ?? 0 }));
   return Response.json({ sent, requests: reqs?.length ?? 0, unmailed, hot: hot?.length ?? 0 });
 }

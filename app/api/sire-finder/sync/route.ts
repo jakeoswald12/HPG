@@ -4,6 +4,7 @@ import { SUPABASE_URL } from "@/lib/config";
 import { serverSupabase } from "@/lib/supabase/server";
 import { syncCalendar } from "@/lib/server/sireCalendar";
 import { abs, genex, saleBookLots, selectSires, stGenetics, toIso, type AiRow } from "@/lib/server/sireSources";
+import { isCronRequest } from "@/lib/server/cronAuth";
 
 // Refreshes everything Sire Finder shows: the AAA sale calendar, the AI studs' Angus lineups, and every bull in
 // posted Angus sale books. Brian can run it from the page (POST, his session); Vercel Cron runs it every Saturday
@@ -89,8 +90,10 @@ export async function POST() {
 }
 
 export async function GET(req: Request) {
-  if (!process.env.CRON_SECRET || req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) return new Response("unauthorized", { status: 401 });
+  if (!isCronRequest(req)) return new Response("unauthorized", { status: 401 });
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!key) return NextResponse.json({ skipped: "SUPABASE_SERVICE_ROLE_KEY not set" });
-  return NextResponse.json(await run(createClient(SUPABASE_URL, key, { auth: { persistSession: false } }) as unknown as Sb));
+  if (!key) { console.error("sire-finder sync: SUPABASE_SERVICE_ROLE_KEY not set"); return NextResponse.json({ skipped: "SUPABASE_SERVICE_ROLE_KEY not set" }); }
+  const result = await run(createClient(SUPABASE_URL, key, { auth: { persistSession: false } }) as unknown as Sb);
+  console.log("sire-finder sync ran", JSON.stringify(result).slice(0, 500));
+  return NextResponse.json(result);
 }

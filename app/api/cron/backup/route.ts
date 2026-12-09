@@ -2,6 +2,7 @@ import { gzipSync } from "node:zlib";
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_URL } from "@/lib/config";
 import { serverSupabase } from "@/lib/supabase/server";
+import { isCronRequest } from "@/lib/server/cronAuth";
 
 export const maxDuration = 300;
 
@@ -18,10 +19,7 @@ export const maxDuration = 300;
 const KEEP_DAYS = 60;
 
 export async function GET(req: Request) {
-  // Vercel Cron sends the CRON_SECRET when one is set; if none is set, it identifies itself as vercel-cron.
-  // Either way the worst a stranger could do is trigger an extra backup: nothing is returned but a summary.
-  const secret = process.env.CRON_SECRET;
-  const fromCron = secret ? req.headers.get("authorization") === `Bearer ${secret}` : (req.headers.get("user-agent") ?? "").startsWith("vercel-cron");
+  const fromCron = isCronRequest(req);
   if (!fromCron) {
     const sb = await serverSupabase();
     const { data: auth } = await sb.auth.getUser();
