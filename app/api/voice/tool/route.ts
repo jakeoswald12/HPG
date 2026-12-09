@@ -15,6 +15,8 @@ export async function POST(req: Request) {
   const { data: auth } = await sb.auth.getUser();
   if (!auth.user) return Response.json({ error: "Sign in first" }, { status: 401 });
   const { name, params, said } = (await req.json()) as { name: string; params: Json; said?: string };
+  // Voice opening pings this so the server is already running (a cold start was costing 7-8 seconds on the first lookup).
+  if (name === "__warm") return Response.json({ ok: true });
   const a = buildAssistant(sb, auth.user.email ?? "", () => said ?? "");
   const t = (a.tools as unknown as Record<string, { inputSchema: z.ZodType; execute?: (input: unknown, opts: unknown) => Promise<unknown> }>)[name];
   if (!t?.execute) return Response.json({ result: JSON.stringify({ error: `No tool called ${name}.` }) });

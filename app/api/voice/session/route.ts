@@ -1,5 +1,5 @@
 import { serverSupabase } from "@/lib/supabase/server";
-import { startLink, toolList } from "@/lib/server/elevenAgent";
+import { startLinks, toolList } from "@/lib/server/elevenAgent";
 
 export const maxDuration = 60;
 
@@ -11,10 +11,11 @@ export async function GET() {
   if (!auth.user) return Response.json({ error: "Sign in first" }, { status: 401 });
   try {
     const t0 = Date.now();
-    const url = await startLink();
+    const { url, token } = await startLinks();
     console.log(`voice session link ${Date.now() - t0}ms`);
     return Response.json({
       signed_url: url,
+      conversation_token: token,
       tools: toolList().map((t) => t.name),
       today: new Date().toLocaleDateString("en-US", { timeZone: "America/Chicago", weekday: "long", year: "numeric", month: "long", day: "numeric" }) + ` (${new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" })})`,
     });

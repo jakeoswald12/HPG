@@ -82,8 +82,8 @@ export default function Ask({ name }: { name?: string | null }) {
   const prepare = () => { prepared.current = { at: Date.now(), p: fetchSession() }; prepared.current.p.catch(() => { prepared.current = null; }); };
   useEffect(() => {
     import("@elevenlabs/client").catch(() => {});
-    prepare();
-    const t = setInterval(() => { if (!conv.current && document.visibilityState === "visible") prepare(); }, 9 * 60_000);
+    prepare(); warmTools();
+    const t = setInterval(() => { if (!conv.current && document.visibilityState === "visible") { prepare(); warmTools(); } }, 9 * 60_000);
     return () => clearInterval(t);
   }, []);
   function takeSession() {
@@ -112,23 +112,30 @@ export default function Ask({ name }: { name?: string | null }) {
       const voice = voicePref === "betty" ? "betty" : "doug";
       const tools: Record<string, (p: Record<string, unknown>) => Promise<string>> =
         Object.fromEntries((j.tools as string[]).map((n) => [n, (p: Record<string, unknown>) => runTool(n, p)]));
-      conv.current = await Conversation.startSession({
-        signedUrl: j.signed_url,
-        connectionType: "websocket",
+      const common = {
         dynamicVariables: { today: j.today, user_name: name?.split(" ")[0] ?? "Brian" },
         overrides: { tts: { voiceId: VOICES[voice].id }, agent: { firstMessage: `Hey, it's ${VOICES[voice].label}.` } },
         clientTools: tools,
         onConnect: () => { setLive("on"); keepAwake(true); chime("up"); trackEvent("ask", { mode: "live", ok: true, seconds: 0 }); },
         onDisconnect: () => { conv.current = null; prepare(); inFlight.current = 0; setWorking(null); setLive("off"); setTalking(false); keepAwake(false); chime("down"); },
-        onModeChange: ({ mode }) => setTalking(mode === "speaking"),
-        onMessage: ({ message, source }) => {
+        onModeChange: ({ mode }: { mode: string }) => setTalking(mode === "speaking"),
+        onMessage: ({ message, source }: { message: string; source: string }) => {
           const t = (message ?? "").trim();
           if (!t || /^[.\s…]*$/.test(t)) return; // silence never becomes a bubble
           if (source === "user") { lastSaid.current = t; addUser(t); setWorking("Thinking"); }
           else { addAgentText(t); setWorking(inFlight.current ? workingLabel : null); }
         },
-        onError: (m) => { console.error("live voice", m); setNote("The conversation hit a snag. Tap to start again."); },
-      });
+        onError: (m: string) => { console.error("live voice", m); setNote("The conversation hit a snag. Tap to start again."); },
+      } satisfies Partial<Parameters<typeof Conversation.startSession>[0]>;
+      // WebRTC has the phone's own echo cancellation, so Doug/Betty coming out of the speaker isn't heard as Brian talking.
+      // If it can't connect, fall back to the WebSocket link.
+      try {
+        if (!j.conversation_token) throw new Error("no WebRTC token");
+        conv.current = await Conversation.startSession({ ...common, conversationToken: j.conversation_token, connectionType: "webrtc" });
+      } catch (err) {
+        console.warn("webrtc failed, using websocket", err);
+        conv.current = await Conversation.startSession({ ...common, signedUrl: j.signed_url, connectionType: "websocket" });
+      }
     } catch (e) {
       console.error("live voice failed to start", e);
       conv.current = null; setLive("off"); setLiveBroken(true);
@@ -309,7 +316,8 @@ export default function Ask({ name }: { name?: string | null }) {
   );
 }
 
-type Session = { signed_url: string; tools: string[]; today: string };
+type Session = { signed_url: string; conversation_token: string | null; tools: string[]; today: string };
+function warmTools() { fetch("/api/voice/tool", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "__warm" }) }).catch(() => {}); }
 async function fetchSession(): Promise<Session> {
   const r = await fetch("/api/voice/session", { signal: AbortSignal.timeout(30_000) });
   const j = await r.json().catch(() => ({}));

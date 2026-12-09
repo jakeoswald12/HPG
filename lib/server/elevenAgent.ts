@@ -160,6 +160,18 @@ export async function startLink() {
   return signedUrl(await ensureAgent());
 }
 
+/** Both ways to connect: WebRTC (better echo cancellation, so the agent doesn't hear itself through the speaker)
+    and the older WebSocket link as a backup. */
+export async function startLinks() {
+  const id = cached ? cached.id : await ensureAgent();
+  const [url, token] = await Promise.all([
+    signedUrl(id),
+    call(`/conversation/token?agent_id=${id}`).then((j) => j.token as string).catch((e) => { console.error("webrtc token failed", e); return null; }),
+    cached ? ensureAgent() : null,
+  ]);
+  return { url, token };
+}
+
 export async function signedUrl(agentId: string) {
   const j = await call(`/conversation/get-signed-url?agent_id=${agentId}`);
   return j.signed_url as string;
