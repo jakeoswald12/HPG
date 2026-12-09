@@ -1,5 +1,5 @@
 import { serverSupabase } from "@/lib/supabase/server";
-import { ensureAgent, signedUrl, toolList } from "@/lib/server/elevenAgent";
+import { startLink, toolList } from "@/lib/server/elevenAgent";
 
 export const maxDuration = 60;
 
@@ -10,8 +10,9 @@ export async function GET() {
   const { data: auth } = await sb.auth.getUser();
   if (!auth.user) return Response.json({ error: "Sign in first" }, { status: 401 });
   try {
-    const agent = await ensureAgent();
-    const url = await signedUrl(agent);
+    const t0 = Date.now();
+    const url = await startLink();
+    console.log(`voice session link ${Date.now() - t0}ms`);
     return Response.json({
       signed_url: url,
       tools: toolList().map((t) => t.name),

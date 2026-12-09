@@ -70,7 +70,7 @@ function config() {
     name: NAME,
     conversation_config: {
       agent: {
-        first_message: "Doug here. What do you need?",
+        first_message: "Hey, it's Doug.",
         language: "en",
         prompt: {
           prompt: assistantPrompt("{{today}}", true) + "\nYou're talking with {{user_name}}.",
@@ -83,9 +83,13 @@ function config() {
           ],
         },
       },
-      tts: { model_id: "eleven_flash_v2", voice_id: VOICES.doug.id },
+      // Eleven v4 Turbo: ElevenLabs' newest, most natural-sounding voice model built for live agents.
+      // Numbers are turned into speech by ElevenLabs after the text is written, so the chat shows $1,173,750, not words.
+      tts: { model_id: "eleven_v4_turbo", voice_id: VOICES.doug.id, text_normalisation_type: "elevenlabs" },
       asr: { keywords: ["Angus", "SimAngus", "heifer", "preg check", "open", "AI'd", "tattoo", "EPD", "CED", "Marb", "weaning", "pasture", "Harken Hills", "Osceola"] },
-      turn: { turn_timeout: 10, ...SPEED.turn },
+      // ElevenLabs always "takes a turn" after a silence and won't let that be switched off; 30 seconds is the longest
+      // wait it allows, and the prompt tells the agent to say nothing when that happens.
+      turn: { turn_timeout: 30, ...SPEED.turn },
       conversation: { max_duration_seconds: 3600 },
     },
     platform_settings: {
@@ -99,19 +103,16 @@ function config() {
    If ElevenLabs ever rejects one of these, the agent is saved without them (see ensureAgent). */
 const SPEED = {
   prompt: { reasoning_effort: "none", thinking_budget: 0, enable_reasoning_summary: false, enable_parallel_tool_calls: true },
-  turn: {
-    speculative_turn: true,
-    // If an answer is still being worked on after 3 seconds, say a short filler instead of going quiet.
-    soft_timeout_config: {
-      timeout_seconds: 3, message: "One sec.", additional_soft_timeout_messages: ["Still pulling that up.", "Almost got it."],
-      use_llm_generated_message: false, max_soft_timeouts_per_generation: 3, pause_after_filler: true, disable_until_first_user_message: true,
-    },
-  },
+  // No canned "One sec." fillers: they ended up glued onto the front of finished answers.
+  // The heads-up before a lookup (pre_tool_speech) covers the wait instead.
+  turn: { speculative_turn: true, soft_timeout_config: { timeout_seconds: -1 } },
 };
 function withoutSpeed(cfg: ReturnType<typeof config>) {
-  const c = structuredClone(cfg) as Json & { conversation_config: { agent: { prompt: Json }; turn: Json } };
+  const c = structuredClone(cfg) as Json & { conversation_config: { agent: { prompt: Json }; turn: Json; tts: Json } };
+  c.conversation_config.tts.model_id = "eleven_flash_v2_5"; // last-resort voice model if v4 Turbo isn't accepted
   for (const k of Object.keys(SPEED.prompt)) delete c.conversation_config.agent.prompt[k];
   for (const k of Object.keys(SPEED.turn)) delete c.conversation_config.turn[k];
+  console.error("HPG Voice agent saved with fallback settings (no speed settings, Flash v2.5 voice)");
   return c;
 }
 
@@ -147,6 +148,16 @@ export async function ensureAgent() {
   }
   cached = { id, hash };
   return id;
+}
+
+/** One step that gets the conversation link. When the agent is already known, the link and the
+    "is the agent up to date?" check run at the same time instead of one after another. */
+export async function startLink() {
+  if (cached) {
+    const [url] = await Promise.all([signedUrl(cached.id), ensureAgent()]);
+    return url;
+  }
+  return signedUrl(await ensureAgent());
 }
 
 export async function signedUrl(agentId: string) {

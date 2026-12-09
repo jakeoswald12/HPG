@@ -76,12 +76,30 @@ export default function Ask({ name }: { name?: string | null }) {
   }
 
   /* ---------- live conversation ---------- */
+  // Get the conversation link and voice library ready as soon as Voice opens, so a tap connects right away.
+  // Links are good for about 15 minutes, so a fresh one is fetched every 9 minutes while the screen is open.
+  const prepared = useRef<{ at: number; p: Promise<Session> } | null>(null);
+  const prepare = () => { prepared.current = { at: Date.now(), p: fetchSession() }; prepared.current.p.catch(() => { prepared.current = null; }); };
+  useEffect(() => {
+    import("@elevenlabs/client").catch(() => {});
+    prepare();
+    const t = setInterval(() => { if (!conv.current && document.visibilityState === "visible") prepare(); }, 9 * 60_000);
+    return () => clearInterval(t);
+  }, []);
+  function takeSession() {
+    const ready = prepared.current && Date.now() - prepared.current.at < 10 * 60_000 ? prepared.current.p : fetchSession();
+    prepared.current = null;
+    return ready;
+  }
+
   async function startLive() {
     if (live !== "off") return;
     setNote(null); stopSpeaking(); unlockAudio();
     setLive("connecting");
+    const session = takeSession();
+    session.catch(() => {}); // handled below; this just keeps a mic "no" from leaving a stray error
     try {
-      // Ask for the microphone first so a "no" gets a plain message.
+      // Ask for the microphone (so a "no" gets a plain message) while the link and voice library load.
       const s = await navigator.mediaDevices.getUserMedia({ audio: true });
       s.getTracks().forEach((t) => t.stop());
     } catch {
@@ -90,21 +108,18 @@ export default function Ask({ name }: { name?: string | null }) {
       return;
     }
     try {
-      const r = await fetch("/api/voice/session", { signal: AbortSignal.timeout(30_000) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.signed_url) throw new Error(j.error ?? `HTTP ${r.status}`);
+      const [j, { Conversation }] = await Promise.all([session, import("@elevenlabs/client")]);
       const voice = voicePref === "betty" ? "betty" : "doug";
-      const { Conversation } = await import("@elevenlabs/client");
       const tools: Record<string, (p: Record<string, unknown>) => Promise<string>> =
         Object.fromEntries((j.tools as string[]).map((n) => [n, (p: Record<string, unknown>) => runTool(n, p)]));
       conv.current = await Conversation.startSession({
         signedUrl: j.signed_url,
         connectionType: "websocket",
         dynamicVariables: { today: j.today, user_name: name?.split(" ")[0] ?? "Brian" },
-        overrides: { tts: { voiceId: VOICES[voice].id }, agent: { firstMessage: `${VOICES[voice].label} here. What do you need?` } },
+        overrides: { tts: { voiceId: VOICES[voice].id }, agent: { firstMessage: `Hey, it's ${VOICES[voice].label}.` } },
         clientTools: tools,
         onConnect: () => { setLive("on"); keepAwake(true); chime("up"); trackEvent("ask", { mode: "live", ok: true, seconds: 0 }); },
-        onDisconnect: () => { conv.current = null; inFlight.current = 0; setWorking(null); setLive("off"); setTalking(false); keepAwake(false); chime("down"); },
+        onDisconnect: () => { conv.current = null; prepare(); inFlight.current = 0; setWorking(null); setLive("off"); setTalking(false); keepAwake(false); chime("down"); },
         onModeChange: ({ mode }) => setTalking(mode === "speaking"),
         onMessage: ({ message, source }) => {
           const t = (message ?? "").trim();
@@ -292,6 +307,14 @@ export default function Ask({ name }: { name?: string | null }) {
       )}
     </div>
   );
+}
+
+type Session = { signed_url: string; tools: string[]; today: string };
+async function fetchSession(): Promise<Session> {
+  const r = await fetch("/api/voice/session", { signal: AbortSignal.timeout(30_000) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.signed_url) throw new Error(j.error ?? `HTTP ${r.status}`);
+  return j as Session;
 }
 
 const TOO_LONG = "Sorry, that took me too long to figure out. Can you ask me a simpler question?";
