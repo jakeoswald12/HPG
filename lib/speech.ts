@@ -9,8 +9,7 @@ import type { VoiceName } from "@/lib/voices";
 export type VoicePref = VoiceName | "off";
 const KEY = "hpg_voice";
 export function getVoicePref(): VoicePref {
-  // Betty was retired; anyone who had picked her gets Jarvis (the same voice once called Doug).
-  try { const v = localStorage.getItem(KEY); if (v === "off") return v; } catch { /* storage unavailable */ }
+  // Only one voice now (Jarvis) and no on/off switch: answers are always spoken. An old "Betty" or "Off" choice is ignored.
   return "doug";
 }
 export function setVoicePref(v: VoicePref) { try { localStorage.setItem(KEY, v); } catch { /* ignore */ } }

@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Mic, PhoneOff, Volume2, VolumeX } from "lucide-react";
+import { Mic, PhoneOff } from "lucide-react";
 import type { Conversation as LiveConversation } from "@elevenlabs/client";
-import { chime, getVoicePref, keepAwake, setVoicePref, speak as say, speechMeter, stopSpeaking, unlockAudio, type VoicePref } from "@/lib/speech";
+import { chime, getVoicePref, keepAwake, speak as say, speechMeter, stopSpeaking, unlockAudio, type VoicePref } from "@/lib/speech";
 import { VOICES } from "@/lib/voices";
 import { supabase } from "@/lib/supabase/client";
 import { trackEvent } from "@/lib/usage";
@@ -25,7 +25,6 @@ export default function Ask({ name }: { name?: string | null }) {
   const [note, setNote] = useState<string | null>(null);
   const [voicePref, setVoicePrefState] = useState<VoicePref>("doug");
   useEffect(() => { setVoicePrefState(getVoicePref()); }, []);
-  const pickVoice = (v: VoicePref) => { setVoicePrefState(v); setVoicePref(v); unlockAudio(); if (v !== "off") say("Jarvis here.", v); else stopSpeaking(); };
   const firstName = name?.trim().split(/\s+/)[0] || null;
 
   // Live conversation
@@ -237,13 +236,6 @@ export default function Ask({ name }: { name?: string | null }) {
   const pick = (reply: string, label: string) => ask(reply, conv.current ? "voice" : "typed", label);
 
   /* ---------- pieces ---------- */
-  // Spoken answers to typed questions: on (Jarvis) or off. Live conversations always talk.
-  const voiceToggle = (
-    <button type="button" disabled={live !== "off"} onClick={() => pickVoice(voicePref === "off" ? "doug" : "off")}
-      className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-stone-500 hover:bg-stone-100 disabled:opacity-50">
-      {voicePref === "off" ? <><VolumeX className="h-4 w-4" />Jarvis&apos;s voice off</> : <><Volume2 className="h-4 w-4" />Jarvis&apos;s voice on</>}
-    </button>
-  );
   const livePanel = live !== "off" && (
     <div className="flex items-center gap-3 rounded-xl bg-stone-900 py-1.5 pl-4 pr-1.5 text-white shadow-lg">
       <span className="relative flex h-4 w-4 shrink-0">
@@ -281,14 +273,12 @@ export default function Ask({ name }: { name?: string | null }) {
         <div className="my-auto space-y-4 py-6">
           <button onClick={tapTalk} disabled={busy || rec === "transcribing"}
             className={`flex h-28 w-full flex-col items-center justify-center rounded-3xl text-2xl font-semibold text-white shadow-lg transition ${rec === "recording" ? "animate-pulse bg-red-600 shadow-red-600/30" : "bg-brand-600 shadow-brand-600/25 hover:bg-brand-700"} disabled:opacity-80`}>
-            {recLabel ?? <><span className="flex items-center gap-3"><Mic className="h-8 w-8" />Tap and Talk</span>
-              {!liveBroken && <span className="mt-1 text-sm font-normal text-white/80">Starts a conversation. Tap End when you&apos;re done.</span>}</>}
+            {recLabel ?? <span className="flex items-center gap-3"><Mic className="h-8 w-8" />Tap and Talk</span>}
           </button>
           <form onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-            <input className="input min-h-14 text-lg" placeholder="Or type a question or a change" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="send" />
+            <input className="input min-h-14 text-lg" placeholder="Or type a question here" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="send" />
           </form>
           {note && <p className="text-center text-[15px] text-brand-700">{note}</p>}
-          <div className="flex justify-center">{voiceToggle}</div>
         </div>
       ) : (
         <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] -mx-4 space-y-1.5 border-t border-stone-200/70 bg-[var(--bg)]/95 px-4 pb-2 pt-2 backdrop-blur md:bottom-0 md:pb-3">
@@ -301,8 +291,7 @@ export default function Ask({ name }: { name?: string | null }) {
             </button>}
           </form>
           {note && <p className="text-sm text-brand-700">{note}</p>}
-          {live === "off" && <div className="flex items-center justify-between text-sm text-stone-500">
-            {voiceToggle}
+          {live === "off" && <div className="flex items-center justify-end text-sm text-stone-500">
             <button type="button" className="font-medium underline" onClick={() => { setMsgs([]); stopSpeaking(); window.scrollTo(0, 0); }}>Start over</button>
           </div>}
         </div>
