@@ -6,7 +6,7 @@ export const maxDuration = 60;
 // Flash starts talking in well under a second; v4 Turbo through the gateway took ~11s to first sound in testing.
 const MODELS = ["elevenlabs/eleven-flash-v2.5", "elevenlabs/eleven-v4-turbo"];
 
-/* Read an answer out loud in a real voice (ElevenLabs): Doug or Betty.
+/* Read an answer out loud in a real voice (ElevenLabs): Doug.
    GET so the phone can start playing while the audio is still coming in.
    Uses our own ElevenLabs key when one is set (ELEVENLABS_API_KEY), otherwise ElevenLabs through the AI Gateway. */
 export async function GET(req: Request) {

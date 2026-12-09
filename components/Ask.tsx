@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Mic, PhoneOff } from "lucide-react";
+import { Mic, PhoneOff, Volume2, VolumeX } from "lucide-react";
 import type { Conversation as LiveConversation } from "@elevenlabs/client";
 import { chime, getVoicePref, keepAwake, setVoicePref, speak as say, speechMeter, stopSpeaking, unlockAudio, type VoicePref } from "@/lib/speech";
 import { VOICES } from "@/lib/voices";
@@ -13,7 +13,7 @@ type Msg = { role: "user" | "assistant"; content: string; cards?: Card[]; blocks
 type Live = "off" | "connecting" | "on";
 type Rec = "idle" | "recording" | "transcribing";
 
-/* The Voice screen. One tap starts a live conversation (ElevenLabs): Brian just talks, Doug or Betty talks back,
+/* The Voice screen. One tap starts a live conversation (ElevenLabs): Brian just talks, Doug talks back,
    he can cut in any time, and everything said shows up here as text, with tables, records to approve, choices
    to tap and Undo cards under the answers. Typing works the same way during a conversation, or on its own.
    If the live service can't be reached, the button falls back to recording one question at a time. */
@@ -25,7 +25,8 @@ export default function Ask({ name }: { name?: string | null }) {
   const [note, setNote] = useState<string | null>(null);
   const [voicePref, setVoicePrefState] = useState<VoicePref>("doug");
   useEffect(() => { setVoicePrefState(getVoicePref()); }, []);
-  const pickVoice = (v: VoicePref) => { setVoicePrefState(v); setVoicePref(v); unlockAudio(); if (v !== "off") say(v === "doug" ? "Doug here." : "Betty here.", v); else stopSpeaking(); };
+  const pickVoice = (v: VoicePref) => { setVoicePrefState(v); setVoicePref(v); unlockAudio(); if (v !== "off") say("Doug here.", v); else stopSpeaking(); };
+  const firstName = name?.trim().split(/\s+/)[0] || null;
 
   // Live conversation
   const [live, setLive] = useState<Live>("off");
@@ -109,12 +110,11 @@ export default function Ask({ name }: { name?: string | null }) {
     }
     try {
       const [j, { Conversation }] = await Promise.all([session, import("@elevenlabs/client")]);
-      const voice = voicePref === "betty" ? "betty" : "doug";
       const tools: Record<string, (p: Record<string, unknown>) => Promise<string>> =
         Object.fromEntries((j.tools as string[]).map((n) => [n, (p: Record<string, unknown>) => runTool(n, p)]));
       const common = {
-        dynamicVariables: { today: j.today, user_name: name?.split(" ")[0] ?? "Brian" },
-        overrides: { tts: { voiceId: VOICES[voice].id }, agent: { firstMessage: `Hey, it's ${VOICES[voice].label}.` } },
+        dynamicVariables: { today: j.today, user_name: firstName ?? "the user" },
+        overrides: { tts: { voiceId: VOICES.doug.id }, agent: { firstMessage: firstName ? `Hi ${firstName}, how can I help?` : "Hi, how can I help?" } },
         clientTools: tools,
         onConnect: () => { setLive("on"); keepAwake(true); chime("up"); trackEvent("ask", { mode: "live", ok: true, seconds: 0 }); },
         onDisconnect: () => { conv.current = null; prepare(); inFlight.current = 0; setWorking(null); setLive("off"); setTalking(false); keepAwake(false); chime("down"); },
@@ -127,7 +127,7 @@ export default function Ask({ name }: { name?: string | null }) {
         },
         onError: (m: string) => { console.error("live voice", m); setNote("The conversation hit a snag. Tap to start again."); },
       } satisfies Partial<Parameters<typeof Conversation.startSession>[0]>;
-      // WebRTC has the phone's own echo cancellation, so Doug/Betty coming out of the speaker isn't heard as Brian talking.
+      // WebRTC has the phone's own echo cancellation, so Doug coming out of the speaker isn't heard as Brian talking.
       // If it can't connect, fall back to the WebSocket link.
       try {
         if (!j.conversation_token) throw new Error("no WebRTC token");
@@ -235,30 +235,25 @@ export default function Ask({ name }: { name?: string | null }) {
 
   const tapTalk = () => (liveBroken ? recordOnce() : startLive());
   const pick = (reply: string, label: string) => ask(reply, conv.current ? "voice" : "typed", label);
-  const who = voicePref === "betty" ? "Betty" : "Doug";
 
   /* ---------- pieces ---------- */
-  const voicePicker = (big: boolean) => (
-    <div className={`flex flex-wrap items-center gap-2 ${big ? "justify-center" : ""}`}>
-      <span className={`text-stone-600 ${big ? "" : "text-sm"}`}>Voice</span>
-      <div className="inline-flex rounded-lg bg-stone-100 p-0.5">
-        {(["doug", "betty", "off"] as const).map((v) => (
-          <button key={v} type="button" disabled={live !== "off"} onClick={() => pickVoice(v)} className={`rounded-md px-3 font-semibold disabled:opacity-60 ${big ? "py-1.5 text-[15px]" : "py-1 text-sm"} ${voicePref === v ? "bg-white text-stone-900 shadow-sm" : "text-stone-500"}`}>
-            {v === "doug" ? "Doug" : v === "betty" ? "Betty" : "Off"}
-          </button>))}
-      </div>
-    </div>
+  // Spoken answers to typed questions: on (Doug) or off. Live conversations always talk.
+  const voiceToggle = (
+    <button type="button" disabled={live !== "off"} onClick={() => pickVoice(voicePref === "off" ? "doug" : "off")}
+      className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-stone-500 hover:bg-stone-100 disabled:opacity-50">
+      {voicePref === "off" ? <><VolumeX className="h-4 w-4" />Doug&apos;s voice off</> : <><Volume2 className="h-4 w-4" />Doug&apos;s voice on</>}
+    </button>
   );
   const livePanel = live !== "off" && (
-    <div className="flex items-center gap-3 rounded-2xl bg-stone-900 px-4 py-3 text-white shadow-lg">
+    <div className="flex items-center gap-3 rounded-xl bg-stone-900 py-1.5 pl-4 pr-1.5 text-white shadow-lg">
       <span className="relative flex h-4 w-4 shrink-0">
         {live === "on" && <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-60 ${talking ? "bg-sky-400" : "bg-emerald-400"}`} />}
         <span className={`relative inline-flex h-4 w-4 rounded-full ${live === "connecting" ? "bg-stone-400" : talking ? "bg-sky-400" : "bg-emerald-400"}`} />
       </span>
-      <div className="min-w-0 flex-1 text-[15px] leading-snug">
-        {live === "connecting" ? "Connecting…" : talking ? <>{who} is talking. <span className="text-stone-300">Just talk to cut in.</span></> : <>Listening. <span className="text-stone-300">Just talk, or say &ldquo;that&apos;s all.&rdquo;</span></>}
+      <div className="min-w-0 flex-1 truncate text-[15px]">
+        {live === "connecting" ? "Connecting…" : talking ? <>Doug is talking <span className="text-stone-400">· talk to cut in</span></> : <>Listening <span className="text-stone-400">· say &ldquo;that&apos;s all&rdquo; to end</span></>}
       </div>
-      <button type="button" onClick={endLive} className="flex min-h-12 shrink-0 items-center gap-2 rounded-xl bg-red-600 px-4 text-base font-semibold hover:bg-red-700">
+      <button type="button" onClick={endLive} className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-red-600 px-4 text-base font-semibold hover:bg-red-700">
         <PhoneOff className="h-5 w-5" />End
       </button>
     </div>
@@ -266,7 +261,7 @@ export default function Ask({ name }: { name?: string | null }) {
   const recLabel = rec === "recording" ? "Listening / Tap to Send" : rec === "transcribing" ? "Transcribing…" : null;
 
   return (
-    <div className="mx-auto w-full max-w-[1800px] flex min-h-[calc(100dvh-164px)] flex-col md:min-h-dvh px-4 md:px-5 py-6 md:py-8">
+    <div className={`mx-auto w-full max-w-[1800px] flex min-h-[calc(100dvh-164px)] flex-col md:min-h-dvh px-4 md:px-5 pt-4 md:pt-8 ${msgs.length || live !== "off" ? "pb-0" : "pb-6 md:pb-8"}`}>
       {msgs.length > 0 && <div className="flex-1 space-y-4 py-4">
         {msgs.map((m, i) => (
           <div key={i} className={m.role === "user" ? "text-right" : ""}>
@@ -293,23 +288,23 @@ export default function Ask({ name }: { name?: string | null }) {
             <input className="input min-h-14 text-lg" placeholder="Or type a question or a change" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="send" />
           </form>
           {note && <p className="text-center text-[15px] text-brand-700">{note}</p>}
-          {voicePicker(true)}
+          <div className="flex justify-center">{voiceToggle}</div>
         </div>
       ) : (
-        <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] -mx-4 space-y-2 border-t border-stone-200/70 bg-[var(--bg)]/95 px-4 pb-3 pt-3 backdrop-blur md:bottom-0">
+        <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] -mx-4 space-y-1.5 border-t border-stone-200/70 bg-[var(--bg)]/95 px-4 pb-2 pt-2 backdrop-blur md:bottom-0 md:pb-3">
           {livePanel}
           <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-            <input className="input min-h-14 min-w-0 flex-1 rounded-lg px-5 text-lg" placeholder={live === "on" ? "Or type here" : rec === "recording" ? "Listening…" : "Say or type more"} value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="send" />
+            <input className="input min-h-12 min-w-0 flex-1 rounded-lg px-4 text-lg" placeholder={live === "on" ? "Or type here" : rec === "recording" ? "Listening…" : "Say or type more"} value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="send" />
             {live === "off" && <button type="button" onClick={tapTalk} disabled={busy || rec === "transcribing"} aria-label={recLabel ?? "Start a conversation"}
-              className={`flex h-14 shrink-0 items-center justify-center rounded-lg font-semibold text-white shadow-lg transition ${rec === "recording" ? "animate-pulse bg-red-600 px-5" : "w-14 bg-brand-600 hover:bg-brand-700"} disabled:opacity-70`}>
+              className={`flex h-12 shrink-0 items-center justify-center rounded-lg font-semibold text-white shadow-lg transition ${rec === "recording" ? "animate-pulse bg-red-600 px-5" : "w-12 bg-brand-600 hover:bg-brand-700"} disabled:opacity-70`}>
               {rec === "recording" ? "Tap to Send" : <Mic className="h-6 w-6" />}
             </button>}
           </form>
           {note && <p className="text-sm text-brand-700">{note}</p>}
-          <div className="flex items-center justify-between text-sm text-stone-500">
-            {voicePicker(false)}
-            {live === "off" && <button type="button" className="font-medium underline" onClick={() => { setMsgs([]); stopSpeaking(); window.scrollTo(0, 0); }}>Start over</button>}
-          </div>
+          {live === "off" && <div className="flex items-center justify-between text-sm text-stone-500">
+            {voiceToggle}
+            <button type="button" className="font-medium underline" onClick={() => { setMsgs([]); stopSpeaking(); window.scrollTo(0, 0); }}>Start over</button>
+          </div>}
         </div>
       )}
     </div>

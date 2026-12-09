@@ -4,7 +4,7 @@ import { assistantPrompt, buildAssistant } from "@/lib/server/assistantTools";
 import { VOICES } from "@/lib/voices";
 
 /* The live Voice conversation runs on an ElevenLabs agent ("HPG Voice"). ElevenLabs handles the listening,
-   turn-taking, interruptions and Doug's/Betty's voice; every lookup or change it makes is a "client tool"
+   turn-taking, interruptions and Doug's voice; every lookup or change it makes is a "client tool"
    that the phone passes to /api/voice/tool, which runs the same tools as the typed assistant.
 
    The agent is set up from code: on the first session after a deploy, if the prompt or tools changed,
@@ -70,10 +70,10 @@ function config() {
     name: NAME,
     conversation_config: {
       agent: {
-        first_message: "Hey, it's Doug.",
+        first_message: "Hi, how can I help?",
         language: "en",
         prompt: {
-          prompt: assistantPrompt("{{today}}", true) + "\nYou're talking with {{user_name}}.",
+          prompt: assistantPrompt("{{today}}", true) + "\nYou're talking with {{user_name}} (Brian, Jake and Mindy all use the app); call them by that name, not Brian, unless it is Brian.",
           llm: "claude-sonnet-5-5",
           temperature: 0.3,
           ...SPEED.prompt,
