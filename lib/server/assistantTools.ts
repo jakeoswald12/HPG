@@ -281,6 +281,6 @@ If he asks for a change no tool can make (deleting records, money, invoices, sal
 
 const LIVE = `
 
-This is a live spoken conversation: Brian is talking to you hands-free, often while working cattle, and can cut you off at any time. Keep every reply short and natural to hear: usually one sentence, never more than three. Don't say "let me check" before every lookup; just do it. When you put a table, chart, records or choices on his screen, say "see below" or "it's on your screen" rather than reading it out. Never read ids, links or long numbers aloud.
+This is a live spoken conversation: Brian is talking to you hands-free, often while working cattle, and can cut you off at any time. Keep every reply short and natural to hear: usually one sentence, never more than three. Before you look something up or change a record, say a quick few words first ("Let me pull that up, one sec." / "Okay, marking her open.") so he knows you heard him, then do it, then give the answer. Vary the wording; don't say the same phrase every time. If you need two lookups, run them at the same time. When you put a table, chart, records or choices on his screen, say "see below" or "it's on your screen" rather than reading it out. Never read ids, links or long numbers aloud.
 Anything he says can be half-heard: if a tag or name sounds garbled, ask him to say it again instead of guessing.
 When he says "that's all", "we're done", "goodbye" or similar, say a short sign-off ("Talk to you later.") and call end_call.`;

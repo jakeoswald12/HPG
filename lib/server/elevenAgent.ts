@@ -47,6 +47,8 @@ function toEleven(node: Json, name: string): Json {
   return { type: "string", description: `${desc} (as JSON)` };
 }
 
+const SCREEN_ONLY = new Set(["show_table", "show_chart", "open_page", "offer_choices", "report_gap"]);
+
 export function toolList() {
   const { tools } = buildAssistant(null as never, "", () => "");
   return Object.entries(tools).map(([name, t]) => {
@@ -56,6 +58,9 @@ export function toolList() {
       type: "client", name, description: (t as { description?: string }).description ?? name,
       parameters: params.type === "object" ? params : { type: "object", properties: {}, required: [] },
       expects_response: true, response_timeout_secs: 60,
+      // Lookups and changes: Doug says a few words ("Let me pull that up") before the tool runs, so there's no dead air.
+      // Screen-only tools (tables, charts, choices) don't need it.
+      pre_tool_speech: SCREEN_ONLY.has(name) ? "off" : "force",
     };
   });
 }
@@ -71,6 +76,7 @@ function config() {
           prompt: assistantPrompt("{{today}}", true) + "\nYou're talking with {{user_name}}.",
           llm: "claude-sonnet-5-5",
           temperature: 0.3,
+          ...SPEED.prompt,
           tools: [
             ...toolList(),
             { type: "system", name: "end_call", description: "Hang up when Brian says that's all, we're done, goodbye, or similar, after a short sign-off.", params: { system_tool_type: "end_call" } },
@@ -79,13 +85,34 @@ function config() {
       },
       tts: { model_id: "eleven_flash_v2", voice_id: VOICES.doug.id },
       asr: { keywords: ["Angus", "SimAngus", "heifer", "preg check", "open", "AI'd", "tattoo", "EPD", "CED", "Marb", "weaning", "pasture", "Harken Hills", "Osceola"] },
-      turn: { turn_timeout: 10 },
+      turn: { turn_timeout: 10, ...SPEED.turn },
       conversation: { max_duration_seconds: 3600 },
     },
     platform_settings: {
       overrides: { conversation_config_override: { tts: { voice_id: true }, agent: { first_message: true } } },
     },
   };
+}
+
+/* Speed settings. Same model (Claude Sonnet), so answers are just as good; it just skips the slow
+   "think it over" pass, runs lookups side by side, and starts working while Brian is finishing his sentence.
+   If ElevenLabs ever rejects one of these, the agent is saved without them (see ensureAgent). */
+const SPEED = {
+  prompt: { reasoning_effort: "none", thinking_budget: 0, enable_reasoning_summary: false, enable_parallel_tool_calls: true },
+  turn: {
+    speculative_turn: true,
+    // If an answer is still being worked on after 3 seconds, say a short filler instead of going quiet.
+    soft_timeout_config: {
+      timeout_seconds: 3, message: "One sec.", additional_soft_timeout_messages: ["Still pulling that up.", "Almost got it."],
+      use_llm_generated_message: false, max_soft_timeouts_per_generation: 3, pause_after_filler: true, disable_until_first_user_message: true,
+    },
+  },
+};
+function withoutSpeed(cfg: ReturnType<typeof config>) {
+  const c = structuredClone(cfg) as Json & { conversation_config: { agent: { prompt: Json }; turn: Json } };
+  for (const k of Object.keys(SPEED.prompt)) delete c.conversation_config.agent.prompt[k];
+  for (const k of Object.keys(SPEED.turn)) delete c.conversation_config.turn[k];
+  return c;
 }
 
 let cached: { id: string; hash: string } | null = null;
@@ -108,12 +135,16 @@ export async function ensureAgent() {
     ?? ((await call(`/agents?search=${encodeURIComponent(NAME)}&page_size=30`)).agents as { agent_id: string; name: string; tags?: string[] }[] | undefined)
       ?.find((a) => a.name === NAME)?.agent_id;
   if (!id) {
-    const made = await call("/agents/create", { method: "POST", body: JSON.stringify({ ...cfg, tags: [hash] }) });
+    const made = await call("/agents/create", { method: "POST", body: JSON.stringify({ ...cfg, tags: [hash] }) })
+      .catch((e) => { console.error("agent create with speed settings failed, retrying without", e); return call("/agents/create", { method: "POST", body: JSON.stringify({ ...withoutSpeed(cfg), tags: [hash] }) }); });
     cached = { id: made.agent_id as string, hash };
     return cached.id;
   }
   const cur = await call(`/agents/${id}`);
-  if (!((cur.tags as string[] | undefined) ?? []).includes(hash)) await call(`/agents/${id}`, { method: "PATCH", body: JSON.stringify({ ...cfg, tags: [hash] }) });
+  if (!((cur.tags as string[] | undefined) ?? []).includes(hash)) {
+    await call(`/agents/${id}`, { method: "PATCH", body: JSON.stringify({ ...cfg, tags: [hash] }) })
+      .catch((e) => { console.error("agent update with speed settings failed, retrying without", e); return call(`/agents/${id}`, { method: "PATCH", body: JSON.stringify({ ...withoutSpeed(cfg), tags: [hash] }) }); });
+  }
   cached = { id, hash };
   return id;
 }

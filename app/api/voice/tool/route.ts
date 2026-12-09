@@ -29,6 +29,7 @@ export async function POST(req: Request) {
   if (err || a.gaps.length) {
     try { await sb.from("assistant_log").insert({ asked_by: auth.user.email, question: said ?? "", conversation: [], outcome: err ? "error" : "gap", detail: `[live voice] ${name}: ${err ?? a.gaps.join(" | ")}`, tool_calls: [{ tool: name, input: parsed.data, ms: Date.now() - t0 }], seconds: Math.round((Date.now() - t0) / 1000) }); } catch { /* never block */ }
   }
+  console.log(`voice tool ${name} ${Date.now() - t0}ms`);
   let result = JSON.stringify(out ?? { ok: true });
   if (result.length > 12000) result = result.slice(0, 12000) + "… (cut short; put the full list on screen with show_table)";
   return Response.json({ result, cards: a.cards.slice(0, 12), blocks: a.blocks, changes: a.changes, records_updates: a.recordsUpdates });

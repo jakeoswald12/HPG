@@ -33,6 +33,9 @@ export default function Ask({ name }: { name?: string | null }) {
   const conv = useRef<LiveConversation | null>(null);
   const lastSaid = useRef("");
   const [liveBroken, setLiveBroken] = useState(false);
+  // What the live agent is doing between Brian talking and the answer showing up ("Thinking", "Pulling that up").
+  const [working, setWorking] = useState<string | null>(null);
+  const inFlight = useRef(0);
 
   // One-question-at-a-time fallback recording
   const [rec, setRec] = useState<Rec>("idle");
@@ -101,13 +104,13 @@ export default function Ask({ name }: { name?: string | null }) {
         overrides: { tts: { voiceId: VOICES[voice].id }, agent: { firstMessage: `${VOICES[voice].label} here. What do you need?` } },
         clientTools: tools,
         onConnect: () => { setLive("on"); keepAwake(true); chime("up"); trackEvent("ask", { mode: "live", ok: true, seconds: 0 }); },
-        onDisconnect: () => { conv.current = null; setLive("off"); setTalking(false); keepAwake(false); chime("down"); },
+        onDisconnect: () => { conv.current = null; inFlight.current = 0; setWorking(null); setLive("off"); setTalking(false); keepAwake(false); chime("down"); },
         onModeChange: ({ mode }) => setTalking(mode === "speaking"),
         onMessage: ({ message, source }) => {
           const t = (message ?? "").trim();
           if (!t || /^[.\s…]*$/.test(t)) return; // silence never becomes a bubble
-          if (source === "user") { lastSaid.current = t; addUser(t); }
-          else addAgentText(t);
+          if (source === "user") { lastSaid.current = t; addUser(t); setWorking("Thinking"); }
+          else { addAgentText(t); setWorking(inFlight.current ? workingLabel : null); }
         },
         onError: (m) => { console.error("live voice", m); setNote("The conversation hit a snag. Tap to start again."); },
       });
@@ -122,6 +125,7 @@ export default function Ask({ name }: { name?: string | null }) {
   async function endLive() { try { await conv.current?.endSession(); } catch { /* already closed */ } }
 
   async function runTool(name: string, params: Record<string, unknown>): Promise<string> {
+    inFlight.current++; setWorking(toolLabel(name));
     try {
       const r = await fetch("/api/voice/tool", { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(58_000),
         body: JSON.stringify({ name, params, said: lastSaid.current }) });
@@ -131,13 +135,14 @@ export default function Ask({ name }: { name?: string | null }) {
       announceRecords(j.records_updates);
       return j.result ?? JSON.stringify({ error: j.error ?? "No result" });
     } catch { return JSON.stringify({ error: "The app took too long to answer. Tell Brian to try again." }); }
+    finally { inFlight.current = Math.max(0, inFlight.current - 1); if (!inFlight.current) setWorking("Thinking"); }
   }
 
   /* ---------- typed questions (and the fallback recorder) ---------- */
   async function ask(q: string, via: "voice" | "typed" = "typed", shown?: string) {
     if (!q.trim() || busy) return;
     if (conv.current) { // in a conversation: typing goes to the same conversation
-      lastSaid.current = q.trim(); addUser((shown ?? q).trim()); setText("");
+      lastSaid.current = q.trim(); addUser((shown ?? q).trim()); setText(""); setWorking("Thinking");
       conv.current.sendUserMessage(q.trim());
       return;
     }
@@ -252,6 +257,7 @@ export default function Ask({ name }: { name?: string | null }) {
           </div>
         ))}
         {busy && <Thinking stage={stage} />}
+        {!busy && live === "on" && working && <Thinking label={working} />}
         <div ref={bottom} />
       </div>}
       {msgs.length === 0 && live === "off" ? (
@@ -301,10 +307,18 @@ async function logFailure(question: string, convo: Msg[], outcome: "timeout" | "
 
 const STAGES = ["Pulling that up", "Doing some more digging", "Crunching the numbers", "Sorry, still thinking", "Almost there, hang tight", "Still working on it"];
 
-function Thinking({ stage }: { stage: number }) {
+// workingLabel: what to keep showing when Doug's "let me pull that up" arrives while a lookup is still running.
+const workingLabel = "Pulling that up";
+function toolLabel(name: string) {
+  if (/^(log_|approve_|move_|add_|set_|update_|undo_)/.test(name)) return "Saving that";
+  if (/^(show_|offer_|open_)/.test(name)) return "Putting it on your screen";
+  return workingLabel;
+}
+
+function Thinking({ stage = 0, label }: { stage?: number; label?: string }) {
   return (
     <div className="flex items-baseline gap-0.5 text-lg text-stone-500" role="status" aria-live="polite">
-      <span>{STAGES[Math.min(stage, STAGES.length - 1)]}</span>
+      <span>{label ?? STAGES[Math.min(stage, STAGES.length - 1)]}</span>
       <span className="thinking-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
     </div>
   );
