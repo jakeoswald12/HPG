@@ -1,7 +1,7 @@
 "use client";
 import type { VoiceName } from "@/lib/voices";
 
-/* Spoken answers in Doug's voice (ElevenLabs, through /api/speak).
+/* Spoken answers in Jarvis's voice (ElevenLabs, through /api/speak).
    One <audio> element for the whole app: iPhones only let a page play sound after a tap, so the first tap on
    Tap and Talk "unlocks" it and every answer after that can play on its own, through the phone or whatever
    Bluetooth speaker it's connected to. If the real voice can't be reached, the phone's built-in voice fills in. */
@@ -9,7 +9,7 @@ import type { VoiceName } from "@/lib/voices";
 export type VoicePref = VoiceName | "off";
 const KEY = "hpg_voice";
 export function getVoicePref(): VoicePref {
-  // Betty was retired; anyone who had picked her gets Doug.
+  // Betty was retired; anyone who had picked her gets Jarvis (the same voice once called Doug).
   try { const v = localStorage.getItem(KEY); if (v === "off") return v; } catch { /* storage unavailable */ }
   return "doug";
 }

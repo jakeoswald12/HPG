@@ -4,7 +4,7 @@ import { assistantPrompt, buildAssistant } from "@/lib/server/assistantTools";
 import { VOICES } from "@/lib/voices";
 
 /* The live Voice conversation runs on an ElevenLabs agent ("HPG Voice"). ElevenLabs handles the listening,
-   turn-taking, interruptions and Doug's voice; every lookup or change it makes is a "client tool"
+   turn-taking, interruptions and Jarvis's voice; every lookup or change it makes is a "client tool"
    that the phone passes to /api/voice/tool, which runs the same tools as the typed assistant.
 
    The agent is set up from code: on the first session after a deploy, if the prompt or tools changed,
@@ -58,7 +58,7 @@ export function toolList() {
       type: "client", name, description: (t as { description?: string }).description ?? name,
       parameters: params.type === "object" ? params : { type: "object", properties: {}, required: [] },
       expects_response: true, response_timeout_secs: 60,
-      // Lookups and changes: Doug says a few words ("Let me pull that up") before the tool runs, so there's no dead air.
+      // Lookups and changes: Jarvis says a few words ("Let me pull that up") before the tool runs, so there's no dead air.
       // Screen-only tools (tables, charts, choices) don't need it.
       pre_tool_speech: SCREEN_ONLY.has(name) ? "off" : "force",
     };
@@ -85,7 +85,7 @@ function config() {
       },
       // Eleven v4 Turbo: ElevenLabs' newest, most natural-sounding voice model built for live agents.
       // Numbers are turned into speech by ElevenLabs after the text is written, so the chat shows $1,173,750, not words.
-      tts: { model_id: "eleven_v4_turbo", voice_id: VOICES.doug.id, text_normalisation_type: "elevenlabs" },
+      tts: { model_id: "eleven_v4_turbo", voice_id: VOICES.doug.id, text_normalisation_type: "elevenlabs", speed: 1.2 }, // 1.2 is the fastest ElevenLabs allows
       asr: { keywords: ["Angus", "SimAngus", "heifer", "preg check", "open", "AI'd", "tattoo", "EPD", "CED", "Marb", "weaning", "pasture", "Harken Hills", "Osceola"] },
       // ElevenLabs always "takes a turn" after a silence and won't let that be switched off; 30 seconds is the longest
       // wait it allows, and the prompt tells the agent to say nothing when that happens.

@@ -13,7 +13,7 @@ type Msg = { role: "user" | "assistant"; content: string; cards?: Card[]; blocks
 type Live = "off" | "connecting" | "on";
 type Rec = "idle" | "recording" | "transcribing";
 
-/* The Voice screen. One tap starts a live conversation (ElevenLabs): Brian just talks, Doug talks back,
+/* The Voice screen. One tap starts a live conversation (ElevenLabs): Brian just talks, Jarvis talks back,
    he can cut in any time, and everything said shows up here as text, with tables, records to approve, choices
    to tap and Undo cards under the answers. Typing works the same way during a conversation, or on its own.
    If the live service can't be reached, the button falls back to recording one question at a time. */
@@ -25,7 +25,7 @@ export default function Ask({ name }: { name?: string | null }) {
   const [note, setNote] = useState<string | null>(null);
   const [voicePref, setVoicePrefState] = useState<VoicePref>("doug");
   useEffect(() => { setVoicePrefState(getVoicePref()); }, []);
-  const pickVoice = (v: VoicePref) => { setVoicePrefState(v); setVoicePref(v); unlockAudio(); if (v !== "off") say("Doug here.", v); else stopSpeaking(); };
+  const pickVoice = (v: VoicePref) => { setVoicePrefState(v); setVoicePref(v); unlockAudio(); if (v !== "off") say("Jarvis here.", v); else stopSpeaking(); };
   const firstName = name?.trim().split(/\s+/)[0] || null;
 
   // Live conversation
@@ -127,7 +127,7 @@ export default function Ask({ name }: { name?: string | null }) {
         },
         onError: (m: string) => { console.error("live voice", m); setNote("The conversation hit a snag. Tap to start again."); },
       } satisfies Partial<Parameters<typeof Conversation.startSession>[0]>;
-      // WebRTC has the phone's own echo cancellation, so Doug coming out of the speaker isn't heard as Brian talking.
+      // WebRTC has the phone's own echo cancellation, so Jarvis coming out of the speaker isn't heard as Brian talking.
       // If it can't connect, fall back to the WebSocket link.
       try {
         if (!j.conversation_token) throw new Error("no WebRTC token");
@@ -237,11 +237,11 @@ export default function Ask({ name }: { name?: string | null }) {
   const pick = (reply: string, label: string) => ask(reply, conv.current ? "voice" : "typed", label);
 
   /* ---------- pieces ---------- */
-  // Spoken answers to typed questions: on (Doug) or off. Live conversations always talk.
+  // Spoken answers to typed questions: on (Jarvis) or off. Live conversations always talk.
   const voiceToggle = (
     <button type="button" disabled={live !== "off"} onClick={() => pickVoice(voicePref === "off" ? "doug" : "off")}
       className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-stone-500 hover:bg-stone-100 disabled:opacity-50">
-      {voicePref === "off" ? <><VolumeX className="h-4 w-4" />Doug&apos;s voice off</> : <><Volume2 className="h-4 w-4" />Doug&apos;s voice on</>}
+      {voicePref === "off" ? <><VolumeX className="h-4 w-4" />Jarvis&apos;s voice off</> : <><Volume2 className="h-4 w-4" />Jarvis&apos;s voice on</>}
     </button>
   );
   const livePanel = live !== "off" && (
@@ -251,7 +251,7 @@ export default function Ask({ name }: { name?: string | null }) {
         <span className={`relative inline-flex h-4 w-4 rounded-full ${live === "connecting" ? "bg-stone-400" : talking ? "bg-sky-400" : "bg-emerald-400"}`} />
       </span>
       <div className="min-w-0 flex-1 truncate text-[15px]">
-        {live === "connecting" ? "Connecting…" : talking ? <>Doug is talking <span className="text-stone-400">· talk to cut in</span></> : <>Listening <span className="text-stone-400">· say &ldquo;that&apos;s all&rdquo; to end</span></>}
+        {live === "connecting" ? "Connecting…" : talking ? <>Jarvis is talking <span className="text-stone-400">· talk to cut in</span></> : <>Listening <span className="text-stone-400">· say &ldquo;that&apos;s all&rdquo; to end</span></>}
       </div>
       <button type="button" onClick={endLive} className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-red-600 px-4 text-base font-semibold hover:bg-red-700">
         <PhoneOff className="h-5 w-5" />End
@@ -333,7 +333,7 @@ async function logFailure(question: string, convo: Msg[], outcome: "timeout" | "
 
 const STAGES = ["Pulling that up", "Doing some more digging", "Crunching the numbers", "Sorry, still thinking", "Almost there, hang tight", "Still working on it"];
 
-// workingLabel: what to keep showing when Doug's "let me pull that up" arrives while a lookup is still running.
+// workingLabel: what to keep showing when Jarvis's "let me pull that up" arrives while a lookup is still running.
 const workingLabel = "Pulling that up";
 function toolLabel(name: string) {
   if (/^(log_|approve_|move_|add_|set_|update_|undo_)/.test(name)) return "Saving that";

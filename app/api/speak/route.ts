@@ -6,7 +6,7 @@ export const maxDuration = 60;
 // Flash starts talking in well under a second; v4 Turbo through the gateway took ~11s to first sound in testing.
 const MODELS = ["elevenlabs/eleven-flash-v2.5", "elevenlabs/eleven-v4-turbo"];
 
-/* Read an answer out loud in a real voice (ElevenLabs): Doug.
+/* Read an answer out loud in a real voice (ElevenLabs): Jarvis.
    GET so the phone can start playing while the audio is still coming in.
    Uses our own ElevenLabs key when one is set (ELEVENLABS_API_KEY), otherwise ElevenLabs through the AI Gateway. */
 export async function GET(req: Request) {
@@ -27,7 +27,7 @@ export async function GET(req: Request) {
   if (key && (!pick || pick.startsWith("direct:"))) {
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice.id}/stream?output_format=mp3_44100_128`, {
       method: "POST", headers: { "xi-api-key": key, "Content-Type": "application/json", Accept: "audio/mpeg" },
-      body: JSON.stringify({ text, model_id: directModel, voice_settings: { stability: 0.5, similarity_boost: 0.8, speed: 1.0 } }),
+      body: JSON.stringify({ text, model_id: directModel, voice_settings: { stability: 0.5, similarity_boost: 0.8, speed: 1.2 } }),
       signal: AbortSignal.timeout(30_000),
     });
     if (r.ok && r.body) return new Response(r.body, { headers: { ...headers, "X-Voice-Source": `elevenlabs:${directModel}` } });
