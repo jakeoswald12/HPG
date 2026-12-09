@@ -1,1 +1,1 @@
-{ "framework": "nextjs", "crons": [{ "path": "/api/cron/web-summary", "schedule": "5 13 * * *" }, { "path": "/api/sire-finder/sync", "schedule": "17 12 * * 6" }] }
+{"framework": "nextjs", "crons": [{"path": "/api/cron/web-summary", "schedule": "5 13 * * *"}, {"path": "/api/sire-finder/sync", "schedule": "17 12 * * 6"}, {"path": "/api/cron/backup", "schedule": "30 8 * * *"}]}

@@ -26,6 +26,7 @@
     "@turf/rewind": "^7.4.0",
     "@turf/union": "^7.4.0",
     "@turf/unkink-polygon": "^7.4.0",
+    "@vercel/blob": "^2.9.0",
     "ai": "^7.0.184",
     "jszip": "^3.10.2",
     "leaflet": "^1.9.4",

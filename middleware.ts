@@ -16,7 +16,7 @@ export async function middleware(request: NextRequest) {
   });
   const { data } = await sb.auth.getUser();
   const path = request.nextUrl.pathname;
-  const open = path.startsWith("/login") || path.startsWith("/_next") || path.startsWith("/favicon") || path.startsWith("/logo") || path.startsWith("/manifest") || path.startsWith("/apple-icon") || path.startsWith("/icon-") || path.startsWith("/api/visit") || path.startsWith("/api/catalog") || path.startsWith("/hpg-site.js");
+  const open = path.startsWith("/login") || path.startsWith("/_next") || path.startsWith("/favicon") || path.startsWith("/logo") || path.startsWith("/manifest") || path.startsWith("/apple-icon") || path.startsWith("/icon-") || path.startsWith("/api/visit") || path.startsWith("/api/catalog") || path.startsWith("/hpg-site.js") || path === "/api/cron/backup"; // backup checks its own access (cron secret or staff)
   if (!data.user && !open) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
