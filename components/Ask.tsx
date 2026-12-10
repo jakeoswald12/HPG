@@ -6,6 +6,7 @@ import { chime, getVoicePref, keepAwake, speak as say, speechMeter, stopSpeaking
 import { VOICES } from "@/lib/voices";
 import { supabase } from "@/lib/supabase/client";
 import { trackEvent } from "@/lib/usage";
+import { relevantCards } from "@/lib/cardFilter";
 
 import { announceRecords, AskCards, AskChart, AskTable, ChangeCards, ChoicesCard, RecordsCard, type Block, type Card, type Change } from "@/components/AskBlocks";
 
@@ -67,7 +68,9 @@ export default function Ask({ name }: { name?: string | null }) {
     setMsgs((cur) => {
       const last = cur[cur.length - 1];
       if (last?.role === "assistant" && last.fresh) {
-        const { cards, blocks, changes } = last;
+        const { blocks, changes } = last;
+        // Keep only the cards for records Jarvis actually mentions (tables already have tappable rows).
+        const cards = last.cards && relevantCards(last.cards, t, !!blocks?.some((b) => b.type === "table"));
         const before = last.content ? [...cur.slice(0, -1), { role: "assistant" as const, content: last.content }] : cur.slice(0, -1);
         return [...before, { role: "assistant", content: t, cards, blocks, changes }];
       }

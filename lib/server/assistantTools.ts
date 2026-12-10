@@ -164,6 +164,25 @@ export function buildAssistant(sb: SB, email: string, question: () => string) {
         return { note: "BW: lower is better (easier calving). Percentile: 1 = top 1% of the breed.", rows: data };
       },
     }),
+    cow_production: tool({
+      description: "Rank the cows (dams) by what they've produced, from their calves on record: number of calves, sons and daughters, calves' average weaning ratio and adjusted weaning weight, yearling ratio, and how her sons sold (sons sold, total sale revenue, average and top price, best-selling son). Use for 'most productive cow', 'best cows in the herd', 'which cow's sons brought the most money', 'top donor cows', or one cow's production record (dam = her tag or name). sort: wean_ratio (calves' average weaning ratio, the usual productivity measure), calves, sons_revenue (total paid for her sons), avg_son_price, year_ratio, wean_wt. For 'right now' or 'current' cows set calves_from to 3 years ago so only cows with recent calves count.",
+      inputSchema: z.object({
+        sort: z.enum(["wean_ratio", "calves", "sons_revenue", "avg_son_price", "year_ratio", "wean_wt"]).optional(),
+        min_calves: z.number().optional().describe("only cows with at least this many calves on record (default 1; use 3 for 'most productive' so one good calf doesn't win)"),
+        dam: z.string().optional().describe("one cow's tag, name or registration number"),
+        calves_from: z.number().optional().describe("only count calves born in or after this year"),
+        include_outside_animals: z.boolean().optional(), limit: z.number().optional(),
+      }),
+      execute: async (a) => {
+        const { data, error } = await sb.rpc("cow_production", {
+          p_sort: a.sort ?? "wean_ratio", p_min_calves: a.min_calves ?? (a.dam ? 1 : a.sort === "sons_revenue" || a.sort === "avg_son_price" ? 1 : 3),
+          p_dam: a.dam ?? null, p_calves_from: a.calves_from ?? null, p_include_outside: a.include_outside_animals ?? false, p_limit: a.limit ?? 10,
+        });
+        if (error) return { error: error.message };
+        (data ?? []).slice(0, 6).forEach((x: { id: string; name: string | null; tattoo: string | null }) => animalCard(x));
+        return { note: "Weaning/yearling ratio: 100 = contemporary group average, higher is better. Sons' revenue counts bulls sold at auction or private treaty that are linked to an animal (2022 onward is complete). Only calves recorded with this cow as dam count; calving and weaning records entered by voice aren't in AAA yet.", rows: data };
+      },
+    }),
     top_buyers: tool({
       description: "Rank buyers by total spent (and head bought) for one sale year or a range of years, auction and private treaty. Use for 'top buyers in 2026', 'biggest customers since 2020'.",
       inputSchema: z.object({ year_from: z.number(), year_to: z.number().optional(), limit: z.number().optional() }),
@@ -269,6 +288,7 @@ export function assistantPrompt(today: string, live = false) {
 Answer from the tools only, never from memory. Look things up with as many tools as you need, calling independent tools in the same step.
 Be brief and plain-spoken: one to three short sentences that sound natural read aloud, then stop. Plain sentences only: no markdown, bullets, bold or headings. Use dollar amounts without cents. Don't read long lists aloud: when the answer is a list of more than 3 items, give the headline in words and call show_table; for a trend or comparison, also call show_chart. Records you looked up appear as tappable cards automatically, so don't list IDs.
 A "customer" has bought at least one animal; everyone else is a prospect. Today is ${today}.
+The February sale is a bull sale: every sale lot on record is a bull. There are no heifer or cow sale prices in the system (only a few private treaty notes like "3 open fall cows"), so if asked about the top-selling heifer or female sale prices, say that right away in one sentence instead of searching. Questions about which cows are best or most productive, or whose sons sold for the most, use cow_production.
 If you can't find something, say so and suggest how to ask differently.
 
 Brian can also tell you to change things: add a note (on a bull, cow, person, ranch or pasture), move animals between pastures, change someone's status, fix a name or tattoo, add a phone or email, give someone a new address, or undo a change. Only make a change when he clearly asks for one; a question never changes anything.

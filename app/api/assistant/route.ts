@@ -1,6 +1,7 @@
 import { generateText, isStepCount } from "ai";
 import { serverSupabase } from "@/lib/supabase/server";
 import { assistantPrompt, buildAssistant } from "@/lib/server/assistantTools";
+import { relevantCards } from "@/lib/cardFilter";
 
 export const maxDuration = 200;
 
@@ -26,7 +27,9 @@ export async function POST(req: Request) {
       abortSignal: AbortSignal.timeout(175_000),
     });
     if (gaps.length) await log("gap", gaps.join(" | "));
-    return Response.json({ text: result.text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^\s*[-*]\s+/gm, ""), cards: cards.slice(0, 12), blocks, changes, records_updates: recordsUpdates });
+    const text = result.text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^\s*[-*]\s+/gm, "");
+    // Only cards for the records the answer talks about (a top-10 lookup shouldn't put 10 cards on screen).
+    return Response.json({ text, cards: relevantCards(cards, text, blocks.some((b) => b.type === "table")).slice(0, 12), blocks, changes, records_updates: recordsUpdates });
   } catch (e: unknown) {
     const m = e instanceof Error ? e.message : String(e);
     if (/abort|timeout/i.test(m) || (e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError")))
